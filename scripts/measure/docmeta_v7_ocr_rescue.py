@@ -4,7 +4,7 @@
 Subcommands cleanly separate environments per AGENTS.md:
 - `build-targets` & `package-and-validate` run in `congressional-tech/.venv/bin/python`
   (requires `duckdb` and `pyarrow`).
-- `run-ocr` runs in `/Users/mikewolfd/Work/fast-silicon/.venv/bin/python`
+- `run-ocr` runs in `$HOME/Work/fast-silicon/.venv/bin/python`
   (uses only Python stdlib + `pypdfium2` + `fast_ocr`).
 """
 
@@ -12,15 +12,16 @@ from __future__ import annotations
 
 import argparse
 from collections import Counter
+from collections.abc import Mapping
 from concurrent.futures import Future, ThreadPoolExecutor
 from datetime import datetime, timezone
 import hashlib
+import importlib.metadata
 import json
 import os
 from pathlib import Path
 import shutil
 import statistics
-import sys
 import time
 from typing import Any, Callable, Final
 import urllib.error
@@ -28,9 +29,17 @@ import urllib.request
 import zlib
 
 DEFAULT_ORIGIN: Final[str] = "https://congressional-data.spicygov.ai"
-MAX_RESCUED_TEXT_CHARS: Final[int] = 25_000
+DEFAULT_OCR_ENGINE: Final[str] = "apple-vision"
+UNKNOWN_PROVENANCE: Final[str] = "unknown"
+LEGACY_UNKNOWN_PROVENANCE: Final[str] = "legacy_unknown"
+RETRYABLE_CHECKPOINT_STATUSES: Final[frozenset[str]] = frozenset({"incomplete_ocr", "ocr_error"})
+_ERROR_PAGE_STATUSES: Final[frozenset[str]] = frozenset({"error", "failed", "corrupt"})
+_TRUNCATED_PAGE_STATUSES: Final[frozenset[str]] = frozenset({"length", "truncated"})
+_EMPTY_PAGE_STATUSES: Final[frozenset[str]] = frozenset({"empty", "empty_ocr"})
 PREFETCH_MAX_BYTES: Final[int] = 50_000_000
 CHUNK_BYTES: Final[int] = 256 * 1024
+
+CheckpointKey = tuple[str, str, str, int]
 
 SENTINEL_PREFIXES: Final[tuple[str, ...]] = (
     "559314189628",  # LOC_Modernization_Oversight.pdf
@@ -309,6 +318,198 @@ def _classify_page_failure_mode(*, path_counts: list[int], image_counts: list[in
     return "native_text"
 
 
+def _normalize_dpi(dpi: int) -> int:
+    if isinstance(dpi, bool) or not isinstance(dpi, int) or dpi <= 0:
+        raise ValueError(f"dpi must be a positive integer, got {dpi!r}")
+    return dpi
+
+
+def _resolve_ocr_version(fast_ocr_mod: Any, explicit_version: str | None) -> str:
+    if explicit_version is not None:
+        cleaned = str(explicit_version).strip()
+        if not cleaned:
+            raise ValueError("ocr_version must be non-empty when provided")
+        return cleaned
+    mod_ver = getattr(fast_ocr_mod, "__version__", None)
+    if isinstance(mod_ver, str) and mod_ver.strip():
+        return mod_ver.strip()
+    try:
+        pkg_ver = importlib.metadata.version("fast-ocr").strip()
+        if pkg_ver:
+            return pkg_ver
+    except (importlib.metadata.PackageNotFoundError, ValueError):
+        pass
+    return UNKNOWN_PROVENANCE
+
+
+def checkpoint_key(
+    saved_body_hex: str,
+    *,
+    ocr_engine: str,
+    ocr_version: str,
+    dpi: int,
+) -> CheckpointKey:
+    """Build canonical checkpoint key `(sha256, ocr_engine, ocr_version, dpi)`."""
+    sha = str(saved_body_hex).strip().lower()
+    engine = str(ocr_engine).strip()
+    version = str(ocr_version).strip()
+    if not sha:
+        raise ValueError("saved_body_hex must be non-empty")
+    if not engine:
+        raise ValueError("ocr_engine must be non-empty")
+    if not version:
+        raise ValueError("ocr_version must be non-empty")
+    return (sha, engine, version, _normalize_dpi(dpi))
+
+
+def _row_checkpoint_key(row: dict[str, Any]) -> CheckpointKey | None:
+    """Extract canonical checkpoint key from a JSONL row, or `None` for legacy/unkeyed rows."""
+    sha = str(row.get("saved_body_hex") or "").strip().lower()
+    engine = row.get("ocr_engine")
+    version = row.get("ocr_version")
+    raw_dpi = row.get("dpi")
+    if not sha:
+        return None
+    if not isinstance(engine, str) or not engine.strip():
+        return None
+    if not isinstance(version, str) or not version.strip():
+        return None
+    if isinstance(raw_dpi, bool) or not isinstance(raw_dpi, int) or raw_dpi <= 0:
+        return None
+    return checkpoint_key(sha, ocr_engine=engine, ocr_version=version, dpi=raw_dpi)
+
+
+def _empty_rescue_record(
+    *,
+    rescued_status: str,
+    page_failure_mode: str,
+    page_status: str,
+    ocr_engine: str,
+    ocr_version: str,
+    dpi: int,
+    error: str | None,
+    n_pages_total: int = 0,
+    pages_ocred: int = 0,
+    used_raster_ocr: bool = False,
+    max_path_count: int = 0,
+    max_image_count: int = 0,
+    path_counts: list[int] | None = None,
+    image_counts: list[int] | None = None,
+    native_body_chars: list[int] | None = None,
+    backends: list[str] | None = None,
+    page_statuses: list[dict[str, Any]] | None = None,
+) -> dict[str, Any]:
+    return {
+        "rescued_status": rescued_status,
+        "page_failure_mode": page_failure_mode,
+        "page_status": page_status,
+        "page_statuses": page_statuses if page_statuses is not None else [],
+        "text_origin": "none",
+        "ocr_engine": ocr_engine,
+        "ocr_version": ocr_version,
+        "dpi": dpi,
+        "n_pages_total": n_pages_total,
+        "pages_ocred": pages_ocred,
+        "rescued_chars": 0,
+        "full_char_count": 0,
+        "rescued_p12_chars": 0,
+        "text_truncated": False,
+        "used_raster_ocr": used_raster_ocr,
+        "max_path_count": max_path_count,
+        "max_image_count": max_image_count,
+        "path_counts": path_counts if path_counts is not None else [],
+        "image_counts": image_counts if image_counts is not None else [],
+        "native_body_chars": native_body_chars if native_body_chars is not None else [],
+        "backends": backends if backends is not None else [],
+        "rescued_text": "",
+        "rescued_text_sha256": hashlib.sha256(b"").hexdigest(),
+        "error": error,
+    }
+
+
+def _classify_text_origin(*, rescued_status: str, non_empty_backends: list[str]) -> str:
+    if rescued_status != "ok" or not non_empty_backends:
+        return "none"
+    has_native = any(b.startswith("native") for b in non_empty_backends)
+    has_ocr = any(b and not b.startswith("native") for b in non_empty_backends)
+    if has_native and has_ocr:
+        return "mixed_native_and_ocr"
+    if has_ocr:
+        return "ocr"
+    if has_native:
+        return "native_pdf_text"
+    return UNKNOWN_PROVENANCE
+
+
+def _evaluate_page_output(o: Any) -> tuple[dict[str, Any], str, Any]:
+    """Fail-closed validation of one OCR page output.
+
+    Accepts complete `finish_reason='stop'` pages (with no `incomplete_reason`)
+    and deterministic empty photo/chart/seal pages (`finish_reason='unreadable'`,
+    `incomplete_reason` in `(None, 'unreadable')`, empty text) as non-retryable.
+    """
+    page_index = int(o.page_index)
+    backend_used = str(getattr(o, "backend_used", "") or "")
+    raw_complete = getattr(o, "complete", None)
+    complete = raw_complete is True
+    raw_finish_reason = getattr(o, "finish_reason", None)
+    if raw_finish_reason is None:
+        finish_reason: str | None = None
+    elif isinstance(raw_finish_reason, str):
+        finish_reason = raw_finish_reason
+    else:
+        finish_reason = str(raw_finish_reason)
+    raw_incomplete_reason = getattr(o, "incomplete_reason", None)
+    if raw_incomplete_reason is None:
+        incomplete_reason: str | None = None
+    elif isinstance(raw_incomplete_reason, str):
+        incomplete_reason = raw_incomplete_reason.strip() or None
+    else:
+        incomplete_reason = str(raw_incomplete_reason).strip() or None
+    raw_metadata = getattr(o, "metadata", None)
+    empty_read: str | None = None
+    if isinstance(raw_metadata, Mapping):
+        raw_empty_read = raw_metadata.get("empty_read")
+        if raw_empty_read is not None and str(raw_empty_read).strip():
+            empty_read = str(raw_empty_read).strip()
+    raw_error = getattr(o, "error", None)
+    error_str = str(raw_error).strip() if raw_error is not None and str(raw_error).strip() else None
+    raw_status = getattr(o, "status", None)
+    raw_status_norm = str(raw_status).strip().lower() if raw_status is not None and str(raw_status).strip() else None
+    text_str = o.text.strip() if isinstance(o.text, str) else ""
+
+    if error_str is not None or raw_status_norm in _ERROR_PAGE_STATUSES:
+        status = "error"
+    elif raw_status_norm in _TRUNCATED_PAGE_STATUSES or finish_reason == "length":
+        status = "truncated"
+    elif (
+        finish_reason == "unreadable"
+        and not text_str
+        and incomplete_reason in (None, "unreadable")
+        and raw_status_norm not in ("incomplete",)
+    ):
+        status = "unreadable"
+    elif raw_status_norm == "incomplete" or not complete or finish_reason != "stop" or incomplete_reason is not None:
+        status = "incomplete"
+    elif raw_status_norm in _EMPTY_PAGE_STATUSES or not text_str:
+        status = "empty"
+    else:
+        status = "ok"
+
+    meta = {
+        "page_index": page_index,
+        "status": status,
+        "complete": complete,
+        "finish_reason": finish_reason,
+        "incomplete_reason": incomplete_reason,
+        "empty_read": empty_read,
+        "backend_used": backend_used,
+        "char_count": len(text_str),
+        "error": error_str,
+    }
+    return meta, text_str, raw_complete
+
+
 def _ocr_single_pdf(
     pipe: Any,
     pdf_path: Path,
@@ -317,7 +518,10 @@ def _ocr_single_pdf(
     pdfium_mod: Any,
     dpi: int,
     max_pages: int,
+    ocr_engine: str = DEFAULT_OCR_ENGINE,
+    ocr_version: str = UNKNOWN_PROVENANCE,
 ) -> dict[str, Any]:
+    dpi = _normalize_dpi(dpi)
     try:
         doc = pdfium_mod.PdfDocument(str(pdf_path))
         try:
@@ -325,44 +529,26 @@ def _ocr_single_pdf(
         finally:
             doc.close()
     except Exception as exc:
-        return {
-            "rescued_status": "corrupt_pdf",
-            "page_failure_mode": "corrupt_pdf",
-            "n_pages_total": 0,
-            "pages_ocred": 0,
-            "rescued_chars": 0,
-            "rescued_p12_chars": 0,
-            "used_raster_ocr": False,
-            "max_path_count": 0,
-            "max_image_count": 0,
-            "path_counts": [],
-            "image_counts": [],
-            "native_body_chars": [],
-            "backends": [],
-            "rescued_text": "",
-            "rescued_text_sha256": hashlib.sha256(b"").hexdigest(),
-            "error": f"pdfium_open_failed:{type(exc).__name__}:{exc}",
-        }
+        return _empty_rescue_record(
+            rescued_status="corrupt_pdf",
+            page_failure_mode="corrupt_pdf",
+            page_status="error",
+            ocr_engine=ocr_engine,
+            ocr_version=ocr_version,
+            dpi=dpi,
+            error=f"pdfium_open_failed:{type(exc).__name__}:{exc}",
+        )
 
     if n_pages_total <= 0:
-        return {
-            "rescued_status": "corrupt_pdf",
-            "page_failure_mode": "corrupt_pdf",
-            "n_pages_total": 0,
-            "pages_ocred": 0,
-            "rescued_chars": 0,
-            "rescued_p12_chars": 0,
-            "used_raster_ocr": False,
-            "max_path_count": 0,
-            "max_image_count": 0,
-            "path_counts": [],
-            "image_counts": [],
-            "native_body_chars": [],
-            "backends": [],
-            "rescued_text": "",
-            "rescued_text_sha256": hashlib.sha256(b"").hexdigest(),
-            "error": "zero_pages",
-        }
+        return _empty_rescue_record(
+            rescued_status="corrupt_pdf",
+            page_failure_mode="corrupt_pdf",
+            page_status="error",
+            ocr_engine=ocr_engine,
+            ocr_version=ocr_version,
+            dpi=dpi,
+            error="zero_pages",
+        )
 
     page_indices = list(range(min(max_pages, n_pages_total)))
     try:
@@ -375,43 +561,29 @@ def _ocr_single_pdf(
         ]
         outs = pipe.ocr_pdf(pdf_path, page_indices=page_indices, use_native_text=True, dpi=dpi)
     except Exception as exc:
-        return {
-            "rescued_status": "corrupt_pdf",
-            "page_failure_mode": "corrupt_pdf",
-            "n_pages_total": n_pages_total,
-            "pages_ocred": 0,
-            "rescued_chars": 0,
-            "rescued_p12_chars": 0,
-            "used_raster_ocr": False,
-            "max_path_count": 0,
-            "max_image_count": 0,
-            "path_counts": [],
-            "image_counts": [],
-            "native_body_chars": [],
-            "backends": [],
-            "rescued_text": "",
-            "rescued_text_sha256": hashlib.sha256(b"").hexdigest(),
-            "error": f"ocr_failed:{type(exc).__name__}:{exc}",
-        }
+        return _empty_rescue_record(
+            rescued_status="ocr_error",
+            page_failure_mode="ocr_error",
+            page_status="error",
+            ocr_engine=ocr_engine,
+            ocr_version=ocr_version,
+            dpi=dpi,
+            n_pages_total=n_pages_total,
+            error=f"ocr_failed:{type(exc).__name__}:{exc}",
+        )
 
-    backends = [str(o.backend_used) for o in outs]
-    used_raster_ocr = any(not b.startswith("native") for b in backends)
-    page_blocks = [
-        f"--- Page {o.page_index + 1} ---\n{o.text.strip()}"
-        for o in outs
-        if isinstance(o.text, str) and o.text.strip()
-    ]
-    full_text = "\n\n".join(page_blocks).strip()
-    p12_text = "\n\n".join(o.text.strip() for o in outs[:2] if isinstance(o.text, str) and o.text.strip()).strip()
-    stored_text = full_text[:MAX_RESCUED_TEXT_CHARS]
     failure_mode = _classify_page_failure_mode(path_counts=path_counts, image_counts=image_counts)
-    return {
-        "rescued_status": "ok" if len(full_text) > 0 else "empty_ocr",
-        "page_failure_mode": failure_mode,
+    evaluated = [_evaluate_page_output(o) for o in outs]
+    evaluated.sort(key=lambda item: item[0]["page_index"])
+    page_statuses = [item[0] for item in evaluated]
+    backends = [ps["backend_used"] for ps in page_statuses]
+    used_raster_ocr = any(b and not b.startswith("native") for b in backends)
+    common_stats = {
+        "ocr_engine": ocr_engine,
+        "ocr_version": ocr_version,
+        "dpi": dpi,
         "n_pages_total": n_pages_total,
-        "pages_ocred": len(outs),
-        "rescued_chars": len(full_text),
-        "rescued_p12_chars": len(p12_text),
+        "pages_ocred": len(page_statuses),
         "used_raster_ocr": used_raster_ocr,
         "max_path_count": max(path_counts) if path_counts else 0,
         "max_image_count": max(image_counts) if image_counts else 0,
@@ -419,8 +591,92 @@ def _ocr_single_pdf(
         "image_counts": image_counts,
         "native_body_chars": native_body_chars,
         "backends": backends,
-        "rescued_text": stored_text,
-        "rescued_text_sha256": hashlib.sha256(stored_text.encode("utf-8")).hexdigest(),
+        "page_statuses": page_statuses,
+    }
+
+    expected_set = set(page_indices)
+    seen_counts = Counter(ps["page_index"] for ps in page_statuses)
+    missing_pages = [idx for idx in page_indices if seen_counts[idx] == 0]
+    unexpected_pages = sorted(idx for idx in seen_counts if idx not in expected_set)
+    duplicate_pages = sorted(idx for idx, cnt in seen_counts.items() if cnt > 1)
+    if missing_pages or unexpected_pages or duplicate_pages:
+        return _empty_rescue_record(
+            rescued_status="incomplete_ocr",
+            page_failure_mode=failure_mode,
+            page_status="missing_pages",
+            error=(
+                f"invalid_page_set:missing={missing_pages},"
+                f"unexpected={unexpected_pages},duplicates={duplicate_pages}"
+            ),
+            **common_stats,
+        )
+
+    errored_pages = [ps for ps in page_statuses if ps["status"] == "error"]
+    if errored_pages:
+        details = ",".join(
+            f"p{ps['page_index']}(status={ps['status']},error={ps['error']})"
+            for ps in errored_pages
+        )
+        return _empty_rescue_record(
+            rescued_status="ocr_error",
+            page_failure_mode=failure_mode,
+            page_status="error",
+            error=f"page_errors:{details}",
+            **common_stats,
+        )
+
+    bad_pages = [
+        (ps, raw_complete)
+        for ps, _text, raw_complete in evaluated
+        if ps["status"] in ("truncated", "incomplete")
+    ]
+    if bad_pages:
+        doc_page_status = "truncated" if any(ps["status"] == "truncated" for ps, _ in bad_pages) else "incomplete"
+        details = ",".join(
+            f"p{ps['page_index']}(status={ps['status']},complete={raw_complete!r},"
+            f"finish_reason={ps['finish_reason']!r},incomplete_reason={ps['incomplete_reason']!r})"
+            for ps, raw_complete in bad_pages
+        )
+        return _empty_rescue_record(
+            rescued_status="incomplete_ocr",
+            page_failure_mode=failure_mode,
+            page_status=doc_page_status,
+            error=f"incomplete_pages:{details}",
+            **common_stats,
+        )
+
+    has_unreadable = any(ps["status"] == "unreadable" for ps in page_statuses)
+    page_blocks = [
+        f"--- Page {ps['page_index'] + 1} ---\n{text_str}"
+        for ps, text_str, _raw_complete in evaluated
+        if text_str
+    ]
+    full_text = "\n\n".join(page_blocks).strip()
+    p12_text = "\n\n".join(
+        text_str
+        for ps, text_str, _raw_complete in evaluated
+        if ps["page_index"] in (0, 1) and text_str
+    ).strip()
+    non_empty_backends = [ps["backend_used"] for ps, text_str, _raw_complete in evaluated if text_str]
+    if full_text:
+        rescued_status = "ok"
+        doc_page_status = "partial_unreadable" if has_unreadable else "ok"
+    else:
+        rescued_status = "empty_ocr"
+        doc_page_status = "unreadable" if has_unreadable else "empty"
+    text_origin = _classify_text_origin(rescued_status=rescued_status, non_empty_backends=non_empty_backends)
+    return {
+        "rescued_status": rescued_status,
+        "page_failure_mode": failure_mode,
+        "page_status": doc_page_status,
+        "text_origin": text_origin,
+        **common_stats,
+        "rescued_chars": len(full_text),
+        "full_char_count": len(full_text),
+        "rescued_p12_chars": len(p12_text),
+        "text_truncated": False,
+        "rescued_text": full_text,
+        "rescued_text_sha256": hashlib.sha256(full_text.encode("utf-8")).hexdigest(),
         "error": None,
     }
 
@@ -436,11 +692,21 @@ def run_ocr(
     retry_fetch_errors: bool = False,
     local_cache_dir: Path | None = None,
     origin: str = DEFAULT_ORIGIN,
+    ocr_engine: str = DEFAULT_OCR_ENGINE,
+    ocr_version: str | None = None,
 ) -> dict[str, Any]:
-    """Stream target PDFs, run `FastOCR(backend='apple-vision')`, and checkpoint per SHA."""
+    """Stream target PDFs, run `FastOCR`, and checkpoint per `(sha256, ocr_engine, ocr_version, dpi)`."""
+    import fast_ocr as fast_ocr_mod
     import pypdfium2 as pdfium
     from fast_ocr import FastOCR
     from fast_ocr.preprocess import extract_native_pdf_text
+
+    norm_dpi = _normalize_dpi(dpi)
+    norm_engine = str(ocr_engine).strip()
+    if not norm_engine:
+        raise ValueError("ocr_engine must be non-empty")
+    resolved_version = _resolve_ocr_version(fast_ocr_mod, ocr_version)
+    active_cfg = (norm_engine, resolved_version, norm_dpi)
 
     targets_path = out_dir / "targets.jsonl"
     if not targets_path.is_file():
@@ -448,28 +714,49 @@ def run_ocr(
 
     all_targets = _read_jsonl(targets_path)
     out_jsonl = out_dir / "rescued_pages.jsonl"
-    latest_status_by_sha: dict[str, str] = {}
+    latest_status_by_key: dict[CheckpointKey, str] = {}
+    legacy_mismatched_rows = 0
+    config_mismatched_rows = 0
     if resume and out_jsonl.is_file():
         for row in _read_jsonl(out_jsonl):
-            if row.get("saved_body_hex"):
-                latest_status_by_sha[str(row["saved_body_hex"])] = str(row.get("rescued_status") or "")
+            ck = _row_checkpoint_key(row)
+            if ck is None:
+                legacy_mismatched_rows += 1
+                continue
+            latest_status_by_key[ck] = str(row.get("rescued_status") or "")
+            if ck[1:] != active_cfg:
+                config_mismatched_rows += 1
+
     done_shas: set[str] = {
-        sha
-        for sha, st in latest_status_by_sha.items()
-        if not (retry_fetch_errors and st == "fetch_error")
+        ck[0]
+        for ck, st in latest_status_by_key.items()
+        if ck[1:] == active_cfg
+        and st not in RETRYABLE_CHECKPOINT_STATUSES
+        and not (retry_fetch_errors and st == "fetch_error")
     }
 
     pending = [
         t
         for t in all_targets
-        if (not sentinels_only or bool(t.get("is_sentinel"))) and str(t["saved_body_hex"]) not in done_shas
+        if (not sentinels_only or bool(t.get("is_sentinel"))) and str(t["saved_body_hex"]).strip().lower() not in done_shas
     ]
     if limit is not None:
         pending = pending[: max(0, int(limit))]
 
     if not pending:
-        print(f"No pending targets (already completed={len(done_shas)} / total={len(all_targets)}).")
-        return {"processed": 0, "skipped_existing": len(done_shas)}
+        print(
+            f"No pending targets (already completed={len(done_shas)} / total={len(all_targets)}, "
+            f"legacy_mismatched={legacy_mismatched_rows}, config_mismatched={config_mismatched_rows})."
+        )
+        return {
+            "processed": 0,
+            "skipped_existing": len(done_shas),
+            "legacy_mismatched_rows": legacy_mismatched_rows,
+            "config_mismatched_rows": config_mismatched_rows,
+            "ocr_engine": norm_engine,
+            "ocr_version": resolved_version,
+            "dpi": norm_dpi,
+        }
 
     local_map = index_local_cache(local_cache_dir)
     tmp_dir = out_dir / ".tmp_pdf"
@@ -485,7 +772,7 @@ def run_ocr(
     t_run_start = time.perf_counter()
 
     def _prepare(item: dict[str, Any]) -> tuple[Path, bool, str, int, str | None]:
-        sha = str(item["saved_body_hex"])
+        sha = str(item["saved_body_hex"]).strip().lower()
         cached = local_map.get(sha)
         if cached is not None and cached.is_file():
             return cached, False, "ok", cached.stat().st_size, None
@@ -500,43 +787,36 @@ def run_ocr(
 
     try:
         with (
-            FastOCR(backend="apple-vision", output_format="markdown") as pipe,
+            FastOCR(backend=norm_engine, output_format="markdown") as pipe,
             out_jsonl.open("a", encoding="utf-8") as out_fh,
             ThreadPoolExecutor(max_workers=2) as pool,
         ):
             def _handle_target(item: dict[str, Any], prep_res: tuple[Path, bool, str, int, str | None]) -> None:
                 nonlocal processed, ok_count, err_count
-                sha = str(item["saved_body_hex"])
+                sha = str(item["saved_body_hex"]).strip().lower()
                 pdf_path, cleanup_pdf, dl_st, _n_b, dl_err = prep_res
                 t0 = time.perf_counter()
                 try:
                     if dl_st != "ok":
-                        rec_body = {
-                            "rescued_status": dl_st,
-                            "page_failure_mode": dl_st,
-                            "n_pages_total": 0,
-                            "pages_ocred": 0,
-                            "rescued_chars": 0,
-                            "rescued_p12_chars": 0,
-                            "used_raster_ocr": False,
-                            "max_path_count": 0,
-                            "max_image_count": 0,
-                            "path_counts": [],
-                            "image_counts": [],
-                            "native_body_chars": [],
-                            "backends": [],
-                            "rescued_text": "",
-                            "rescued_text_sha256": hashlib.sha256(b"").hexdigest(),
-                            "error": dl_err,
-                        }
+                        rec_body = _empty_rescue_record(
+                            rescued_status=dl_st,
+                            page_failure_mode=dl_st,
+                            page_status=dl_st,
+                            ocr_engine=norm_engine,
+                            ocr_version=resolved_version,
+                            dpi=norm_dpi,
+                            error=dl_err,
+                        )
                     else:
                         rec_body = _ocr_single_pdf(
                             pipe,
                             pdf_path,
                             extract_native_fn=extract_native_pdf_text,
                             pdfium_mod=pdfium,
-                            dpi=dpi,
+                            dpi=norm_dpi,
                             max_pages=max_pages,
+                            ocr_engine=norm_engine,
+                            ocr_version=resolved_version,
                         )
                 finally:
                     if cleanup_pdf:
@@ -568,7 +848,8 @@ def run_ocr(
                     rate = processed / max(1e-6, time.perf_counter() - t_run_start)
                     print(
                         f"[{processed}/{len(pending)}] {sha[:12]} status={full_rec['rescued_status']} "
-                        f"mode={full_rec['page_failure_mode']} chars={full_rec['orig_chars']}->{full_rec['rescued_chars']} "
+                        f"page_status={full_rec['page_status']} mode={full_rec['page_failure_mode']} "
+                        f"chars={full_rec['orig_chars']}->{full_rec['rescued_chars']} "
                         f"({elapsed_s:.2f}s, {rate:.2f} pdf/s) {item['filename'][:45]}",
                         flush=True,
                     )
@@ -598,6 +879,12 @@ def run_ocr(
         "processed": processed,
         "ok": ok_count,
         "non_ok": err_count,
+        "skipped_existing": len(done_shas),
+        "legacy_mismatched_rows": legacy_mismatched_rows,
+        "config_mismatched_rows": config_mismatched_rows,
+        "ocr_engine": norm_engine,
+        "ocr_version": resolved_version,
+        "dpi": norm_dpi,
         "elapsed_s": round(time.perf_counter() - t_run_start, 2),
         "out_jsonl": str(out_jsonl),
     }
@@ -614,16 +901,22 @@ def _cohort_metrics(rows: list[dict[str, Any]]) -> dict[str, Any]:
     chars_list = sorted(int(r.get("rescued_chars") or 0) for r in rows)
     elapsed_list = sorted(float(r.get("elapsed_s") or 0.0) for r in rows)
     status_counts = dict(sorted(Counter(str(r.get("rescued_status") or "") for r in rows).items()))
+    page_status_counts = dict(sorted(Counter(str(r.get("page_status") or "") for r in rows).items()))
+    text_origin_counts = dict(sorted(Counter(str(r.get("text_origin") or "") for r in rows).items()))
     mode_counts = dict(sorted(Counter(str(r.get("page_failure_mode") or "") for r in rows).items()))
     ge_100 = sum(1 for r in rows if int(r.get("rescued_chars") or 0) >= 100)
     ge_400 = sum(1 for r in rows if int(r.get("rescued_chars") or 0) >= 400)
     p12_ge_200 = sum(1 for r in rows if int(r.get("rescued_p12_chars") or 0) >= 200)
     used_raster = sum(1 for r in rows if bool(r.get("used_raster_ocr")))
+    truncated_count = sum(1 for r in rows if bool(r.get("text_truncated")))
     return {
         "count": n,
         "status_counts": status_counts,
+        "page_status_counts": page_status_counts,
+        "text_origin_counts": text_origin_counts,
         "failure_mode_counts": mode_counts,
         "used_raster_ocr_count": used_raster,
+        "text_truncated_count": truncated_count,
         "recovered_ge_100_chars": ge_100,
         "recovered_ge_100_pct": _pct(ge_100, n),
         "recovered_ge_400_chars": ge_400,
@@ -637,33 +930,150 @@ def _cohort_metrics(rows: list[dict[str, Any]]) -> dict[str, Any]:
     }
 
 
-def package_and_validate(*, out_dir: Path) -> dict[str, Any]:
+def _normalize_row_provenance(row: dict[str, Any]) -> tuple[dict[str, Any], bool]:
+    """Fill explicit provenance fields for legacy checkpoint rows without fabricating certainty."""
+    is_legacy = _row_checkpoint_key(row) is None
+    rescued_status = str(row.get("rescued_status") or "")
+    rescued_text = str(row.get("rescued_text") or "")
+    raw_engine = row.get("ocr_engine")
+    ocr_engine = raw_engine.strip() if isinstance(raw_engine, str) and raw_engine.strip() else UNKNOWN_PROVENANCE
+    raw_version = row.get("ocr_version")
+    ocr_version = raw_version.strip() if isinstance(raw_version, str) and raw_version.strip() else UNKNOWN_PROVENANCE
+    raw_dpi = row.get("dpi")
+    dpi_val = (
+        raw_dpi
+        if (not isinstance(raw_dpi, bool) and isinstance(raw_dpi, int) and raw_dpi > 0)
+        else None
+    )
+    raw_origin = row.get("text_origin")
+    if isinstance(raw_origin, str) and raw_origin.strip():
+        text_origin = raw_origin.strip()
+    else:
+        text_origin = LEGACY_UNKNOWN_PROVENANCE if rescued_status == "ok" else "none"
+    raw_page_status = row.get("page_status")
+    if isinstance(raw_page_status, str) and raw_page_status.strip():
+        page_status = raw_page_status.strip()
+    else:
+        page_status = LEGACY_UNKNOWN_PROVENANCE if rescued_status == "ok" else rescued_status
+    raw_page_statuses = row.get("page_statuses")
+    page_statuses = raw_page_statuses if isinstance(raw_page_statuses, list) else []
+    raw_full_chars = row.get("full_char_count")
+    if not isinstance(raw_full_chars, bool) and isinstance(raw_full_chars, int) and raw_full_chars >= 0:
+        full_char_count = raw_full_chars
+    else:
+        full_char_count = max(int(row.get("rescued_chars") or 0), len(rescued_text))
+    raw_truncated = row.get("text_truncated")
+    if isinstance(raw_truncated, bool):
+        text_truncated = raw_truncated
+    else:
+        text_truncated = full_char_count > len(rescued_text)
+
+    normalized = {
+        **row,
+        "text_origin": text_origin,
+        "ocr_engine": ocr_engine,
+        "ocr_version": ocr_version,
+        "dpi": dpi_val,
+        "page_status": page_status,
+        "page_statuses": page_statuses,
+        "full_char_count": full_char_count,
+        "text_truncated": text_truncated,
+        "rescued_text": rescued_text,
+    }
+    return normalized, is_legacy
+
+
+def package_and_validate(
+    *,
+    out_dir: Path,
+    ocr_engine: str | None = None,
+    ocr_version: str | None = None,
+    dpi: int | None = None,
+    allow_incomplete: bool = False,
+) -> dict[str, Any]:
     """Validate 100% SHA accounting, emit `rescued_p15.parquet`, report & spot check."""
     import pyarrow as pa
     import pyarrow.parquet as pq
 
+    filter_engine = ocr_engine.strip() if isinstance(ocr_engine, str) and ocr_engine.strip() else None
+    filter_version = ocr_version.strip() if isinstance(ocr_version, str) and ocr_version.strip() else None
+    filter_dpi = _normalize_dpi(dpi) if dpi is not None else None
+    if ocr_engine is not None and filter_engine is None:
+        raise ValueError("ocr_engine filter must be non-empty")
+    if ocr_version is not None and filter_version is None:
+        raise ValueError("ocr_version filter must be non-empty")
+
     targets = _read_jsonl(out_dir / "targets.jsonl")
     if not targets:
         raise ValueError(f"Empty or missing targets.jsonl in {out_dir}")
-    latest_by_sha: dict[str, dict[str, Any]] = {}
+    latest_by_sha: dict[str, tuple[dict[str, Any], bool]] = {}
     for row in _read_jsonl(out_dir / "rescued_pages.jsonl"):
-        latest_by_sha[str(row["saved_body_hex"])] = row
+        norm_row, is_legacy = _normalize_row_provenance(row)
+        if filter_engine is not None and norm_row["ocr_engine"] != filter_engine:
+            continue
+        if filter_version is not None and norm_row["ocr_version"] != filter_version:
+            continue
+        if filter_dpi is not None and norm_row["dpi"] != filter_dpi:
+            continue
+        latest_by_sha[str(norm_row["saved_body_hex"]).strip().lower()] = (norm_row, is_legacy)
 
-    missing = [str(t["saved_body_hex"]) for t in targets if str(t["saved_body_hex"]) not in latest_by_sha]
+    target_shas = [str(t["saved_body_hex"]).strip().lower() for t in targets]
+    missing = [sha for sha in target_shas if sha not in latest_by_sha]
     if missing:
         raise RuntimeError(f"Incomplete rescue run: {len(missing)} target SHAs missing (first={missing[0]})")
 
+    selected_pairs = [latest_by_sha[sha] for sha in target_shas]
+    legacy_row_count = sum(1 for _r, is_legacy in selected_pairs if is_legacy)
+
     sha_mismatches = [
-        sha for sha, r in latest_by_sha.items() if r.get("rescued_status") == "sha_mismatch"
+        str(r["saved_body_hex"]).strip().lower()
+        for r, _is_legacy in selected_pairs
+        if r.get("rescued_status") == "sha_mismatch"
     ]
     if sha_mismatches:
         raise RuntimeError(f"Fail-closed SHA-256 mismatch detected: {sha_mismatches[:5]}")
 
+    incomplete_rows = [
+        (str(r["saved_body_hex"]).strip().lower(), str(r["rescued_status"]))
+        for r, _is_legacy in selected_pairs
+        if r.get("rescued_status") in RETRYABLE_CHECKPOINT_STATUSES
+    ]
+    if incomplete_rows and not allow_incomplete:
+        raise RuntimeError(
+            f"Fail-closed incomplete/errored OCR rows detected ({len(incomplete_rows)}): {incomplete_rows[:5]}"
+        )
+
+    text_sha_mismatches: list[str] = []
+    for r, _is_legacy in selected_pairs:
+        actual_text_sha = hashlib.sha256(str(r["rescued_text"]).encode("utf-8")).hexdigest()
+        expected_text_sha = str(r.get("rescued_text_sha256") or "").strip().lower()
+        if actual_text_sha != expected_text_sha:
+            text_sha_mismatches.append(str(r["saved_body_hex"]).strip().lower())
+    if text_sha_mismatches:
+        raise RuntimeError(
+            f"Fail-closed rescued_text SHA-256 mismatch detected ({len(text_sha_mismatches)}): {text_sha_mismatches[:5]}"
+        )
+
+    cfg_counter: Counter[tuple[str, str, int | None]] = Counter(
+        (str(r["ocr_engine"]), str(r["ocr_version"]), r["dpi"]) for r, _is_legacy in selected_pairs
+    )
+    if len(cfg_counter) > 1:
+        cfgs = [
+            f"{eng}@{ver}@{cfg_dpi}"
+            for (eng, ver, cfg_dpi) in sorted(
+                cfg_counter,
+                key=lambda k: (k[0], k[1], -1 if k[2] is None else k[2]),
+            )
+        ]
+        raise RuntimeError(
+            f"Fail-closed mixed OCR configurations in selected rows ({cfgs}); "
+            "pass explicit --ocr-engine/--ocr-version/--dpi to select one configuration."
+        )
+
     ordered_rows: list[dict[str, Any]] = []
     pq_rows: list[dict[str, Any]] = []
-    for t in targets:
-        sha = str(t["saved_body_hex"])
-        r = latest_by_sha[sha]
+    for t, (r, _is_legacy) in zip(targets, selected_pairs):
+        sha = str(t["saved_body_hex"]).strip().lower()
         merged = {
             **r,
             "cohorts": list(t.get("cohorts") or []),
@@ -684,10 +1094,18 @@ def package_and_validate(*, out_dir: Path) -> dict[str, Any]:
                 "orig_chars": int(t["orig_chars"]),
                 "rescued_status": str(r["rescued_status"]),
                 "page_failure_mode": str(r["page_failure_mode"]),
+                "page_status": str(r["page_status"]),
+                "page_statuses_json": json.dumps(r["page_statuses"], ensure_ascii=False),
+                "text_origin": str(r["text_origin"]),
+                "ocr_engine": str(r["ocr_engine"]),
+                "ocr_version": str(r["ocr_version"]),
+                "dpi": r["dpi"],
                 "n_pages_total": int(r["n_pages_total"]),
                 "pages_ocred": int(r["pages_ocred"]),
                 "rescued_chars": int(r["rescued_chars"]),
+                "full_char_count": int(r["full_char_count"]),
                 "rescued_p12_chars": int(r["rescued_p12_chars"]),
+                "text_truncated": bool(r["text_truncated"]),
                 "used_raster_ocr": bool(r["used_raster_ocr"]),
                 "max_path_count": int(r["max_path_count"]),
                 "max_image_count": int(r["max_image_count"]),
@@ -710,10 +1128,18 @@ def package_and_validate(*, out_dir: Path) -> dict[str, Any]:
             pa.field("orig_chars", pa.int64(), nullable=False),
             pa.field("rescued_status", pa.string(), nullable=False),
             pa.field("page_failure_mode", pa.string(), nullable=False),
+            pa.field("page_status", pa.string(), nullable=False),
+            pa.field("page_statuses_json", pa.string(), nullable=False),
+            pa.field("text_origin", pa.string(), nullable=False),
+            pa.field("ocr_engine", pa.string(), nullable=False),
+            pa.field("ocr_version", pa.string(), nullable=False),
+            pa.field("dpi", pa.int64(), nullable=True),
             pa.field("n_pages_total", pa.int64(), nullable=False),
             pa.field("pages_ocred", pa.int64(), nullable=False),
             pa.field("rescued_chars", pa.int64(), nullable=False),
+            pa.field("full_char_count", pa.int64(), nullable=False),
             pa.field("rescued_p12_chars", pa.int64(), nullable=False),
+            pa.field("text_truncated", pa.bool_(), nullable=False),
             pa.field("used_raster_ocr", pa.bool_(), nullable=False),
             pa.field("max_path_count", pa.int64(), nullable=False),
             pa.field("max_image_count", pa.int64(), nullable=False),
@@ -734,6 +1160,16 @@ def package_and_validate(*, out_dir: Path) -> dict[str, Any]:
         "parquet_path": str(pq_path),
         "parquet_sha256": _sha256_file(pq_path),
         "sha_mismatch_count": 0,
+        "incomplete_row_count": len(incomplete_rows),
+        "legacy_row_count": legacy_row_count,
+        "text_truncated_count": sum(1 for r in ordered_rows if bool(r["text_truncated"])),
+        "distinct_ocr_configs": [
+            {"ocr_engine": eng, "ocr_version": ver, "dpi": cfg_dpi, "count": cnt}
+            for (eng, ver, cfg_dpi), cnt in sorted(
+                cfg_counter.items(),
+                key=lambda kv: (kv[0][0], kv[0][1], -1 if kv[0][2] is None else kv[0][2]),
+            )
+        ],
         "overall": _cohort_metrics(ordered_rows),
         "by_cohort": {
             "ocr_unreadable": _cohort_metrics([r for r in ordered_rows if "ocr_unreadable" in r["cohorts"]]),
@@ -748,8 +1184,15 @@ def package_and_validate(*, out_dir: Path) -> dict[str, Any]:
                 "orig_status": r["orig_status"],
                 "orig_chars": r["orig_chars"],
                 "rescued_status": r["rescued_status"],
+                "page_status": r["page_status"],
+                "text_origin": r["text_origin"],
+                "ocr_engine": r["ocr_engine"],
+                "ocr_version": r["ocr_version"],
+                "dpi": r["dpi"],
                 "page_failure_mode": r["page_failure_mode"],
                 "rescued_chars": r["rescued_chars"],
+                "full_char_count": r["full_char_count"],
+                "text_truncated": r["text_truncated"],
                 "rescued_p12_chars": r["rescued_p12_chars"],
                 "max_path_count": r["max_path_count"],
                 "max_image_count": r["max_image_count"],
@@ -777,12 +1220,14 @@ def package_and_validate(*, out_dir: Path) -> dict[str, Any]:
         "",
     ]
     for idx, r in enumerate(spot_rows, start=1):
-        preview = " ".join(str(r["rescued_text"] or "").split())[:400]
+        full_preview_src = " ".join(str(r["rescued_text"] or "").split())
+        preview = full_preview_src[:400] + (" ... [preview truncated]" if len(full_preview_src) > 400 else "")
         md_lines.extend(
             [
                 f"## {idx}. `{r['filename']}` (`{r['doc_key'][:12]}`, sha `{r['saved_body_hex'][:12]}`)",
-                f"- Cohorts: `{r['cohorts']}` | Mode: `{r['page_failure_mode']}` | Status: `{r['rescued_status']}`",
-                f"- Chars: `{r['orig_chars']}` -> `{r['rescued_chars']}` (`p12={r['rescued_p12_chars']}`) | Max paths/images: `{r['max_path_count']}/{r['max_image_count']}`",
+                f"- Cohorts: `{r['cohorts']}` | Mode: `{r['page_failure_mode']}` | Status: `{r['rescued_status']}` | Page status: `{r['page_status']}`",
+                f"- Origin: `{r['text_origin']}` | Engine: `{r['ocr_engine']}@{r['ocr_version']}` | DPI: `{r['dpi']}`",
+                f"- Chars: `{r['orig_chars']}` -> `{r['rescued_chars']}` (`full={r['full_char_count']}`, `truncated={r['text_truncated']}`, `p12={r['rescued_p12_chars']}`) | Max paths/images: `{r['max_path_count']}/{r['max_image_count']}`",
                 f"- Backends: `{r['backends']}`",
                 f"- Preview: `{preview}`",
                 "",
@@ -816,9 +1261,15 @@ def _build_parser() -> argparse.ArgumentParser:
     ro.add_argument("--retry-fetch-errors", action="store_true")
     ro.add_argument("--local-cache-dir", type=Path, default=None)
     ro.add_argument("--origin", type=str, default=DEFAULT_ORIGIN)
+    ro.add_argument("--ocr-engine", type=str, default=DEFAULT_OCR_ENGINE)
+    ro.add_argument("--ocr-version", type=str, default=None)
 
     pv = sub.add_parser("package-and-validate", help="Validate 100%% accounting & emit rescued_p15.parquet.")
     pv.add_argument("--out-dir", type=Path, default=defs["out_dir"])
+    pv.add_argument("--ocr-engine", type=str, default=None)
+    pv.add_argument("--ocr-version", type=str, default=None)
+    pv.add_argument("--dpi", type=int, default=None)
+    pv.add_argument("--allow-incomplete", action="store_true", help="Allow packaging incomplete_ocr/ocr_error rows.")
     return ap
 
 
@@ -843,10 +1294,18 @@ def main(argv: list[str] | None = None) -> int:
             retry_fetch_errors=args.retry_fetch_errors,
             local_cache_dir=args.local_cache_dir,
             origin=args.origin,
+            ocr_engine=args.ocr_engine,
+            ocr_version=args.ocr_version,
         )
         return 0
     if args.cmd == "package-and-validate":
-        package_and_validate(out_dir=args.out_dir)
+        package_and_validate(
+            out_dir=args.out_dir,
+            ocr_engine=args.ocr_engine,
+            ocr_version=args.ocr_version,
+            dpi=args.dpi,
+            allow_incomplete=args.allow_incomplete,
+        )
         return 0
     raise AssertionError(f"Unhandled command: {args.cmd}")
 
