@@ -290,10 +290,10 @@ _SOURCE_SYMBOLS: dict[str, tuple[str, ...]] = {
 
 
 SOURCE_PARSER_VERSIONS: dict[str, str] = {
-    "house_xml": "house_xml:v3",
-    "congress_gov": "congress_gov:v3",
-    "senate_page": "senate_page:v3",
-    "mods": "mods:v7",
+    "house_xml": "house_xml:v4",
+    "congress_gov": "congress_gov:v4",
+    "senate_page": "senate_page:v4",
+    "mods": "mods:v8",
 }
 
 # Frozen historical congress_gov SHAs from model/sql/meeting-detail-evidence.sql:39-43

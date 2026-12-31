@@ -488,8 +488,11 @@ def test_cfr_coverage_keeps_paragraphs_and_part_only_readings_distinct(tmp_path)
         generation.close()
 
 
-def test_order_and_register_spans_exclude_the_year_and_refuse_zero_serials(tmp_path):
-    text = "Executive Order 14028, 2021, 86 FR 26633. FR Doc. 2023-24283 and FR Doc. 2023-00000."
+def test_order_and_register_spans_exclude_years_case_numbers_and_zero_serials(tmp_path):
+    text = (
+        "Executive Order 14028, 2021, 86 FR 26633. Smith v. Doe, No. 2020-0761 (Del. Chancery Ct.). "
+        "FR Doc. 2023-24283 and FR Doc. 2023-00000."
+    )
     generation = citations.CitationGeneration(
         tmp_path, tmp_path / "reads.sqlite", {"coverage": {"truncated": 0}}, {},
         kinds=("executive_order", "federal_register_cite", "federal_register_document"), record_misses=True,
@@ -504,7 +507,9 @@ def test_order_and_register_spans_exclude_the_year_and_refuse_zero_serials(tmp_p
             ("federal_register_cite:86-26633", "86 FR 26633"),
             ("federal_register_document:2023-24283", "2023-24283"),
         ]
-        assert [(m.matched_text, m.reason) for m in misses] == [("2023-00000", "context_refused")]
+        assert [(m.matched_text, m.reason) for m in misses] == [
+            ("2020-0761", "context_refused"), ("2023-00000", "context_refused"),
+        ]
     finally:
         generation.close()
 

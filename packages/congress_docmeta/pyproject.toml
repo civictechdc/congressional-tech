@@ -12,7 +12,7 @@ dependencies = [
     "duckdb>=1",
     "numpy>=1.26",
     "pypdf>=6.21.4,<7",
-    "spicy-docs-citations==1.2.3+ss.kew8.20261231.4",
+    "spicy-docs-citations==1.2.3+ss.kew8.20261231.5",
     "viewer-publication",
 ]
 # MLX / Apple Silicon student dependencies remain external to uv.lock (separate training runtime).
