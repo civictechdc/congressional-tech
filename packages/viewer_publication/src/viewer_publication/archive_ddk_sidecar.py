@@ -942,11 +942,11 @@ def validate_body_text_ssot_binding(
     definition = body_text_export.load_definition()
     expected_key = f"{definition['prefix']}{digest}.parquet"
     parts = body_text_export.export_parts(pointer, prefix=definition['prefix'])
-    if 'shards' in pointer:
-        key = resolved_pointer_ref
-    elif key != expected_key:
-        raise ValueError(f'BodyTextSSOT pointer key {key!r} must equal {expected_key!r}')
-    _safe_rel_path(key, label='body_text key')
+    _safe_rel_path(resolved_pointer_ref, label='body_text pointer key')
+    if 'shards' not in pointer:
+        if key != expected_key:
+            raise ValueError(f'BodyTextSSOT pointer key {key!r} must equal {expected_key!r}')
+        _safe_rel_path(key, label='body_text key')
 
     if type(byte_count) is not int or byte_count < 0:
         raise ValueError(f'BodyTextSSOT pointer bytes must be non-negative int, got {byte_count!r}')
@@ -971,32 +971,43 @@ def validate_body_text_ssot_binding(
             if head.get('size') != part['bytes']:
                 raise ValueError(f"BodyTextSSOT object {part['key']} size {head.get('size')!r} disagrees with pointer {part['bytes']!r}")
 
-    return {
+    binding = {
         'ticket': CT_0A35_TICKET,
         'version': pointer.get('version'),
         'pointer_key': resolved_pointer_ref,
-        **({'shards': parts} if 'shards' in pointer else {}),
-        'key': key,
-        'public_url': f'{clean_origin}/{key}',
-        'sha256': digest,
-        'bytes': byte_count,
         'rows': rows,
-        'footer_sha256': footer_sha256,
         'release_id': release_id,
         'detail': deepcopy(pointer.get('detail')),
         'selection': deepcopy(pointer.get('selection')),
         'coverage': deepcopy(pointer.get('coverage')),
-        'serenedb': {
-            'ticket': CT_0A35_TICKET,
-            'release_id': release_id,
-            'iterator': SERENEDB_ITERATOR_SYMBOL,
-            'body_text_key': key,
-            **({'shards': parts} if 'shards' in pointer else {}),
-            'body_text_sha256': digest,
-            'body_text_url': f'{clean_origin}/{key}',
-            'zero_copy_sidecar_only': True,
-        },
     }
+    serenedb = {
+        'ticket': CT_0A35_TICKET,
+        'release_id': release_id,
+        'iterator': SERENEDB_ITERATOR_SYMBOL,
+        'zero_copy_sidecar_only': True,
+    }
+    if 'shards' in pointer:
+        # Keep the exact ordered descriptors hashed by the pointer separate from download URLs.
+        snapshot = {
+            'pointer_key': resolved_pointer_ref,
+            'pointer_url': f'{clean_origin}/{resolved_pointer_ref}',
+            'manifest_sha256': digest,
+            'total_bytes': byte_count,
+            'shards': parts,
+            'parts': [
+                {'key': part['key'], 'public_url': f"{clean_origin}/{part['key']}",
+                 'sha256': part['sha256'], 'bytes': part['bytes']}
+                for part in parts
+            ],
+        }
+        binding.update(snapshot)
+        serenedb.update(snapshot)
+    else:
+        url = f'{clean_origin}/{key}'
+        binding.update(key=key, public_url=url, sha256=digest, bytes=byte_count, footer_sha256=footer_sha256)
+        serenedb.update(body_text_key=key, body_text_sha256=digest, body_text_url=url)
+    return {**binding, 'serenedb': serenedb}
 
 
 def _import_pyarrow() -> Any:
@@ -1823,25 +1834,45 @@ def _build_odps_product(
         f'Read archive tables directly via HTTPS URLs under {public_origin}/{PUBLIC_RELEASE_PREFIX}/{release_id}/.',
     ]
     if body_text_binding is not None:
-        bt_key = body_text_binding['key']
-        bt_sha = body_text_binding['sha256']
-        bt_bytes = body_text_binding['bytes']
         bt_rows = body_text_binding.get('rows')
-        instructions.append(
-            f'Use ct-0a35 SereneDB/BodyTextSSOT corpus bound to release {release_id}: '
-            f'{public_origin}/{bt_key} (sha256={bt_sha}, bytes={bt_bytes}, rows={bt_rows}, '
-            f'iterator={SERENEDB_ITERATOR_SYMBOL}).'
-        )
-        verified_statements.append({
-            'question': 'Which BodyTextSSOT / SereneDB (ct-0a35) snapshot is bound to this archive release?',
-            'answer': (
+        if 'shards' in body_text_binding:
+            digest = body_text_binding['manifest_sha256']
+            summary = (
+                f'{len(body_text_binding["shards"])} Parquet parts ({bt_rows} rows, '
+                f'{body_text_binding["total_bytes"]} bytes in total). '
+                f'The pointer at {body_text_binding["pointer_url"]} can change. '
+                f'The SHA-256 of the ordered shard manifest is {digest}.'
+            )
+            instructions.append(
+                f'For release {release_id}, read {summary} '
+                f'Use the public_url of each bodyTextSsot.parts entry in order with {SERENEDB_ITERATOR_SYMBOL}.'
+            )
+            answer = f'BodyTextSSOT for release {release_id} contains {summary}'
+            constraint = (
+                f'For release {release_id}, require shard manifest SHA-256 {digest}. '
+                'Verify each Parquet part against its own sha256 and bytes before use.'
+            )
+        else:
+            bt_key = body_text_binding['key']
+            bt_sha = body_text_binding['sha256']
+            bt_bytes = body_text_binding['bytes']
+            instructions.append(
+                f'Use ct-0a35 SereneDB/BodyTextSSOT corpus bound to release {release_id}: '
+                f'{public_origin}/{bt_key} (sha256={bt_sha}, bytes={bt_bytes}, rows={bt_rows}, '
+                f'iterator={SERENEDB_ITERATOR_SYMBOL}).'
+            )
+            answer = (
                 f'ct-0a35 BodyTextSSOT pointer {body_text_binding["pointer_key"]} binds release {release_id} '
                 f'to {bt_key} (sha256={bt_sha}, bytes={bt_bytes}, rows={bt_rows}) via {SERENEDB_ITERATOR_SYMBOL} without copying export.parquet.'
-            ),
+            )
+            constraint = f'BodyTextSSOT ({CT_0A35_TICKET}) sha256 {bt_sha} and key {bt_key} MUST only be paired with release {release_id}.'
+        verified_statements.append({
+            'question': 'Which BodyTextSSOT / SereneDB (ct-0a35) snapshot is bound to this archive release?',
+            'answer': answer,
             'tags': [CT_0A35_TICKET, 'body-text-ssot', 'serenedb', f'release:{release_id}'],
         })
         constraints.append({
-            'constraint': f'BodyTextSSOT ({CT_0A35_TICKET}) sha256 {bt_sha} and key {bt_key} MUST only be paired with release {release_id}.',
+            'constraint': constraint,
             'tags': [CT_0A35_TICKET, 'body-text-ssot', 'serenedb'],
         })
 
