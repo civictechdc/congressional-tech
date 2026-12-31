@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Setup and usage help
+    url: https://github.com/civictechdc/congressional-tech/blob/main/.github/SUPPORT.md
+    about: Find setup guides and the information to include when asking for help.
+  - name: Civic Tech DC community
+    url: https://www.civictechdc.org/slack.html
+    about: Join the existing community to discuss projects and ask usage questions.
