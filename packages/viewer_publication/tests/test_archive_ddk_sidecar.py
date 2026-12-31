@@ -2143,10 +2143,10 @@ def test_ddk_external_table_spec_accepts_all_35_archive_table_classifications() 
 def test_build_ddk_relationships_and_concept_enrichment() -> None:
     contracts = archive_odcs.export_odcs_contracts(include_capture_eligibility=False)['table_contracts']
     rels = sidecar._build_ddk_relationships(list(contracts), contracts_by_table=contracts)
-    assert len(rels) == 86
+    assert len(rels) == 87
     internal = [r for r in rels if 'dataset' in r['target']]
     external = [r for r in rels if 'external' in r['target']]
-    assert len(internal) == 58
+    assert len(internal) == 59
     assert len(external) == 28
     assert not any('list_row' in step.get('field', '') for r in rels for step in r['source']['paths'][0])
 
@@ -2159,11 +2159,16 @@ def test_build_ddk_relationships_and_concept_enrichment() -> None:
     assert doc_meetings['match'] == 'project_rule'
     assert doc_meetings['rule']['id'] == 'urn:congressional-tech:rule:decimal-string-to-integer'
 
-    # The catalog's own links are not in the release schema, which the nightly's model definition covers.
+    # The catalog fills in the historical package relationship only for older releases.
     own = {rel['id'] for rel in sidecar._CATALOG_ONLY_RELATIONSHIPS}
-    assert own.isdisjoint(rel['id'] for rel in sidecar.archive_schema.build_schema()['relationships'])
+    registry = sidecar.archive_schema.build_schema()
+    assert own & {rel['id'] for rel in registry['relationships']} == {'historical_match_document'}
     assert own == {r['id'].rpartition(':')[2] for r in internal} & own
-    packages = next(r for r in internal if r['id'].endswith(':historical_match_document'))
+    packages, = [r for r in internal if r['id'].endswith(':historical_match_document')]
+    assert packages['resolution'] == 'required'
+    registry['relationships'] = [r for r in registry['relationships'] if r['id'] != 'historical_match_document']
+    legacy = sidecar._build_ddk_relationships(list(contracts), contracts_by_table=contracts, registry=registry)
+    assert next(r for r in legacy if r['id'] == packages['id'])['resolution'] == 'unresolved_allowed'
     assert (packages['target']['dataset'], packages['cardinality']) == ('detail', 'many_to_many')
 
     # Enriching conceptDescription does not mutate canonical_tables when called on a deepcopy

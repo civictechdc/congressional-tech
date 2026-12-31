@@ -175,6 +175,8 @@ def verify_body_text_pointer(client, *, bucket: str, release_id: str, detail_ent
         expected_detail = {'sha256': detail_entry['sha256'], 'size': detail_entry['size']}
         if pointer.get('detail') != expected_detail:
             raise ValueError(f'Body-text pointer {target_key} detail pin disagrees with release {release_id}')
+    if pointer.get('contact_policy_sha256') != body_text_export.POLICY_SHA256:
+        raise ValueError('Missing or stale body_text contact policy')
     for part in body_text_export.export_parts(pointer, prefix=definition['prefix']):
         digest = part.get('sha256')
         key = part.get('key')
@@ -237,7 +239,8 @@ def _export_is_current(client, *, bucket: str, current_pointer: dict | None, rel
     detail = current_pointer.get('detail')
     bt_pin = current_pointer.get('body_text')
     selection = current_pointer.get('selection')
-    if (current_pointer.get('release_id') != release_id
+    if (current_pointer.get('contact_policy_sha256') != body_text_export.POLICY_SHA256
+            or current_pointer.get('release_id') != release_id
             or not isinstance(detail, dict)
             or type(detail.get('size')) is not int
             or detail != {'sha256': detail_pin['sha256'], 'size': detail_pin['size']}

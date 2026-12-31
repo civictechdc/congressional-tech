@@ -442,14 +442,15 @@ def test_model_job_publishes_pinned_historical_matcher_rows(tmp_path):
     from viewer_publication.archive_model_job import execute, validate_spec
     from viewer_publication.historical_recording_matcher import SOURCE_FIELDS
 
-    value, _, _ = real_model_spec(tmp_path)
+    value, _, _ = real_model_spec(tmp_path, url='https://www.govinfo.gov/content/pkg/CHRG-114hhrg93915/html/CHRG-114hhrg93915.htm')
     source = tmp_path / 'historical.csv'
     with source.open('w', newline='') as file:
         writer = csv.DictWriter(file, fieldnames=SOURCE_FIELDS, restval='')
         writer.writeheader()
-        writer.writerow(dict(package_id='CHRG-111hhrg54388', status='full_recording',
+        # The second package is absent from detail. Its ordinal must stay a gap.
+        writer.writerow(dict(package_id='CHRG-114hhrg93915', status='full_recording',
                              method='date window + title', score='60', video_ids='-AxBVdmECic'))
-        writer.writerow(dict(package_id='CHRG-114hhrg93915', status='no_video_found', score=''))
+        writer.writerow(dict(package_id='CHRG-111hhrg54388', status='no_video_found', score=''))
         writer.writerow(dict(package_id='CHRG-114hhrg93915', status='not_public', score='0'))
         for status, score in [('full_recording_offsite', '0.0'), ('full_recording_offsite', '100'),
                               ('before_channel', '0'), ('no_video_found', '0'), ('clips_only', '42.5')]:
@@ -467,8 +468,7 @@ def test_model_job_publishes_pinned_historical_matcher_rows(tmp_path):
     assert artifact.column_names==[*SOURCE_FIELDS,'source_snapshot_sha256','source_record_ordinal']
     rows = artifact.to_pylist()
     assert [(row['source_record_ordinal'],row['package_id'],row['status'],row['score']) for row in rows] == [
-        (1,'CHRG-111hhrg54388','full_recording',60),
-        (2,'CHRG-114hhrg93915','no_video_found',None),
+        (1,'CHRG-114hhrg93915','full_recording',60),
         (3,'CHRG-114hhrg93915','not_public',None),
         (4,'CHRG-114hhrg93915','full_recording_offsite',None),
         (5,'CHRG-114hhrg93915','full_recording_offsite',None),

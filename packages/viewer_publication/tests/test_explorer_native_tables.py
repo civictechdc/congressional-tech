@@ -16,7 +16,8 @@ LINKED, CONFLICT_PKG, SHARED_PKG, SOLO_PKG = 1001, 'CHRG-conflict', 'CHRG-shared
 
 
 def sql(name):
-    return (ROOT / 'model/sql' / (name + '.sql')).read_text()
+    from viewer_publication.archive_model import model_sql
+    return model_sql(name)
 
 
 def decision(id, kind, subject, verdict, refs=(), note=None, disputed_by=None):
@@ -440,8 +441,13 @@ def test_entity_videos_trims_surrounding_whitespace_and_nulls_blank_text(tmp_pat
     engine = NativeDatasets.from_config(os.environ['DOCSPEC_JOB_CONFIG'])
     directory = channel_directory_rows()
     ag = next(row['channel_id'] for row in directory if row['handle'] == '@AgRepublicans')
+    from contact_examples import DOMAINS, MAILBOXES, OFFICIAL
+    from viewer_publication.archive_ddk_sidecar import _build_search_source_map
+
+    phones = '202-' + '555-0100, +1 (703) ' + '555-0101 / 202.' + '227.0102'
     cache = json.dumps({
         'youtube_videos_@AgRepublicans': {
+            '4': dict(videoId='v_contact', description=f'{MAILBOXES} {phones} {OFFICIAL}', channelId=ag),
             '1': dict(videoId='v_trail', title='  Hearing Title \n', description='  Body text  \t', channelId=ag),
             '2': dict(videoId='v_blank_one', title='   ', description=' ', channelId=ag),
             '3': dict(videoId='v_blank_two', title='\u00a0\t\n', description='  \u00a0 ', channelId=ag),
@@ -467,6 +473,11 @@ def test_entity_videos_trims_surrounding_whitespace_and_nulls_blank_text(tmp_pat
     run(tmp_path / 'job', engine, inputs=inputs, steps=steps,
         outputs=[parquet_output(tmp_path, 'v', sql('entity-videos'), ['video_key'])], queries=[])
     rows = {r['video_key']: r for r in pq.read_table(tmp_path / 'v.parquet').to_pylist()}
+    fields = _build_search_source_map({'videos'})['videos']['snippetSourceFields']['body']
+    assert fields == ['source_description']
+    expected = ' '.join(['[email redacted]'] * len(DOMAINS))
+    assert rows['youtube:v_contact'][fields[0]] == (
+        f'{expected} [phone redacted], [phone redacted] / [phone redacted] {OFFICIAL}')
     assert rows['youtube:v_trail']['title'] == 'Hearing Title'
     assert rows['youtube:v_trail']['source_description'] == 'Body text'
     assert rows['youtube:v_blank_one']['title'] is None
@@ -520,12 +531,13 @@ def test_recording_matches_is_single_owner_of_video_to_meeting_links(tmp_path):
              'format',cast(NULL AS VARCHAR),'language',cast(NULL AS VARCHAR),'production',cast(NULL AS VARCHAR))),1,0) AS tracks WHERE false""", materialize=True),
         dict(name='recordings_entity', sql=sql('entity-recordings'), materialize=True),
         dict(name='recording_page_video_events', sql=archive_model.RECORDING_PAGE_VIDEO_EVENTS_SQL, materialize=True),
-        dict(name='videos_export', sql="""SELECT 'youtube:0YtytQuMCT8' AS video_key,
+        dict(name='videos_export', sql="""SELECT video_key,
             arrow_cast(decode(repeat('ab',32),'hex'),'FixedSizeBinary(32)') AS record_sha,
-            arrow_cast(make_array(cast(119546 AS BIGINT)),'List(Int64)') AS stated_event_ids,false AS has_caption,
+            CASE WHEN video_key='youtube:0YtytQuMCT8' THEN make_array(cast(119546 AS BIGINT)) END AS stated_event_ids,false AS has_caption,
             cast(5400 AS INT) AS duration_seconds,cast('Hearing' AS VARCHAR) AS title,
             cast(NULL AS VARCHAR) AS source_description,cast(NULL AS VARCHAR) AS system_code,
-            arrow_cast(NULL,'Timestamp(Microsecond, Some("UTC"))') AS published_at""", materialize=True),
+            arrow_cast(NULL,'Timestamp(Microsecond, Some("UTC"))') AS published_at
+            FROM (VALUES ('youtube:0YtytQuMCT8'),('youtube:curatedVid01'),('youtube:pageVid0004')) v(video_key)""", materialize=True),
         *archive_model.recording_match_prep_steps(videos_relation='videos_export', include_stopwords=True),
         dict(name='recording_matches_export', sql=sql('entity-recording-matches'), materialize=True),
         dict(name='recordings_export', sql=recordings_sql, materialize=True),
@@ -537,11 +549,18 @@ def test_recording_matches_is_single_owner_of_video_to_meeting_links(tmp_path):
     rec = {r['video_key']: r['event_ids'] for r in rows(tmp_path, 'recordings')}
     matches = rows(tmp_path, 'recording_matches')
 
-    assert rec['youtube:pubVid00001'] == [1001]
+    # Uncollected publisher links and package-only decisions stay accessible
+    # without a fabricated channel, recording, or a dangling video identifier.
+    publisher, = [m for m in matches if m['basis'] == 'publisher_link']
+    package, = [m for m in matches if m['package_id'] == 'CHRG-pkg']
+    assert publisher['url'] == 'https://youtu.be/pubVid00001'
+    assert package['url'] == 'https://www.youtube.com/watch?v=pkgOnlyVid1'
+    assert all(m['video_key'] is None and m['recording_key'] is None for m in (publisher, package))
+    assert 'youtube:pubVid00001' not in rec
     assert rec['youtube:0YtytQuMCT8'] == [119546]
     assert rec['youtube:curatedVid01'] == [1002]
     assert rec['youtube:pageVid0004'] == [1004]
-    assert rec['youtube:unmatched99'] == []
+    assert 'youtube:unmatched99' not in rec
     assert 'youtube:pkgOnlyVid1' not in rec
 
     rec_pairs = {(vk, ev) for vk, evs in rec.items() for ev in evs}
@@ -897,6 +916,9 @@ def test_meetings_transcripts_and_video_aliases_follow_recordings_export_and_ign
     assert [t['video_key'] for t in mtgs[2003]['transcripts']] == ['youtube:statedCapt1']
     # 3. Alias canonicalized everywhere (no split youtube:aliasVid001 row):
     assert 'youtube:aliasVid001' not in rec
+    senate = [m for m in rows(tmp_path, 'recording_matches') if m['recording_key'] == 'senate:commerce:canon']
+    assert {m['event_id'] for m in senate} == {2004, 2005}
+    assert all(m['video_key'] is None for m in senate)
     assert rec['senate:commerce:canon']['event_ids'] == [2004, 2005]
     assert [t['video_key'] for t in mtgs[2005]['transcripts']] == ['senate:commerce:canon']
     # 4. CRPT-119hrpt1.pdf did not steal cropVid0006 from 2006 to 2007:

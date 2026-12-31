@@ -148,7 +148,7 @@ def model_spec(tmp_path):
         parser_versions=parsers,catalog_version=catalog,output=str(tmp_path/'release'),scratch=str(tmp_path/'model'))
 
 
-def real_model_spec(tmp_path,*,entities=False):
+def real_model_spec(tmp_path,*,entities=False,url='https://fixture.test/report.html'):
     import gzip
     from congress_api.lake import readings
     from congress_api.retention.provenance import file_pin
@@ -156,7 +156,6 @@ def real_model_spec(tmp_path,*,entities=False):
     html=b'<html><head><title>Retained CLI report</title></head><body><p>'+b'Substantive retained report evidence. '*100+b'</p></body></html>'
     digest=hashlib.sha256(html).hexdigest();key='bodies/sha256/'+digest[:2]+'/'+digest+'.gz'
     stored=gzip.compress(html,mtime=0);body=raw/key;body.parent.mkdir(parents=True);body.write_bytes(stored)
-    url='https://fixture.test/report.html'
     row=dict(writer=dict(job='fixture',commit='a'*40),run_id='fixture',mode='fetch',family='documents',outcome='stored',
         requested_url=url,url=url,http_status=200,complete=True,retrieved_at='2026-10-27T12:00:00Z',
         captures=[dict(sha256=digest,bytes=len(html),media_type='text/html',fidelity='exact-bytes',

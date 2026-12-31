@@ -52,6 +52,12 @@ class HearingReader:
                 f"WHEN c.state='present' THEN 'advertised_not_archived' ELSE {stated} END) "
                 f"FROM meeting_coverage c WHERE c.event_id={alias}.event_id AND c.aspect='captions'),{fallback}) AS captions")
 
+    def _match_key_sql(self):
+        """Older releases store Senate and YouTube keys together."""
+        if 'recording_key' in self.schemas.get('recording_matches', {}):
+            return 'coalesce(rm.video_key,rm.recording_key)'
+        return 'rm.video_key'
+
     def _transcript_sql(self, selected_kind=None):
         labelled = 'source' in self.schemas['meetings'].get('transcripts', '')
         kind = "CASE t.source WHEN 'printed_hearing' THEN 'official' WHEN 'committee_transcript' THEN 'committee' END" if labelled else "'official'"
@@ -70,9 +76,10 @@ class HearingReader:
             return f'WITH parameters AS (SELECT ?::BIGINT AS event_id), {wanted_cte} SELECT DISTINCT * FROM ({document})'
         observations = ''
         if 'meeting_links' in self.schemas.get('recording_matches', {}):
-            observations = '''UNION ALL SELECT rm.video_key,ml.scope,ml.basis
+            key = self._match_key_sql()
+            observations = f'''UNION ALL SELECT {key},ml.scope,ml.basis
               FROM recording_matches rm,unnest(rm.meeting_links) u(ml),parameters p
-              WHERE ml.event_id=p.event_id AND rm.video_key IS NOT NULL'''
+              WHERE ml.event_id=p.event_id AND {key} IS NOT NULL'''
         if 'caption_resources' in self.schemas:
             track_filter = (
                 "(t.format IN ('vtt','srt','ttml') OR (t.format='m3u8' AND EXISTS ("
@@ -245,13 +252,14 @@ class HearingReader:
         if 'recordings' in query.include:
             rm_cols = self.schemas.get('recording_matches', {})
             if 'meeting_links' in rm_cols:
-                url_guard = "AND (video_key IS NOT NULL OR NOT regexp_matches(lower(coalesce(url,'')),'congress\\.gov/event/'))" if 'url' in rm_cols else ''
+                key = self._match_key_sql()
+                url_guard = f"AND ({key} IS NOT NULL OR NOT regexp_matches(lower(coalesce(url,'')),'congress\\.gov/event/'))" if 'url' in rm_cols else ''
                 score_order = 'score DESC NULLS LAST, match_id ASC' if 'score' in rm_cols else 'match_id ASC'
                 section('recordings','recording_matches', f'''SELECT * FROM (
                     SELECT * REPLACE(list_filter(meeting_links,lambda l:l.event_id=?) AS meeting_links)
-                    FROM recording_matches
+                    FROM recording_matches rm
                     WHERE list_contains(list_transform(meeting_links,lambda l:l.event_id),?) {url_guard}
-                    QUALIFY row_number() OVER (PARTITION BY coalesce(video_key, match_id) ORDER BY {score_order}) = 1
+                    QUALIFY row_number() OVER (PARTITION BY coalesce({key}, match_id) ORDER BY {score_order}) = 1
                 ) ORDER BY match_id''',[query.event_id,query.event_id])
             else:
                 result['sections']['recordings']=dict(state='unavailable',reason='Published meeting associations are unavailable; original observations remain in recording_matches',rows=[])

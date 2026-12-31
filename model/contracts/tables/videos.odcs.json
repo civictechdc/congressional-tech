@@ -128,7 +128,7 @@
           "logicalType": "string",
           "physicalType": "Utf8",
           "required": false,
-          "description": "Description as the channel states it, distinct from any HTML description"
+          "description": "Channel description with consumer email addresses and non-Capitol phone numbers masked"
         },
         {
           "name": "published_at",

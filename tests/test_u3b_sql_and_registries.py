@@ -12,7 +12,7 @@ from docspec_client.client import NativeDatasets
 import pyarrow as pa
 import pyarrow.parquet as pq
 from viewer_publication.archive_annotations import annotation_steps
-from viewer_publication.archive_model import PAGE_METADATA_STEPS, REGISTRIES, registry_inputs
+from viewer_publication.archive_model import model_sql, PAGE_METADATA_STEPS, REGISTRIES, registry_inputs
 from viewer_publication.pdf_cover_evidence import model_input as pdf_cover_input
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -601,7 +601,7 @@ def test_page_dates_sql_guards_cms_uploads_and_preserves_same_day_publications(t
     steps = [
         dict(name='selected_readings', sql="SELECT arrow_cast(decode(body_hex,'hex'),'FixedSizeBinary(32)') AS body_sha,* EXCLUDE(body_hex,text_bytes),cast(text_bytes AS INT) AS text_bytes FROM readings_json"),
     ] + [
-        dict(name=name.replace('-', '_'), sql=(ROOT / 'model/sql' / (name + '.sql')).read_text(), materialize=True)
+        dict(name=name.replace('-', '_'), sql=model_sql(name), materialize=True)
         for name in PAGE_METADATA_STEPS
     ]
     with NativeDatasets.from_config(os.environ['DOCSPEC_JOB_CONFIG']) as engine:

@@ -3,10 +3,9 @@
 One docspec-rs SQL job reads `body_text` at an exact snapshot, keeps one row per `body_sha` the
 release's `detail.saved_body` shows at each parser's declared version, and writes
 ``saved_body, text, page_offsets, text_sha256`` ordered by ``saved_body`` with the `ranged`
-profile and small row groups (``model/jobs/body-text-export.json``). Only this SQL truncates
-text, to a JSON-escaped byte bound: SpicyEngine's row limit counts the text as JSON. A truncated
-row's ``text_sha256`` is of the text it carries, so a reader's per-row check still holds; its
-``page_offsets`` stay the lake's, and offsets past the text's end mark the pages cut.
+profile and small row groups (``model/jobs/body-text-export.json``). Mask public contacts before bounding
+text by JSON-escaped bytes. Hash the bytes actually exported. Page offsets count UTF-8 bytes
+in the masked text, including offsets past the cut for truncated pages.
 
 Small exports keep the v1 single-object pointer. For larger exports, the sorted native
 file is local scratch. The v2 pointer names every part in saved_body order and its
@@ -29,6 +28,7 @@ from tempfile import TemporaryDirectory
 
 import pyarrow.parquet as pq
 
+from viewer_publication.public_contacts import POLICY_SHA256, public_text_sql
 from viewer_publication.archive_parquet import DICTIONARY_PAGE_SIZE_LIMIT, _ReleaseSink, _row_groups
 
 from congress_api.lake import readings, body_text_selection
@@ -114,15 +114,23 @@ def read_steps(*, max_json_bytes):
     lb = f'({raw_bytes}+2)'
     ub = f'({raw_bytes}*6+2)'
     return [
-        dict(name='measured', sql=f'''SELECT t.body_sha,t.parser,t.text,t.page_offsets,t.ocr_pages,t.text_sha256,
+        dict(name='public_bodies', sql=f'''SELECT t.body_sha,t.parser,t.page_offsets,t.ocr_pages,
+            t.text AS original,{public_text_sql('t.text')} AS text,t.text_sha256
+            FROM chosen c RIGHT SEMI JOIN body_text t
+            ON c.body_sha=t.body_sha AND c.parser=t.parser AND c.parser_version=t.parser_version'''),
+        dict(name='measured', sql=f'''SELECT t.body_sha,t.parser,t.text,t.page_offsets,t.ocr_pages,
+            CASE WHEN t.text=t.original THEN t.text_sha256
+                 ELSE arrow_cast(sha256(t.text),'FixedSizeBinary(32)') END AS text_sha256,
+            CASE WHEN cardinality(t.page_offsets)>1 AND t.text<>t.original
+                 THEN string_to_array(t.original,chr(10)) END AS old_lines,
             {lb} AS json_bytes_lb,{ub} AS json_bytes_ub,
             CASE WHEN {ub}<={bound} THEN cast(NULL AS BIGINT)
                  ELSE {json_bytes_sql('t.text')} END AS json_bytes
-            FROM chosen c RIGHT SEMI JOIN body_text t
-            ON c.body_sha=t.body_sha AND c.parser=t.parser AND c.parser_version=t.parser_version'''),
+            FROM public_bodies t'''),
         dict(name='exported', materialize=True, sql=f'''SELECT body_sha AS saved_body,parser,page_offsets,
             cardinality(ocr_pages) AS ocr_page_count,coalesce(json_bytes>{bound},false) AS truncated,
-            json_bytes,json_bytes_lb,json_bytes_ub,
+            json_bytes,json_bytes_lb,json_bytes_ub,old_lines,
+            CASE WHEN old_lines IS NOT NULL THEN string_to_array(text,chr(10)) END AS new_lines,
             CASE WHEN json_bytes IS NULL OR json_bytes<={bound} THEN text
                  WHEN {json_bytes_sql(cut)}<={bound} THEN {cut}
                  ELSE substr(text,1,{floor_chars}) END AS text,
@@ -130,7 +138,33 @@ def read_steps(*, max_json_bytes):
                  WHEN {json_bytes_sql(cut)}<={bound} THEN arrow_cast(sha256({cut}),'FixedSizeBinary(32)')
                  ELSE arrow_cast(sha256(substr(text,1,{floor_chars})),'FixedSizeBinary(32)') END AS text_sha256
             FROM measured'''),
+        dict(name='public_offsets', materialize=True, sql=PAGE_OFFSETS_SQL),
     ]
+
+
+# Only changed multi-page bodies need a new page index. Match the original
+# page starts against cumulative line lengths before truncation. The narrow
+# result builds on the left. Neither scratch array reaches public Parquet.
+PAGE_OFFSETS_SQL = """WITH lines AS (
+    SELECT saved_body,unnest(old_lines) AS before_text,unnest(new_lines) AS after_text,
+        unnest(range(0,cast(array_length(old_lines) AS BIGINT))) AS n
+    FROM exported WHERE old_lines IS NOT NULL
+), starts AS (
+    SELECT saved_body,
+        sum(octet_length(before_text)+1) OVER (PARTITION BY saved_body ORDER BY n) AS old_start,
+        sum(octet_length(after_text)+1) OVER (PARTITION BY saved_body ORDER BY n) AS new_start
+    FROM lines
+), pages AS (
+    SELECT saved_body,unnest(page_offsets) AS page_start FROM exported WHERE old_lines IS NOT NULL
+)
+SELECT p.saved_body, array_prepend(cast(0 AS INT),array_agg(cast(s.new_start AS INT) ORDER BY s.old_start)) AS offsets
+FROM pages p JOIN starts s ON p.saved_body=s.saved_body AND p.page_start=s.old_start
+GROUP BY p.saved_body"""
+
+# Preserve the required int32 elements of the retained page index.
+OUTPUT_SQL = """SELECT e.saved_body,e.text,
+    coalesce(arrow_cast(p.offsets,'List(non-null Int32)'),e.page_offsets) AS page_offsets,e.text_sha256
+    FROM public_offsets p RIGHT JOIN exported e ON p.saved_body=e.saved_body"""
 
 
 def choose_queries(*, with_readings, with_unreadable):
@@ -154,6 +188,10 @@ def choose_queries(*, with_readings, with_unreadable):
 
 def export_queries():
     return [
+        dict(name='invalid_offsets', sql='''SELECT count(*) AS n
+            FROM public_offsets p RIGHT JOIN exported e ON p.saved_body=e.saved_body
+            WHERE e.old_lines IS NOT NULL AND (cardinality(e.old_lines)<>cardinality(e.new_lines)
+                OR cardinality(p.offsets) IS DISTINCT FROM cardinality(e.page_offsets))'''),
         dict(name='rows', sql='''SELECT parser,count(*) AS rows,coalesce(sum(ocr_page_count),0) AS ocr_pages,
             count(*) FILTER (WHERE ocr_page_count>0) AS ocr_bodies,count(*) FILTER (WHERE truncated) AS truncated
             FROM exported GROUP BY parser ORDER BY parser'''),
@@ -395,8 +433,10 @@ def export(*, engine, work, body_text, detail, readings_table=None, unreadable_f
     ]
     export_counts = run_job(work / 'job', engine, inputs=export_inputs,
         steps=read_steps(max_json_bytes=definition['max_text_json_bytes']),
-        outputs=[dict(name='export.parquet', path=str(output), sql='SELECT * FROM exported', settings=settings)],
+        outputs=[dict(name='export.parquet', path=str(output), sql=OUTPUT_SQL, settings=settings)],
         queries=export_queries() + text_checks)
+    if export_counts['invalid_offsets'][0]['n']:
+        raise ValueError('Cannot resolve public body_text page offsets after contact masking')
     body_text_selection.validate_counts(export_counts)
     counts = {**choose_counts, **export_counts}
     facts = _output_facts(work / 'job/result.json', output)
@@ -404,7 +444,7 @@ def export(*, engine, work, body_text, detail, readings_table=None, unreadable_f
     digest, size = facts['sha256'], facts['size']
     by_parser = {row['parser']: row for row in counts['rows']}
     max_json_bytes = (counts['max_json_bytes'][0]['max_json_bytes'] if counts.get('max_json_bytes') else None)
-    pointer = dict(version=1, key=definition['prefix'] + digest + '.parquet', sha256=digest, bytes=size,
+    pointer = dict(version=1, contact_policy_sha256=POLICY_SHA256, key=definition['prefix'] + digest + '.parquet', sha256=digest, bytes=size,
         rows=sum(row['rows'] for row in by_parser.values()), footer_sha256=footer_sha256(output),
         row_group_rows=definition['settings']['row_group_rows'], max_text_json_bytes=definition['max_text_json_bytes'],
         body_text=body_text if isinstance(body_text, dict) else None, release_id=release_id,
@@ -445,6 +485,8 @@ def publish(client, *, bucket, export_path, pointer, expected_pointer_etag, jour
     """
     from viewer_publication.client import publish_manifest_pointer
     definition = load_definition() if definition is None else definition
+    if pointer.get('contact_policy_sha256') != POLICY_SHA256:
+        raise ValueError('Missing or stale body_text contact policy')
     parts = export_parts(pointer, prefix=definition['prefix'])
     outcomes = []
     for part in parts:

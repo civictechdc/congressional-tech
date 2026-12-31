@@ -14,7 +14,7 @@ from congress_api.adapters.common import reported_time
 from congress_api.parsers.html_metadata import reading_row
 from congress_api.retention.provenance import json_input, list_of, run_job, struct
 from docspec_client.client import NativeDatasets
-from viewer_publication.archive_model import PAGE_METADATA_STEPS
+from viewer_publication.archive_model import model_sql, PAGE_METADATA_STEPS
 
 ROOT = Path(__file__).parents[3]
 
@@ -62,7 +62,7 @@ def run(tmp_path, documents, bodies, *, queries, extra_contexts=()):
                    base_href='Utf8', text_bytes='Int64', text_head='Utf8', fields=list_of(struct(field='Utf8', value='Utf8')))]
     steps = [dict(name='selected_readings', sql="""SELECT arrow_cast(decode(body_hex,'hex'),'FixedSizeBinary(32)') AS body_sha,
                  * EXCLUDE(body_hex,text_bytes),cast(text_bytes AS INT) AS text_bytes FROM readings_json""")]
-    steps += [dict(name=name.replace('-', '_'), sql=(ROOT / 'model/sql' / (name + '.sql')).read_text(), materialize=True) for name in PAGE_METADATA_STEPS]
+    steps += [dict(name=name.replace('-', '_'), sql=model_sql(name), materialize=True) for name in PAGE_METADATA_STEPS]
     with NativeDatasets.from_config(os.environ['DOCSPEC_JOB_CONFIG']) as engine:
         return run_job(tmp_path / 'job', engine, inputs=inputs, steps=steps, outputs=[], queries=queries)
 
@@ -178,8 +178,7 @@ def test_a_description_repeated_across_one_hosts_bodies_is_a_template(tmp_path):
 
 
 def test_public_text_masks_personal_contacts_and_keeps_official_and_legislative_text(tmp_path):
-    domains = ('gmail.com', 'yahoo.com', 'hotmail.com', 'aol.com', 'outlook.com', 'icloud.com', 'comcast.net', 'verizon.net')
-    emails = [f'fixture+case@{domain.upper()}' for domain in domains]
+    from contact_examples import DOMAINS, MAILBOXES, OFFICIAL
     phone = ' '.join(['(202)', '555-0100'])
     street = ' '.join(['123', 'Example Lane'])
     office = 'Office: (202) ' + '555-0101'
@@ -187,18 +186,18 @@ def test_public_text_masks_personal_contacts_and_keeps_official_and_legislative_
     bill = 'H.R. 1234 and 42 U.S.C. § 1983, reference ' + '202' + '5550102'
     public_line = 'Phone: (202) ' + '555-0103'
     text = (f'Home address: {street}, Example, NY 00000 Phone: {phone} {office} {official} {bill} '
-            f'Mobile: {phone} {street} Apt. 2 ' + ' '.join(emails) + ' ' + public_line)
+            f'Mobile: {phone} {street} Apt. 2 ' + MAILBOXES + ' ' + public_line + ' ' + OFFICIAL)
     body = page(body=f'<div property="content:encoded"><p>{text}</p></div>')
     result = run(tmp_path, [('contact', body, 'https://fixture.test/contact', 'html')], [body], queries=[
         dict(name='published', sql="""SELECT selected_text, main_content['snippet'] AS snippet,
             main_content['text_bytes'] AS bytes, main_content['text_sha256'] AS digest FROM document_page_metadata""")])
     row, = result['published']
     public = row['selected_text']
-    assert public.count('[email redacted]') == len(domains)
+    assert public.count('[email redacted]') == len(DOMAINS)
     for value in (public, row['snippet']):
         assert street not in value and phone not in value and 'fixture+case' not in value
     assert public.count('[phone redacted]') == public.count('[address redacted]') == 2
-    for control in (office, official, bill, public_line):
+    for control in (office, official, bill, public_line, OFFICIAL):
         assert control in public
     assert row['digest'] == hashlib.sha256(public.encode()).hexdigest()
     assert row['bytes'] == len(public.encode())
@@ -226,6 +225,7 @@ def test_public_contacts_mask_only_the_contact_fields(tmp_path):
     first, second = ('(202) ' + digits for digits in ('555-0100', '555-0101'))
     cases = [(text, text) for text in unchanged] + [
         (f'Contact me at {jane}, Cell: {cell}.', 'Contact me at [email redacted], Cell: [phone redacted].'),
+        ('123 Example\nStreet Apt.\n2', '[address redacted]\n\n'),
         (f'Home phone: {home} for callback.', 'Home phone: [phone redacted] for callback.'),
         (f'Home address: {short_street} Home: {first}, Mobile: {second}',
          'Home address: [address redacted] Home: [phone redacted], Mobile: [phone redacted]'),
@@ -487,7 +487,7 @@ def test_repeated_pointer_picks_do_not_depend_on_reading_field_order(tmp_path):
         ]
         steps = [dict(name='selected_readings', sql="""SELECT arrow_cast(decode(body_hex,'hex'),'FixedSizeBinary(32)') AS body_sha,
                      * EXCLUDE(body_hex,text_bytes),cast(text_bytes AS INT) AS text_bytes FROM readings_json""")]
-        steps += [dict(name=name.replace('-', '_'), sql=(ROOT / 'model/sql' / (name + '.sql')).read_text(), materialize=True)
+        steps += [dict(name=name.replace('-', '_'), sql=model_sql(name), materialize=True)
                   for name in PAGE_METADATA_STEPS]
         query = dict(name='out', sql="""SELECT cast(published_on AS VARCHAR) AS published_on,
             cast(modified_on AS VARCHAR) AS modified_on, publisher_labels, page_metadata

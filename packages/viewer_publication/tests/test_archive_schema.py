@@ -176,6 +176,36 @@ def test_native_checks_refuse_a_witness_key_map_that_breaks_its_own_rules(tmp_pa
         misplaced_witness_key_map_key=4, inconsistent_witness_key_map=2, invalid_witness_key_map_key=0)
 
 
+def test_publication_counts_dangling_recording_keys_and_ignores_valid_nulls(tmp_path):
+    from congress_api.retention.provenance import run_job
+    from docspec_client.client import NativeDatasets
+
+    # Plant each failure independently of the producer, including a key
+    # present in recordings only and a Senate key in the YouTube column.
+    steps = [
+        dict(name='details', sql="""SELECT * FROM (VALUES ('a','printed'),('b','printed'),('c',NULL))
+            d(link_key,package_id)"""),
+        dict(name='links', sql='SELECT link_key FROM details'),
+        dict(name='videos_export', sql="SELECT 'youtube:collected' AS video_key"),
+        dict(name='recordings_export', sql="""SELECT * FROM (VALUES
+            ('youtube:collected'),('youtube:missing'),('senate:fixture')) r(video_key)"""),
+        dict(name='recording_matches_export', sql="""SELECT * FROM (VALUES
+            ('youtube:collected',NULL),(NULL,'senate:fixture'),(NULL,NULL),
+            ('senate:fixture',NULL),('youtube:missing',NULL),('youtube:neither',NULL),
+            (NULL,'senate:missing'),(NULL,'youtube:collected')) m(video_key,recording_key)"""),
+        dict(name='historical_recording_matches_export', sql="""SELECT * FROM (VALUES
+            ('printed'),('absent')) h(package_id)"""),
+    ]
+    tables = {'recordings', 'videos', 'recording_matches', 'historical_recording_matches'}
+    checks = publication_checks({'files': []}, tables)
+    with NativeDatasets.from_config(os.environ['DOCSPEC_JOB_CONFIG']) as engine:
+        result = run_job(tmp_path, engine, inputs=[], steps=steps, outputs=[], queries=checks)
+    assert result['relationship_invariants'] == [dict(
+        missing_primary_link=0, duplicate_document_key=0, missing_match_video=3,
+        invalid_match_recording=2, missing_recording_video=1, missing_historical_match_document=1,
+    )]
+
+
 def test_native_checks_refuse_people_or_person_aliases_that_break_invariants(tmp_path):
     from congress_api.retention.provenance import run_job
     from docspec_client.client import NativeDatasets

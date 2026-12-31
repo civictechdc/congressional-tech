@@ -615,6 +615,11 @@ def test_staged_body_text_promotion_and_verification(tmp_path):
         'key': new_key, 'detail': new_detail,
     }
     bucket._store(new_key, new_parquet, md5(new_parquet).hexdigest())
+    bucket._store(body_text_publish.STAGED_POINTER_KEY, json.dumps(new_ptr).encode(), 's-old-policy')
+    with pytest.raises(ValueError, match='contact policy'):
+        body_text_publish.promote_staged_body_text(bucket, bucket='archive', release_id=r_new)
+    assert json.loads(bucket.objects['derived/body_text/current.json']['body']) == old_ptr
+    new_ptr['contact_policy_sha256'] = body_text_export.POLICY_SHA256
     bucket._store(body_text_publish.STAGED_POINTER_KEY, json.dumps(new_ptr).encode(), 's-new')
     bucket._store(body_text_publish.STAGED_RELEASE_POINTER_KEY, json.dumps({'release_id': r_new}).encode(), 'sr-new')
 
@@ -1116,6 +1121,7 @@ def test_live_text_proof_rejects_boolean_version():
     assert body_text_publish._export_is_current(
         None, bucket='b',
         current_pointer={
+            'contact_policy_sha256': body_text_export.POLICY_SHA256,
             'release_id': 'c' * 64, 'detail': detail_pin,
             'body_text': {**pin, 'schema_id': False},
             'selection': {'sha256': sel_sha}, 'incremental_versions': {},
@@ -1127,6 +1133,7 @@ def test_live_text_proof_rejects_boolean_version():
     assert body_text_publish._export_is_current(
         None, bucket='b',
         current_pointer={
+            'contact_policy_sha256': body_text_export.POLICY_SHA256,
             'release_id': 'c' * 64, 'detail': detail_pin, 'body_text': pin,
             'selection': 'corrupt-non-dict', 'incremental_versions': {},
             'key': 'k', 'bytes': 1,

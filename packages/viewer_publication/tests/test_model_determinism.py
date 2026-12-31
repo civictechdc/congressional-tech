@@ -116,7 +116,8 @@ def test_video_selection_does_not_buffer_superseded_caches(tmp_path):
         json_input(tmp_path, 'channel_directory', channel_directory_rows(), handle='Utf8', channel_id='Utf8', system_code='Utf8', committee_label='Utf8', role='Utf8')]
     steps = [dict(name='youtube_cache_bodies', sql=f"SELECT '{1:064x}' AS record_sha"),
         dict(name='youtube_api_bodies', sql="SELECT '' AS record_sha WHERE false"), selected_video_step()]
-    outputs = [parquet_output(tmp_path, 'videos', (Path(__file__).parents[3] / 'model/sql/entity-videos.sql').read_text(), ['video_key'])]
+    from viewer_publication.archive_model import model_sql
+    outputs = [parquet_output(tmp_path, 'videos', model_sql('entity-videos'), ['video_key'])]
     run_job(tmp_path / 'job', engine, inputs=inputs, steps=steps, outputs=outputs, queries=[])
     video, = pq.read_table(tmp_path / 'videos.parquet').to_pylist()
     assert video['video_key'] == 'youtube:v1' and video['source_description'] == 'current'

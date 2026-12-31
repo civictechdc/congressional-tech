@@ -173,7 +173,7 @@ Nullability: Nullability transcribes data model §8.1 (list and detail bullets).
 
 Outgoing: `document_public_link`, `document_body`, `alternate_bodies`, `document_package`.
 
-Incoming: `document_detail`, `witness_transcript_documents`, `nomination_transcript_documents`.
+Incoming: `document_detail`, `witness_transcript_documents`, `nomination_transcript_documents`, `historical_match_document`.
 
 ## `links` — Public document link lookup
 
@@ -636,7 +636,7 @@ Identity: `video_key` (primary_key; published identifier).
 
 | Field | Published type | Nullable | Meaning |
 | --- | --- | --- | --- |
-| `video_key` | `string` | no | Provider-prefixed recording identifier |
+| `video_key` | `string` | no | Provider-prefixed recording identifier. With videos published, every youtube: key resolves to an upload. Senate players have their own identifiers. |
 | `event_ids` | `list<int64>` | no | Sorted meeting event IDs associated with this recording |
 | `tracks` | `list<struct<body fixed[32],suffix dict,format dict,language dict,production dict>>` | no | Captured caption, subtitle, and playlist tracks from their latest good fetch |
 | `recording_scope` | `dict` | no | full, excerpt or unknown |
@@ -653,7 +653,7 @@ Nullability: Nullability transcribes the phase-2 annex §3 file table (docs/plan
 
 Outgoing: `recording_meetings`, `recording_tracks`.
 
-Incoming: `meeting_recordings`, `caption_resource_recording`.
+Incoming: `meeting_recordings`, `match_provider_recording`, `caption_resource_recording`.
 
 ## `caption_resources` — Archived caption roots and ordered playlist resources
 
@@ -982,7 +982,7 @@ Identity: `video_key` (primary_key; published identifier).
 | `channel_id` | `string` | yes | YouTube channel ID, null when the cache has none |
 | `system_code` | `dict` | yes | Committee of the curated channel; channel membership does not make a video a hearing |
 | `title` | `string` | yes | Title as the channel states it |
-| `source_description` | `string` | yes | Description as the channel states it, distinct from any HTML description |
+| `source_description` | `string` | yes | Channel description with consumer email addresses and non-Capitol phone numbers masked |
 | `published_at` | `timestamp` | yes | YouTube's publication time for the upload |
 | `video_published_at` | `timestamp` | yes | YouTube's video publication time |
 | `duration_seconds` | `int32` | yes | Duration in seconds when retained |
@@ -1045,8 +1045,8 @@ Coverage: Historical package matcher scores are available separately when histor
 | `subject_id` | `string` | no | Original subject identifier, including a stated event number without a meeting |
 | `event_id` | `int64` | yes | Meeting subject; null for a package or a stated number no meeting has |
 | `package_id` | `string` | yes | GPO package subject |
-| `video_key` | `string` | yes | Video identity; can lack a video row |
-| `url` | `string` | yes | Off-channel recording URL |
+| `video_key` | `string` | yes | Collected YouTube upload. Null for other providers and uncollected links. |
+| `url` | `string` | yes | Source recording URL or a watch URL for an uncollected YouTube ID |
 | `basis` | `dict` | no | publisher_link, committee_page, video_states_event_id or curated |
 | `decision` | `dict` | yes | The verdict as stated, or linked |
 | `score` | `int16` | yes | 100 publisher or committee-page link, 95 stated event ID; null otherwise |
@@ -1055,6 +1055,7 @@ Coverage: Historical package matcher scores are available separately when histor
 | `note` | `string` | yes | Curator note, or the unmatched stated number |
 | `source_ref` | `string` | yes | Evidence reference: the record or decision |
 | `meeting_links` | `list<struct<event_id int64, basis dict, scope dict>>` | no | Supported meeting links ordered by event ID. Empty means no supported link. Absent on older releases. |
+| `recording_key` | `string` | yes | Non-YouTube recording identifier, including Senate players. Absent on older releases. |
 
 Nullability: The documents are silent; decided from the row meaning: the key and the fields that define the row are required, descriptive fields from upstream records can be absent, and list columns are empty, never null. A required column is refused at write time.
 
@@ -1063,7 +1064,7 @@ Nullability: The documents are silent; decided from the row meaning: the key and
 - `meeting_links[]`: One supported meeting link for this recording observation.
 - `meeting_links[].event_id`: Event identifier of the supported meeting.
 
-Outgoing: `match_meeting`, `match_meeting_associations`, `match_recording`.
+Outgoing: `match_meeting`, `match_meeting_associations`, `match_recording`, `match_provider_recording`.
 
 Incoming: none.
 
@@ -1076,6 +1077,8 @@ One original CSV record from one exact historical matcher snapshot.
 Identity: `source_snapshot_sha256, source_record_ordinal` (primary_key; input snapshot and physical data record).
 
 Coverage: Historical package observations do not assign recordings to individual hearings or update meeting coverage..
+
+Coverage: Includes only packages present in detail. Source record ordinals retain gaps..
 
 | Field | Published type | Nullable | Meaning |
 | --- | --- | --- | --- |
@@ -1101,7 +1104,7 @@ Coverage: Historical package observations do not assign recordings to individual
 Nullability: Scores are null for offsite and unmatched records and when blank. Other empty CSV fields remain empty strings. A required column is refused at write time.
 
 
-Outgoing: none.
+Outgoing: `historical_match_document`.
 
 Incoming: none.
 
@@ -1846,9 +1849,21 @@ many-to-many; match: `equal`; nullable: false; resolution: `required`. Scope: se
 
 ### `match_recording`
 
-`recording_matches.video_key` → `videos.video_key`. The collected video; a publisher or curated key can lack one.
+`recording_matches.video_key` → `videos.video_key`. The collected YouTube upload for this observation.
 
-many-to-one; match: `equal`; nullable: true; resolution: `unresolved_allowed`. Scope: selected release.
+many-to-one; match: `equal`; nullable: true; resolution: `required`. Scope: selected release.
+
+### `match_provider_recording`
+
+`recording_matches.recording_key` → `recordings.video_key`. Non-YouTube recording for this observation.
+
+many-to-one; match: `equal`; nullable: true; resolution: `required`. Scope: selected release.
+
+### `historical_match_document`
+
+`historical_recording_matches.package_id` → `detail.package_id`. Hearing documents in the package the historical matcher evaluated.
+
+many-to-many; match: `equal`; nullable: false; resolution: `required`. Scope: selected release.
 
 ### `committee_record_meeting`
 
@@ -2042,7 +2057,7 @@ SELECT m.event_id,m.chamber,m.meeting_date,m.title,m.committees,m.subject_keys,m
   coalesce((SELECT list(struct_pack(witness_key:=w.witness_key,name:=w.name,position:=w.position,organization:=w.organization,panel:=w.panel,display_order:=w.display_order) ORDER BY w.panel_order NULLS LAST,w.display_order NULLS LAST,w.witness_key) FROM witnesses w WHERE w.event_id=m.event_id AND w.superseded_by IS NULL),[]) AS witnesses,
   coalesce((SELECT list(struct_pack(list_row:=l.list_row,filename:=l.filename,title:=l.title,document_kind:=l.document_kind,link_key:=lower(hex(d.link_key))) ORDER BY l.list_row) FROM "list" l JOIN detail d USING (list_row) WHERE NOT coalesce(l.hidden,false) AND list_contains(l.meeting_keys,CAST(m.event_id AS VARCHAR))),[]) AS documents,
   coalesce((SELECT list(r ORDER BY r.match_id) FROM (
-   SELECT match_id,subject_kind,subject_id,event_id,package_id,video_key,url,basis,decision,score,recording_scope,status,note,source_ref,
+   SELECT match_id,subject_kind,subject_id,event_id,package_id,video_key,recording_key,url,basis,decision,score,recording_scope,status,note,source_ref,
     list_filter(meeting_links,lambda l:l.event_id=m.event_id) AS meeting_links
    FROM recording_matches
    WHERE list_contains(list_transform(meeting_links,lambda l:l.event_id),m.event_id)
@@ -2239,7 +2254,7 @@ Parameters, in order: `event_id` (example `115538`).
 
 ```sql
 WITH target AS (SELECT CAST(? AS BIGINT) AS event_id), observations AS (
- SELECT r.match_id,r.subject_kind,r.subject_id,r.event_id,r.package_id,r.video_key,r.url,r.basis,r.decision,r.score,r.recording_scope,r.status,r.note,r.source_ref,
+ SELECT r.match_id,r.subject_kind,r.subject_id,r.event_id,r.package_id,r.video_key,r.recording_key,r.url,r.basis,r.decision,r.score,r.recording_scope,r.status,r.note,r.source_ref,
   list_filter(r.meeting_links,lambda l:l.event_id=t.event_id) AS meeting_links
  FROM recording_matches r CROSS JOIN target t
 )
