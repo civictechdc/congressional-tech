@@ -648,7 +648,7 @@ def plan_queue(release,*,engine,work,as_of,request_budget,seed_inventories=(),
             LEFT ANTI JOIN keyed_attempts a ON c.url_key=a.url_key
             LEFT ANTI JOIN done_keys dk ON c.url_key=dk.url_key
             LEFT ANTI JOIN done_urls du ON c.requested_url=du.url"""),
-        dict(name='eligible',sql=f"SELECT * FROM scoped WHERE family IS NOT NULL AND (next_attempt_at IS NULL OR next_attempt_at<=to_timestamp({_literal(as_of)})){campaign_filter}" + (f" AND family={_literal(only_family)}" if only_family is not None else '')),
+        dict(name='eligible',sql=f"SELECT * FROM scoped WHERE family IS NOT NULL AND nullif(trim(requested_url),'') IS NOT NULL AND (next_attempt_at IS NULL OR next_attempt_at<=to_timestamp({_literal(as_of)})){campaign_filter}" + (f" AND family={_literal(only_family)}" if only_family is not None else '')),
         dict(name='due_keys',sql="""SELECT * FROM (SELECT *,row_number() OVER(PARTITION BY url_key
             ORDER BY priority,next_attempt_at NULLS FIRST,requested_url) AS ordinal FROM eligible) WHERE ordinal=1"""),
         # A repaired address can serve more than one key; request it once.
@@ -1281,6 +1281,10 @@ def _run_capture(release,*,engine,work,as_of,request_budget,byte_budget,spool_bu
                 url=row['requested_url']
                 if campaign is not None:
                     campaign.require_custody()
+                if not isinstance(url,str) or not url.strip():
+                    stats['refusals'].append(dict(url=url,reason='missing_url'))
+                    _record_attempt(attempted,url if isinstance(url,str) else '',attempted=False,error_type='missing_url')
+                    continue
                 try:validate_record(url)
                 except ValueError:
                     stats['refusals'].append(dict(reason='unsafe_recorded_url'))

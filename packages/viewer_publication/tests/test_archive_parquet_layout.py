@@ -110,3 +110,71 @@ def test_wide_batch_splits_before_row_limit(tmp_path):
     assert all(result.metadata.row_group(i).total_byte_size < MAX_RELEASE_ROW_GROUP_BYTES
                for i in range(result.metadata.num_row_groups))
     assert result.read().equals(table)
+
+
+def test_write_release_parquet_caps_dictionary_page_and_emits_footer_sha256(tmp_path):
+    """High-cardinality witness_keys stays within the 48 KiB dictionary cap and emits footer_sha256."""
+    import hashlib
+    from viewer_publication.archive_parquet import (
+        DICTIONARY_PAGE_SIZE_LIMIT,
+        verify_release_export,
+        write_release_parquet,
+    )
+
+    rows = [
+        [
+            hashlib.sha256(f'a-{i}'.encode()).hexdigest()
+            + hashlib.sha256(f'b-{i}'.encode()).hexdigest()
+            + hashlib.sha256(f'c-{i}'.encode()).hexdigest()
+        ]
+        for i in range(700)
+    ]
+    table = pa.table({'witness_keys': pa.array(rows, type=pa.list_(pa.string()))})
+    source = tmp_path / 'ordered.parquet'
+    # Match native DocSpec output where list child fields stay named `item`.
+    pq.write_table(table, source, use_compliant_nested_type=False)
+    with source.open('rb') as raw:
+        native = dict(name='detail.parquet', rows=table.num_rows, sha256=file_digest(raw, 'sha256').hexdigest())
+
+    settings = dict(profile='ranged', dictionary_columns=['witness_keys.list.item'], delta_columns=[])
+    capped = tmp_path / 'detail.parquet'
+    entry = write_release_parquet(source, capped, settings, native)
+
+    # Planted negative control: uncapped PyArrow writer (1 MiB default) emits >48 KiB dictionary page.
+    uncapped = tmp_path / 'uncapped.parquet'
+    with pq.ParquetWriter(
+        uncapped, pq.ParquetFile(source).schema_arrow, compression='zstd', compression_level=3,
+        data_page_version='1.0', data_page_size=256 * 1024, write_page_index=True, write_batch_size=128,
+        use_compliant_nested_type=False, use_dictionary=['witness_keys.list.item'],
+        dictionary_pagesize_limit=1024 * 1024,
+    ) as writer:
+        writer.write_table(table, row_group_size=table.num_rows)
+
+    def dict_span(path):
+        col = pq.ParquetFile(path).metadata.row_group(0).column(0)
+        if not col.has_dictionary_page or col.dictionary_page_offset is None:
+            return 0
+        return col.data_page_offset - col.dictionary_page_offset
+
+    assert DICTIONARY_PAGE_SIZE_LIMIT == 48 * 1024
+    assert dict_span(uncapped) > DICTIONARY_PAGE_SIZE_LIMIT
+    assert dict_span(capped) <= DICTIONARY_PAGE_SIZE_LIMIT
+    assert dict_span(capped) < dict_span(uncapped)
+
+    col = pq.ParquetFile(capped).metadata.row_group(0).column(0)
+    assert col.has_offset_index and col.has_column_index
+    assert pq.read_table(capped).equals(table)
+
+    data = capped.read_bytes()
+    footer_len = int.from_bytes(data[-8:-4], 'little') + 8
+    assert data[-4:] == b'PAR1'
+    expected_footer_sha = hashlib.sha256(data[-footer_len:]).hexdigest()
+    assert entry['footer_sha256'] == expected_footer_sha
+
+    recorded = dict(native, release_encoding=dict(entry, source_sha256=native['sha256']))
+    verify_release_export(entry, [recorded])
+    legacy_item = {k: v for k, v in entry.items() if k != 'footer_sha256'}
+    verify_release_export(legacy_item, [recorded])
+    tampered = dict(entry, footer_sha256='0' * 64)
+    with pytest.raises(ValueError, match='footer_sha256'):
+        verify_release_export(tampered, [recorded])

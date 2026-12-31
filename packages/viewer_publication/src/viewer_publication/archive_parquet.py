@@ -15,6 +15,21 @@ ROW_GROUP_OVERRIDES = {
     'bills': 4096, 'detail': 32_768, 'meetings': 2048, 'member_votes': 131_072, 'videos': 4096,
 }
 TARGET_GROUP_BYTES = 10 << 20
+# Match committee_explorer.parquet: cap dictionary pages at 48 KiB so high-cardinality
+# columns like witness_keys fall back to PLAIN instead of stalling HTTP range readers.
+DICTIONARY_PAGE_SIZE_LIMIT = 48 * 1024
+
+
+def footer_sha256(path):
+    """SHA-256 of the Parquet footer: its metadata, 4-byte length and closing magic."""
+    with Path(path).open('rb') as source:
+        source.seek(-8, 2)
+        tail = source.read(8)
+        if tail[4:] != b'PAR1':
+            raise ValueError('Export is not a Parquet file')
+        size = int.from_bytes(tail[:4], 'little') + 8
+        source.seek(-size, 2)
+        return sha256(source.read(size)).hexdigest()
 
 
 def verify_release_export(item, outputs):
@@ -31,6 +46,9 @@ def verify_release_export(item, outputs):
             raise ValueError(f'Release encoding differs from its native input: {name}')
     if any(encoded.get(key) != item[key] for key in ('name', 'sha256', 'md5', 'size', 'rows')):
         raise ValueError(f'Release file differs from the recorded native export or release encoding: {name}')
+    if 'footer_sha256' in item and ('footer_sha256' in encoded or 'release_encoding' in native):
+        if encoded.get('footer_sha256') != item['footer_sha256']:
+            raise ValueError(f'Release file footer_sha256 differs from the recorded native export or release encoding: {name}')
 
 
 def _row_groups(parquet, max_rows, *, compact_strings=False):
@@ -113,7 +131,9 @@ def write_release_parquet(source, target, settings, native):
                 # The site reader supports plain and dictionary encoding on v1 pages.
                 data_page_version='1.0', data_page_size=256 * 1024, write_page_index=True, write_batch_size=128,
                 max_rows_per_page=1024 if settings['profile'] == 'lookup' else None,
-                use_compliant_nested_type=False, use_dictionary=True if ballots else settings['dictionary_columns'],
+                use_compliant_nested_type=False,
+                use_dictionary=True if ballots else settings['dictionary_columns'],
+                dictionary_pagesize_limit=DICTIONARY_PAGE_SIZE_LIMIT,
             ) as writer:
                 max_rows = ROW_GROUP_OVERRIDES.get(target.stem, RELEASE_ROW_GROUP_ROWS)
                 for group in _row_groups(parquet, max_rows, compact_strings=ballots):
@@ -121,7 +141,11 @@ def write_release_parquet(source, target, settings, native):
                         group = group.cast(parquet.schema_arrow)
                     writer.write_table(group, row_group_size=group.num_rows)
             size = stream.tell()
+        footer_digest = footer_sha256(temporary)
         temporary.replace(target)
     finally:
         temporary.unlink(missing_ok=True)
-    return dict(name=target.name, rows=rows, size=size, sha256=sink.sha256.hexdigest(), md5=sink.md5.hexdigest())
+    return dict(
+        name=target.name, rows=rows, size=size,
+        sha256=sink.sha256.hexdigest(), md5=sink.md5.hexdigest(), footer_sha256=footer_digest,
+    )

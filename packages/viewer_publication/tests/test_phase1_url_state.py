@@ -100,6 +100,10 @@ def run_state(tmp_path,change=None,queries=()):
         # A listing page links the same queued address, twice.
         rows.append(row(21,BASE+'listing.html',body_hex='a1'*32,record_role='wrapper'))
         targets += [(BASE+'new.pdf?token=example&x=1',None,'a1'*32)]*2
+    if change=='blank_requested_url':
+        for line in range(100, 128):
+            rows.append(row(line, '', url='', context_url='', http_status=503, outcome='request_failed', complete=False, body_hex=None))
+        rows.append(row(128, '   ', url='   ', context_url='   ', http_status=503, outcome='request_failed', complete=False, body_hex=None))
     if change=='split_and_migrated':
         mods_url='https://www.govinfo.gov/metadata/pkg/CHRG-119shrg62381/mods.xml'
         rows.extend([
@@ -295,3 +299,14 @@ def test_a_202_line_is_never_rescued_by_a_stored_context(tmp_path,change,good):
     state={r['requested_url']:r for r in result['state']}['https://www.govinfo.gov/metadata/pkg/CHRG-119shrg77777/mods.xml']
     assert state['last_outcome']==('stored' if good else 'failed')
     assert (state['last_good_at'] is not None)==good
+
+
+def test_blank_requested_urls_are_excluded_from_url_state(tmp_path):
+    """Empty and whitespace-only requested_url capture lines never accumulate retry state."""
+    result = run_state(tmp_path, 'blank_requested_url')
+    assert result['url_state_invariants'][0]['blank_urls'] == 0
+    assert not any(result['url_state_invariants'][0].values())
+    urls = [r['requested_url'] for r in result['state']]
+    assert '' not in urls
+    assert '   ' not in urls
+    assert BASE + 'report.pdf' in urls

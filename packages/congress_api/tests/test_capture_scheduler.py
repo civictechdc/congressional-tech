@@ -1792,3 +1792,73 @@ def test_batched_capture_discovered_ops_reports_second_op_sharing_batch_key(tmp_
     assert cutoff_rows[target2]['discovered_url'] == target2
 
 
+def test_blank_requested_url_is_skipped_by_planner_and_marked_missing_url_in_runner(tmp_path, monkeypatch):
+    """Legacy blank url_state rows are never scheduled, and blank queued rows terminate as missing_url."""
+    import congress_api.acquisition.capture_scheduler as scheduler
+    from congress_api.acquisition.capture_scheduler import plan_queue, run_capture
+
+    ok_url = 'https://fixture.test/ok.pdf'
+    root = release(
+        tmp_path,
+        [
+            dict(requested_url='', attempts=28, last_outcome='request_failed'),
+            dict(requested_url='   ', attempts=3, last_outcome='request_failed'),
+            dict(requested_url=ok_url, attempts=0),
+        ],
+    )
+    selected = load(root, tmp_path / 'read')
+    plan = plan_queue(selected, engine=engine(), work=tmp_path / 'plan', as_of=ASOF, request_budget=20)
+    queued = [r['requested_url'] for r in pq.read_table(plan['queue']).to_pylist()]
+    assert queued == [ok_url]
+
+    # Plant blank entries directly into the queue to verify the runner fails closed without hitting the adapter.
+    real_plan_queue = scheduler.plan_queue
+
+    def poisoned_plan(*args, **kwargs):
+        result = real_plan_queue(*args, **kwargs)
+        qpath = Path(result['queue'])
+        table = pq.read_table(qpath)
+        poison = pa.Table.from_pylist(
+            [
+                dict(requested_url='', family='documents', priority=0, next_attempt_at=None, observations=[]),
+                dict(requested_url='   ', family='documents', priority=0, next_attempt_at=None, observations=[]),
+                *table.to_pylist(),
+            ],
+            schema=table.schema,
+        )
+        pq.write_table(poison, qpath)
+        return result
+
+    monkeypatch.setattr(scheduler, 'plan_queue', poisoned_plan)
+    adapter = Adapter({ok_url: (200, b'%PDF-1.4\n', {'content-type': 'application/pdf'})})
+    work = tmp_path / 'capture'
+    summary = run_capture(
+        selected,
+        engine=engine(),
+        work=work,
+        as_of=ASOF,
+        request_budget=10,
+        byte_budget=2**30,
+        spool_budget=2**30,
+        store=BodyStore(LocalAdapter(tmp_path / 'raw')),
+        identity=IDENTITY,
+        direct=adapter,
+        provider=None,
+        resolve=lambda _: ['8.8.8.8'],
+        archive_limits=LIMITS,
+        pace=lambda *_: None,
+        discover=fixture_discover,
+    )
+    assert adapter.calls == [ok_url]
+    missing_refusals = [r for r in summary['refusals'] if r['reason'] == 'missing_url']
+    assert [r['url'] for r in missing_refusals] == ['', '   ']
+    attempted_lines = []
+    for path in work.rglob('attempted*.jsonl.gz'):
+        with gzip.open(path, 'rt', encoding='utf-8') as src:
+            attempted_lines.extend(json.loads(line) for line in src if line.strip())
+    assert [(r['url'], r['attempted'], r['error_type']) for r in attempted_lines if r['url'].strip() == ''] == [
+        ('', False, 'missing_url'),
+        ('   ', False, 'missing_url'),
+    ]
+
+

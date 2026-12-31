@@ -11,7 +11,7 @@ def url_state_steps(*,root=ROOT,recovery_policy=None,include_qualifications=Fals
     """Use shared good-fetch and URL keys, preserving explicit input diagnostics."""
     acquisition=(
         "mode='fetch' AND coalesce(fetch_outcome,outcome,'') NOT IN ('reference','saved-record') "
-        "AND coalesce(outcome,'') NOT IN ('reference','saved-record') AND requested_url IS NOT NULL")
+        "AND coalesce(outcome,'') NOT IN ('reference','saved-record') AND nullif(trim(requested_url),'') IS NOT NULL")
     fetch_status="CASE WHEN b.fetch_outcome IS NOT NULL THEN b.fetch_http_status ELSE b.http_status END"
     fetch_outcome="coalesce(b.fetch_outcome,b.outcome)"
     sqls=[('lines',f"""WITH base_captures AS (
@@ -47,15 +47,15 @@ def url_state_steps(*,root=ROOT,recovery_policy=None,include_qualifications=Fals
         FROM line_variants GROUP BY receipt_key,receipt_line,requested_url"""),
         ('good_lines',"""SELECT DISTINCT c.receipt_key,c.receipt_line,c.requested_url
             FROM good_fetch_contexts g JOIN captures c USING(receipt_key,receipt_line,capture_index)
-            WHERE c.requested_url IS NOT NULL
+            WHERE nullif(trim(c.requested_url),'') IS NOT NULL
             UNION
             SELECT DISTINCT receipt_key,receipt_line,requested_url FROM captures
-            WHERE mode='fetch' AND complete AND outcome IN ('stored','unchanged') AND sha256 IS NOT NULL AND http_status IS NULL AND requested_url IS NOT NULL
+            WHERE mode='fetch' AND complete AND outcome IN ('stored','unchanged') AND sha256 IS NOT NULL AND http_status IS NULL AND nullif(trim(requested_url),'') IS NOT NULL
             UNION
             SELECT DISTINCT receipt_key,receipt_line,requested_url FROM url_state_lines WHERE context_good"""),
         ('latest',"""SELECT * FROM (SELECT *,row_number() OVER(PARTITION BY requested_url ORDER BY
             retrieved_at DESC NULLS LAST,receipt_key DESC,receipt_line DESC) AS preference FROM url_state_lines
-            WHERE requested_url IS NOT NULL) WHERE preference=1"""),
+            WHERE nullif(trim(requested_url),'') IS NOT NULL) WHERE preference=1"""),
         ('ages',"""WITH meetings AS (
             SELECT requested_url,min(cast(meeting_date AS DATE)) AS meeting_date FROM url_state_meeting_dates GROUP BY requested_url
             ), dated AS (SELECT l.*,coalesce(m.meeting_date,try_cast(regexp_replace(
@@ -142,7 +142,8 @@ def url_state_steps(*,root=ROOT,recovery_policy=None,include_qualifications=Fals
         (SELECT count(*) FROM url_state_sanitized s JOIN url_state_latest l ON s.url=l.requested_url WHERE s.public_url<>s.url
           OR regexp_like(s.url,'(?i)^https?://[^/?#]*@')) AS private_history,
         (SELECT count(*) FROM url_state_queue WHERE public_key IS NULL OR error IS NOT NULL) AS unusable_queue_keys,
-        (SELECT count(*) FROM (SELECT requested_url FROM url_state GROUP BY requested_url HAVING count(*)>1)) AS duplicate_urls""",materialize=True)]
+        (SELECT count(*) FROM (SELECT requested_url FROM url_state GROUP BY requested_url HAVING count(*)>1)) AS duplicate_urls,
+        (SELECT count(*) FROM url_state WHERE requested_url IS NULL OR trim(requested_url)='') AS blank_urls""",materialize=True)]
     if recovery_policy is not None:
         # Keep ordinary HTTP facts untouched; recovery is a separate decision.
         state=next(step for step in steps if step['name']=='url_state')
@@ -153,7 +154,7 @@ def url_state_steps(*,root=ROOT,recovery_policy=None,include_qualifications=Fals
             qual_steps=[
                 dict(name='url_state_qualified_urls',materialize=True,sql="""SELECT DISTINCT c.requested_url
                     FROM body_qualifications bq JOIN captures c ON bq.body_sha=c.sha256
-                    WHERE c.mode='fetch' AND c.complete AND c.requested_url IS NOT NULL
+                    WHERE c.mode='fetch' AND c.complete AND nullif(trim(c.requested_url),'') IS NOT NULL
                       AND coalesce(c.attempt,0)=0 AND c.member_path IS NULL"""),
                 dict(name='url_state_latest_qualification',materialize=True,sql="""WITH latest_bodies AS (
                     SELECT requested_url,url,media_type,sha256 FROM (
