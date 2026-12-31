@@ -9,6 +9,7 @@
     "footer_limit": 16777216,
     "created_by": "docspec body text export v1"
   },
+  "max_shard_bytes": 188743680,
   "max_text_json_bytes": 15728640,
   "bucket": "congressional-tech-raw",
   "prefix": "derived/body_text/",

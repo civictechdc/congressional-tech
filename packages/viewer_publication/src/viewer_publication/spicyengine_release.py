@@ -24,6 +24,7 @@ import pyarrow.parquet as pq
 from congress_shared.custody import write_atomic_bytes
 from viewer_publication import act_evidence, archive_field_citations, bill_evidence, caption_citations, cited_authorities, hearing_editions, passage_keywords, text_repair
 from viewer_publication.archive_format import release_identity
+from viewer_publication.body_text_export import export_parts
 
 ORIGIN = "https://congressional-data.spicygov.ai"
 RECIPE = "search-v3"
@@ -219,7 +220,7 @@ _PARTITION_WITH_EDITIONS_VIEW = PARTITION_WITH_EDITIONS.replace(
 class _BodyTextShardStream:
     """Single-pass sequential reader over a `saved_body`-sorted Parquet export.
 
-    Opens `body_text.parquet` once (1 footer scan instead of 256), skips row groups
+    Opens each part once, skips row groups
     whose min/max first-byte stats fall before remaining shards, and yields one
     shard's Arrow slice at a time with O(1-shard) peak buffer memory.
     """
@@ -227,13 +228,16 @@ class _BodyTextShardStream:
     BODY_COLUMNS = ("saved_body", "text", "text_sha256", "page_offsets")
 
     def __init__(self, path, needed_shards):
-        self.pf = pq.ParquetFile(path)
-        schema = self.pf.schema_arrow
+        files = [pq.ParquetFile(item) for item in (path if isinstance(path, list) else [path])]
+        schema = files[0].schema_arrow
+        if any(pf.schema_arrow != schema for pf in files):
+            raise ValueError("Body-text part schemas disagree")
+        self.groups = [(pf, i) for pf in files for i in range(pf.metadata.num_row_groups)]
         self.columns = [name for name in self.BODY_COLUMNS if name in schema.names]
         self.proj_schema = pa.schema([schema.field(name) for name in self.columns])
         self.empty = self.proj_schema.empty_table()
         self.needed_set = set(needed_shards)
-        self.num_rgs = self.pf.metadata.num_row_groups
+        self.num_rgs = len(self.groups)
         self.rg_ranges = self._read_rg_ranges()
         self.sorted_rgs = self._is_sorted_by_stats()
         self.rg_cursor = 0
@@ -241,10 +245,10 @@ class _BodyTextShardStream:
         self._loaded_all = False
 
     def _read_rg_ranges(self):
-        col_idx = self.pf.metadata.schema.names.index("saved_body")
         ranges = []
-        for idx in range(self.num_rgs):
-            stats = self.pf.metadata.row_group(idx).column(col_idx).statistics
+        for pf, idx in self.groups:
+            col_idx = pf.metadata.schema.names.index("saved_body")
+            stats = pf.metadata.row_group(idx).column(col_idx).statistics
             if stats is None or not stats.has_min_max:
                 ranges.append(None)
                 continue
@@ -269,7 +273,8 @@ class _BodyTextShardStream:
         return True
 
     def _ingest_row_group(self, rg_idx, active_shards):
-        table = self.pf.read_row_group(rg_idx, columns=self.columns)
+        pf, group = self.groups[rg_idx]
+        table = pf.read_row_group(group, columns=self.columns)
         if table.num_rows == 0:
             return
         rg_range = self.rg_ranges[rg_idx]
@@ -392,9 +397,10 @@ def resolve(origin, saved=None, *, staged=False, prefer_staged=False, expected_r
         text = fetch_json(origin, "derived/body_text/current.json")
         pin = {"release_id": archive["release_id"], "text": text}
     release, text = pin["release_id"], pin["text"]
+    export_parts(text)
     if (not re.fullmatch("[0-9a-f]{64}", release) or text["release_id"] != release
             or not re.fullmatch("[0-9a-f]{64}", text["sha256"])
-            or text["key"] != f"derived/body_text/{text['sha256']}.parquet"):
+            or ("shards" not in text and text["key"] != f"derived/body_text/{text['sha256']}.parquet")):
         raise ValueError("Archive and body-text pointers must identify the same immutable release")
     if expected_release_id is not None and release != expected_release_id:
         raise ValueError(f"Resolved release {release} differs from expected {expected_release_id}")
@@ -456,10 +462,14 @@ def source_files(origin, work, pin, local):
         if optional in entries:
             names.append(optional)
     inputs = {name: (f"{prefix}/{name}", entries[name]["sha256"], entries[name]["size"]) for name in names}
-    inputs["body_text.parquet"] = (text["key"], text["sha256"], text["bytes"])
+    for part in export_parts(text):
+        name = "body_text.parquet" if part is text else Path(part["key"]).name
+        inputs[name] = (part["key"], part["sha256"], part["bytes"])
     verified = {}
 
     def locate(name):
+        if name == "body_text.parquet" and "shards" in text:
+            return [locate(Path(part["key"]).name) for part in text["shards"]]
         if name in verified:
             return verified[name]
         if name in optional_names and name not in inputs:
@@ -1387,7 +1397,8 @@ def update(root, *, origin=ORIGIN, saved=None, local=None, engine=None, check_qu
                 temporary.replace(links)
             definition.update(fields=FIELDS, source_links=str(links))
         # Once preparation commits, only the search partitions are needed locally.
-        for name in {"body_text.parquet", "detail.parquet", "sources.parquet", "committees.parquet",
+        for name in {"body_text.parquet", *(Path(p["key"]).name for p in pin["text"].get("shards", ())),
+                     "detail.parquet", "sources.parquet", "committees.parquet",
                      "meetings.parquet", "links.parquet", "recordings.parquet", "caption_resources.parquet",
                      *(table + ".parquet" for table in archive_field_citations.FIELDS)}:
             (work / "downloads" / name).unlink(missing_ok=True)

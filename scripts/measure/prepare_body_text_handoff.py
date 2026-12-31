@@ -68,7 +68,8 @@ def prepare(*, export, source_handoff, release_manifest, detail, quality_state, 
                      full_file_hash_verified_this_run=False)
     if export_verification is not None:
         prior_verification = json.loads(Path(export_verification).read_text())["export_parquet"]
-        if any(prior_verification[key] != reader.pointer[key] for key in ("sha256", "bytes", "footer_sha256", "rows")):
+        layout = "shards" if reader.pointer.get("version") == 2 else "footer_sha256"
+        if any(prior_verification.get(key) != reader.pointer[key] for key in ("sha256", "bytes", layout, "rows")):
             raise ValueError("Retained export verification names a different export")
         if prior_verification.get("all_row_sha256_verified") is not True:
             raise ValueError("Retained verification does not establish text row integrity")
@@ -79,7 +80,7 @@ def prepare(*, export, source_handoff, release_manifest, detail, quality_state, 
     try:
         con.register("excluded", excluded)
         con.read_parquet(str(Path(detail).resolve())).create_view("detail_input")
-        con.read_parquet(str(reader.export_path)).create_view("export_input")
+        con.read_parquet(reader.export_paths).create_view("export_input")
         con.read_parquet(str(Path(quality_state).resolve())).create_view("q")
         con.execute("CREATE VIEW d AS SELECT lower(hex(saved_body)) body_sha256, min(format) format FROM detail_input WHERE saved_body IS NOT NULL GROUP BY saved_body")
         con.execute("CREATE VIEW e AS SELECT lower(hex(saved_body)) body_sha256, lower(hex(text_sha256)) text_sha256 FROM export_input")

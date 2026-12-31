@@ -175,16 +175,17 @@ def verify_body_text_pointer(client, *, bucket: str, release_id: str, detail_ent
         expected_detail = {'sha256': detail_entry['sha256'], 'size': detail_entry['size']}
         if pointer.get('detail') != expected_detail:
             raise ValueError(f'Body-text pointer {target_key} detail pin disagrees with release {release_id}')
-    digest = pointer.get('sha256')
-    key = pointer.get('key')
-    expected_bytes = pointer.get('bytes')
-    if (not isinstance(digest, str) or _HEX64.fullmatch(digest) is None
-            or key != definition['prefix'] + digest + '.parquet'
-            or type(expected_bytes) is not int or expected_bytes < 0):
-        raise ValueError(f'Invalid body_text pointer metadata in {target_key}')
-    head = client.head_object(Bucket=bucket, Key=key)
-    if head.get('ContentLength') != expected_bytes:
-        raise ValueError(f'Body-text export {key} size differs from pointer {target_key}')
+    for part in body_text_export.export_parts(pointer, prefix=definition['prefix']):
+        digest = part.get('sha256')
+        key = part.get('key')
+        expected_bytes = part.get('bytes')
+        if (not isinstance(digest, str) or _HEX64.fullmatch(digest) is None
+                or key != definition['prefix'] + digest + '.parquet'
+                or type(expected_bytes) is not int or expected_bytes < 0):
+            raise ValueError(f'Invalid body_text pointer metadata in {target_key}')
+        head = client.head_object(Bucket=bucket, Key=key)
+        if head.get('ContentLength') != expected_bytes:
+            raise ValueError(f'Body-text export {key} size differs from pointer {target_key}')
     return pointer, etag
 
 
@@ -246,24 +247,32 @@ def _export_is_current(client, *, bucket: str, current_pointer: dict | None, rel
             or selection.get('sha256') != selection_sha256
             or current_pointer.get('incremental_versions') != dict(sorted(incremental_versions.items()))):
         return False
-    key = current_pointer.get('key')
-    expected_bytes = current_pointer.get('bytes')
-    if not isinstance(key, str) or not key or type(expected_bytes) is not int:
-        return False
     try:
-        head = client.head_object(Bucket=bucket, Key=key)
+        parts = body_text_export.export_parts(current_pointer)
+        limit = body_text_export.load_definition()['max_shard_bytes']
+        for part in parts:
+            key = part.get('key')
+            size = part.get('bytes')
+            if not isinstance(key, str) or not key or type(size) is not int or size > limit:
+                return False
+            if client.head_object(Bucket=bucket, Key=key).get('ContentLength') != size:
+                return False
     except Exception:
         return False
-    return head.get('ContentLength') == expected_bytes
+    return True
 
 
 def _live_text_proof(live_bt_pointer, accepted, selection_sha256):
-    """Build a partition-scoped validation proof from a valid v1 live pointer, or None."""
+    """Build a partition-scoped validation proof from a valid live pointer, or None."""
     from congress_api.lake.reading_versions import WORD_TEXT_PARSERS
 
     if (not isinstance(live_bt_pointer, dict)
             or type(live_bt_pointer.get('version')) is not int
-            or live_bt_pointer.get('version') != 1):
+            or live_bt_pointer.get('version') not in (1, 2)):
+        return None
+    try:
+        body_text_export.export_parts(live_bt_pointer)
+    except ValueError:
         return None
     selection_meta = live_bt_pointer.get('selection')
     if not isinstance(selection_meta, dict) or selection_meta.get('sha256') != selection_sha256:
@@ -624,7 +633,9 @@ def sync_and_publish(
         )
         upload_s = round(time.monotonic() - upload_start, 3)
         if not keep_export:
-            (export_work / 'export.parquet').unlink(missing_ok=True)
+            for part in body_text_export.export_parts(pointer):
+                name = 'export.parquet' if part is pointer else Path(part['key']).name
+                (export_work / name).unlink(missing_ok=True)
 
         summary = dict(
             status='staged' if stage_only else 'published',

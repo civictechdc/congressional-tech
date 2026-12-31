@@ -918,14 +918,14 @@ def iter_corpus_rows(
                 require_pointer=(body_text_ssot is not None),
                 verify_file_sha256=False,
             )
-            ssot_pq = Path(ssot_info["export_path"])
+            ssot_paths = ", ".join(f"'{_sql_quote_path(Path(path))}'" for path in ssot_info["export_paths"])
             ctes.append(
                 f"""txt_ext AS (
                     SELECT saved_body,
                            CAST(text AS VARCHAR) AS ext_text,
                            page_offsets AS ext_offsets,
                            text_sha256 AS ext_tsha
-                    FROM read_parquet('{_sql_quote_path(ssot_pq)}')
+                    FROM read_parquet([{ssot_paths}])
                 )"""
             )
             dm_joins.append("LEFT JOIN txt_ext tx ON d.saved_body = tx.saved_body")

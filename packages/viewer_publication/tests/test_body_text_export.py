@@ -802,3 +802,71 @@ def test_max_json_bytes_explain_keeps_bounds_on_build_side_without_decimal128(tm
 
 
 
+def test_bounded_export_round_trips_through_pointer_and_readers(tmp_path):
+    from hashlib import shake_256
+    from pathlib import Path
+
+    from viewer_publication import archive_ddk_sidecar, body_text_publish, spicyengine_release
+    from viewer_publication.body_text_ssot import BodyTextSSOT
+
+    # Same leading byte across part boundaries exercises SpicyEngine's first-byte grouping.
+    rows = []
+    for i in range(64):
+        key = i.to_bytes(32, 'big')
+        text = shake_256(key).hexdigest(512)
+        rows.append(dict(body_sha=key, parser='html_text', parser_version=VERSIONS['html_text'], text=text,
+                         page_offsets=[0], ocr_pages=[], text_sha256=digest(text), macos_build=None))
+    source, detail = tmp_path / 'source.parquet', tmp_path / 'detail.parquet'
+    pq.write_table(pa.Table.from_pylist(rows[::-1], schema=body_text._text_schema()), source)
+    pq.write_table(pa.table({'saved_body': pa.array([r['body_sha'] for r in rows], pa.binary(32))}), detail)
+    limit = 12 << 10
+    work = tmp_path / 'export'
+    assert export.load_definition()['max_shard_bytes'] == 180 << 20
+    with NativeDatasets.from_config(os.environ['DOCSPEC_JOB_CONFIG']) as engine:
+        pointer = export.export(engine=engine, work=work, body_text=source, detail=detail, release_id='a' * 64,
+                                versions=VERSIONS, max_shard_bytes=limit)
+    assert pointer['version'] == 2 and 'key' not in pointer and len(pointer['shards']) > 1
+    assert not (work / 'export.parquet').exists()
+    reader = BodyTextSSOT(work, verify_file_sha256=True)
+    expected = {r['body_sha']: r['text'] for r in rows}
+    assert [(r.saved_body, r.text) for r in reader.iter_records()] == list(expected.items())
+    assert {k: r.text for k, r in reader.get_many(expected).items()} == expected
+    for path, part in zip(reader.export_paths, pointer['shards'], strict=True):
+        assert Path(path).stat().st_size == part['bytes'] <= limit
+        assert Path(path).name == part['sha256'] + '.parquet'
+        group = pq.read_metadata(path).row_group(0)
+        for i in range(group.num_columns):
+            col = group.column(i)
+            assert col.compression == 'ZSTD' and col.has_offset_index and col.has_column_index and not col.has_dictionary_page
+    stream = spicyengine_release._BodyTextShardStream(reader.export_paths, ['00'])
+    assert stream.next_shard('00')['text'].to_pylist() == list(expected.values())
+    bucket = Bucket(page_size=2)
+    kwargs = dict(bucket='archive', export_path=work / 'export.parquet', expected_pointer_etag=None,
+                  journal=lambda stage: None)
+    bad = dict(pointer, shards=pointer['shards'][::-1])
+    with pytest.raises(ValueError, match='manifest'):
+        export.publish(bucket, pointer=bad, **kwargs)
+    assert not bucket.objects
+    last = Path(reader.export_paths[-1])
+    missing = last.rename(last.with_suffix('.missing'))
+    with pytest.raises(ValueError, match='Export bytes differ'):
+        export.publish(bucket, pointer=pointer, **kwargs)
+    assert 'derived/body_text/current.json' not in bucket.objects
+    missing.rename(last)
+    export.publish(bucket, pointer=pointer, **kwargs)
+    assert set(bucket.objects) == {'derived/body_text/current.json', *(p['key'] for p in pointer['shards'])}
+    assert bucket.calls[-1][0] == 'put'
+    assert body_text_publish.verify_body_text_pointer(bucket, bucket='archive', release_id='a' * 64)[0] == pointer
+    binding = archive_ddk_sidecar.validate_body_text_ssot_binding(pointer, release_id='a' * 64, manifest={'files': []})
+    assert binding['shards'] == pointer['shards']
+    bucket.objects[pointer['shards'][-1]['key']]['body'] = b'bad'
+    with pytest.raises(ValueError, match='size differs'):
+        body_text_publish.verify_body_text_pointer(bucket, bucket='archive', release_id='a' * 64)
+
+
+def test_single_body_too_large_fails_before_pointer(tmp_path):
+    source, detail = stage(tmp_path)
+    with NativeDatasets.from_config(os.environ['DOCSPEC_JOB_CONFIG']) as engine:
+        with pytest.raises(ValueError, match='single body_text row'):
+            export.export(engine=engine, work=tmp_path / 'export', body_text=source, detail=detail, max_shard_bytes=1)
+    assert not (tmp_path / 'export/current.json').exists()

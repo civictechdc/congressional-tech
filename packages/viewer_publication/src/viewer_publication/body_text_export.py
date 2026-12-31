@@ -8,10 +8,13 @@ text, to a JSON-escaped byte bound: SpicyEngine's row limit counts the text as J
 row's ``text_sha256`` is of the text it carries, so a reader's per-row check still holds; its
 ``page_offsets`` stay the lake's, and offsets past the text's end mark the pages cut.
 
-The export is written create-only to ``derived/body_text/<sha256>.parquet`` and pinned by its
+Small exports keep the v1 single-object pointer. For larger exports, the sorted native
+file is local scratch. The v2 pointer names every part in saved_body order and its
+SHA-256 covers the canonical ordered list of descriptors, including each footer hash.
+Each file is written create-only to ``derived/body_text/<sha256>.parquet`` and pinned by its
 own pointer, ``derived/body_text/current.json``, never by the release manifest (§8.1, §8.3).
 Once the pointer has moved, every other export under the prefix is deleted (plan §2, Lifetimes:
-only the export the current pointer names is kept).
+only the parts the current pointer names are kept).
 
 Joins keep text off build sides (§6.6, AGENTS.md): the saved-body set and the narrow chosen
 keys build, the text rows probe. Cost: one pass over the selected text, materialized once to
@@ -21,6 +24,11 @@ from hashlib import md5, sha256
 import json
 from pathlib import Path
 import re
+from tempfile import TemporaryDirectory
+
+import pyarrow.parquet as pq
+
+from viewer_publication.archive_parquet import DICTIONARY_PAGE_SIZE_LIMIT, _ReleaseSink, _row_groups
 
 from congress_api.lake import readings, body_text_selection
 from congress_api.lake.tables import table_input
@@ -29,15 +37,23 @@ from congress_api.retention.provenance import durable_json, run_job, json_input,
 ROOT = Path(__file__).resolve().parents[4]
 DEFINITION = ROOT / 'model/jobs/body-text-export.json'
 CONTENT_TYPE = 'application/vnd.apache.parquet'
+DEFAULT_SHARD_BYTES = 180 << 20
+HARD_SHARD_BYTES = 280 << 20
 COLUMNS = ['saved_body', 'text', 'page_offsets', 'text_sha256']
+
+
+def _positive_int(n):
+    return isinstance(n, int) and not isinstance(n, bool) and n > 0
 
 
 def load_definition(path=DEFINITION):
     value = json.loads(Path(path).read_text())
+    limit = value.setdefault('max_shard_bytes', DEFAULT_SHARD_BYTES)
     settings = value.get('settings', {})
     if (value.get('version') != 1 or settings.get('profile') != 'ranged' or settings.get('columns') != COLUMNS
             or settings.get('order_by') != ['saved_body'] or not 128 <= settings.get('row_group_rows', 0) <= 256
-            or type(value.get('max_text_json_bytes')) is not int or value['max_text_json_bytes'] < 64
+            or not _positive_int(limit) or limit > HARD_SHARD_BYTES
+            or not _positive_int(value.get('max_text_json_bytes')) or value['max_text_json_bytes'] < 64
             or not set(value.get('parsers', ())) or not value.get('prefix', '').endswith('/')):
         raise ValueError('Invalid body-text export definition')
     return value
@@ -203,10 +219,91 @@ def footer_sha256(path):
         return sha256(source.read(size)).hexdigest()
 
 
+def _shard_digest(shards):
+    return sha256(json.dumps(shards, sort_keys=True, separators=(',', ':')).encode()).hexdigest()
+
+
+def export_parts(pointer, *, prefix='derived/body_text/'):
+    """Validate a v2 manifest before using its paths, uploading, or retiring anything."""
+    if pointer.get('version', 1) == 1 and 'shards' not in pointer:
+        return [pointer]
+    parts = pointer.get('shards')
+    if (pointer.get('version') != 2 or 'key' in pointer or not isinstance(parts, list)
+            or not parts or pointer.get('sha256') != _shard_digest(parts)):
+        raise ValueError('Invalid body_text shard manifest')
+    previous = ''
+    for part in parts:
+        if (not isinstance(part, dict)
+                or not all(isinstance(part.get(k), str) and re.fullmatch('[0-9a-f]{64}', part[k])
+                           for k in ('sha256', 'footer_sha256', 'first', 'last'))
+                or part.get('key') != prefix + part['sha256'] + '.parquet'
+                or not _positive_int(part.get('rows'))
+                or not _positive_int(part.get('bytes')) or part['bytes'] > HARD_SHARD_BYTES
+                or not previous < part['first'] <= part['last']):
+            raise ValueError('Invalid body_text shard metadata or order')
+        previous = part['last']
+    for field in ('bytes', 'rows'):
+        if not _positive_int(pointer.get(field)) or pointer[field] != sum(p[field] for p in parts):
+            raise ValueError(f'Invalid body_text shard {field} total')
+    return parts
+
+
+def _write_parts(source, directory, scratch, *, prefix, limit, group_rows, depth=0):
+    """Stream sorted groups. Split again if the closed file (including its footer) overshoots."""
+    with pq.ParquetFile(source) as parquet:
+        # Decode at most a few of the 15 MiB texts at once. On an overshoot,
+        # halve the row limit so even a single wide group makes progress.
+        row_limit = max(1, parquet.metadata.num_rows // 2) if depth else parquet.metadata.num_rows
+        groups = _row_groups(parquet, min(row_limit, group_rows), batch_size=8)
+        pending = next(groups, None)
+        while pending is not None:
+            temp = scratch / f'part-{depth}.partial'
+            first = pending.column(0)[0].as_py().hex()
+            rows = 0
+            with temp.open('wb') as stream:
+                sink = _ReleaseSink(stream)
+                with pq.ParquetWriter(
+                    sink, parquet.schema_arrow, compression='zstd', write_page_index=True,
+                    use_dictionary=False, dictionary_pagesize_limit=DICTIONARY_PAGE_SIZE_LIMIT,
+                    data_page_size=256 << 10, write_batch_size=8, use_compliant_nested_type=False,
+                ) as writer:
+                    while pending is not None and rows + pending.num_rows <= row_limit:
+                        writer.write_table(pending)
+                        rows += pending.num_rows
+                        last = pending.column(0)[-1].as_py().hex()
+                        pending = next(groups, None)
+                        if sink.tell() >= limit * 95 // 100:
+                            break
+                size = sink.tell()
+            if size > limit:
+                if rows == 1:
+                    raise ValueError('A single body_text row exceeds max_shard_bytes')
+                yield from _write_parts(temp, directory, scratch, prefix=prefix, limit=limit,
+                                        group_rows=group_rows, depth=depth + 1)
+                temp.unlink()
+                continue
+            digest = sink.sha256.hexdigest()
+            name = digest + '.parquet'
+            temp.replace(directory / name)
+            yield dict(key=prefix + name, sha256=digest, bytes=size, rows=rows,
+                       footer_sha256=footer_sha256(directory / name), first=first, last=last)
+
+
+def _shard_export(output, pointer, *, prefix, limit):
+    with TemporaryDirectory(dir=output.parent) as scratch:
+        parts = list(_write_parts(output, output.parent, Path(scratch), prefix=prefix,
+                                  limit=limit, group_rows=pointer['row_group_rows']))
+    result = {k: v for k, v in pointer.items() if k not in ('key', 'footer_sha256')}
+    result.update(version=2, shards=parts, sha256=_shard_digest(parts), bytes=sum(p['bytes'] for p in parts))
+    export_parts(result, prefix=prefix)
+    output.unlink()
+    return result
+
+
 def export(*, engine, work, body_text, detail, readings_table=None, unreadable_files=(), versions=None,
            definition=None, release_id=None, selection=None, incremental_versions=None,
            validated_text_pin=None, validation_storage_client=None, validation_expected_bucket=None,
-           validation_diagnostics=None):
+           validation_diagnostics=None, max_shard_bytes=None):
     """Run the export job into ``work`` and write the pointer it would publish beside it.
 
     ``body_text`` and ``readings_table`` are exact native pins (or Parquet stages in tests);
@@ -217,6 +314,9 @@ def export(*, engine, work, body_text, detail, readings_table=None, unreadable_f
     """
     from congress_api.retention.provenance import field
     definition = load_definition() if definition is None else definition
+    limit = definition.get('max_shard_bytes', DEFAULT_SHARD_BYTES) if max_shard_bytes is None else max_shard_bytes
+    if not _positive_int(limit) or limit > HARD_SHARD_BYTES:
+        raise ValueError('Invalid max_shard_bytes for body_text')
     versions = versions or {p: readings.current_version(p) for p in definition['parsers']}
     accepted = body_text_selection.load(selection, versions)
     if accepted['overrides'] and readings_table is None:
@@ -310,6 +410,8 @@ def export(*, engine, work, body_text, detail, readings_table=None, unreadable_f
             max_json_bytes=max_json_bytes,
             readings={f"{r['parser']}:{r['status']}": r['n'] for r in counts.get('readings', [])} or None,
             unreadable={r['parser']: r['n'] for r in counts.get('unreadable', [])} if unreadable_files else None))
+    if size > limit:
+        pointer = _shard_export(output, pointer, prefix=definition['prefix'], limit=limit)
     durable_json(work / 'current.json', pointer)
     return pointer
 
@@ -327,15 +429,30 @@ def publish(client, *, bucket, export_path, pointer, expected_pointer_etag, jour
     ``retire`` is false (staging ahead of the release pointer flip), older exports under the
     prefix stay intact until promotion.
     """
-    from viewer_publication import archive_multipart
-    from viewer_publication.archive_publish import IMMUTABLE
     from viewer_publication.client import publish_manifest_pointer
     definition = load_definition()
-    export_path = Path(export_path)
+    parts = export_parts(pointer, prefix=definition['prefix'])
+    outcomes = []
+    for part in parts:
+        single = part is pointer
+        path = Path(export_path) if single else Path(export_path).parent / Path(part['key']).name
+        outcomes.append(_upload_part(client, bucket, path, part, definition, journal,
+                                     facts if single else None, max_workers))
+    outcome = 'created' if 'created' in outcomes else 'already_exists'
+    pointer_key = pointer_key or definition['pointer']
+    published = publish_manifest_pointer(client, bucket=bucket, pointer=pointer,
+        key=pointer_key, expected_etag=expected_pointer_etag)
+    retired = retire_unnamed(client, bucket=bucket, prefix=definition['prefix'], pointer_key=pointer_key) if retire else []
+    return dict(export=outcome, pointer=published, retired=retired)
+
+
+def _upload_part(client, bucket, export_path, pointer, definition, journal, facts, max_workers):
+    from viewer_publication import archive_multipart
+    from viewer_publication.archive_publish import IMMUTABLE
     expected_sha = pointer.get('sha256')
     expected_size = pointer.get('bytes')
     if (not isinstance(expected_sha, str) or re.fullmatch('[0-9a-f]{64}', expected_sha) is None
-            or type(expected_size) is not int or expected_size <= 0
+            or not _positive_int(expected_size) or expected_size > HARD_SHARD_BYTES
             or pointer.get('key') != definition['prefix'] + expected_sha + '.parquet'):
         raise ValueError('Export bytes differ from the pointer that names them')
     if not export_path.is_file() or export_path.stat().st_size != expected_size:
@@ -398,11 +515,7 @@ def publish(client, *, bucket, export_path, pointer, expected_pointer_etag, jour
                 raise ValueError('An existing export key holds other bytes') from error
             if not matched:
                 raise ValueError('An existing export key holds other bytes')
-    pointer_key = pointer_key or definition['pointer']
-    published = publish_manifest_pointer(client, bucket=bucket, pointer=pointer,
-        key=pointer_key, expected_etag=expected_pointer_etag)
-    retired = retire_unnamed(client, bucket=bucket, prefix=definition['prefix'], pointer_key=pointer_key) if retire else []
-    return dict(export=outcome, pointer=published, retired=retired)
+    return outcome
 
 
 def retire_unnamed(client, *, bucket, prefix, pointer_key):
@@ -416,17 +529,18 @@ def retire_unnamed(client, *, bucket, prefix, pointer_key):
     """
     response = client.get_object(Bucket=bucket, Key=pointer_key)
     with response['Body'] as body:
-        named = json.loads(body.read(1 << 20))['key']
+        pointer = json.loads(body.read(1 << 20))
+    named = {part['key'] for part in export_parts(pointer, prefix=prefix)}
     moved = response['LastModified']
     pattern = re.compile(re.escape(prefix) + '[0-9a-f]{64}[.]parquet')
-    if pattern.fullmatch(named) is None:
+    if not named or any(pattern.fullmatch(key) is None for key in named):
         raise ValueError('The body-text pointer names no content-named export')
     retired, token = [], None
     while True:
         request = dict(Bucket=bucket, Prefix=prefix, **({} if token is None else dict(ContinuationToken=token)))
         page = client.list_objects_v2(**request)
         for item in page.get('Contents', []):
-            if pattern.fullmatch(item['Key']) and item['Key'] != named and item['LastModified'] <= moved:
+            if pattern.fullmatch(item['Key']) and item['Key'] not in named and item['LastModified'] <= moved:
                 retired.append(item['Key'])
         if not page.get('IsTruncated'):
             break
@@ -458,7 +572,7 @@ def main(argv=None, *, client=None):
 
     The spec names ``body_text`` (an exact native pin or a Parquet path), the release's local
     ``detail`` Parquet and ``work``; ``readings`` (pin or path), ``unreadable_files`` and
-    ``release_id`` add coverage. ``--execute`` writes ``export.parquet`` and ``current.json`` under
+    ``release_id`` add coverage. ``--execute`` writes the Parquet files and ``current.json`` under
     ``work`` on a local-only engine; ``--publish`` then uploads them to the definition's bucket with
     R2 credentials from the environment, journaling each multipart stage beside them.
     """

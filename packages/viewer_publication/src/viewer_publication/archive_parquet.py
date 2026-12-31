@@ -71,10 +71,10 @@ def verify_release_export(item, outputs):
             raise ValueError(f'Release file footer_sha256 differs from the recorded native export or release encoding: {name}')
 
 
-def _row_groups(parquet, max_rows, *, compact_strings=False):
+def _row_groups(parquet, max_rows, *, compact_strings=False, batch_size=1024):
     pending = []
     rows = size = 0
-    for batch in parquet.iter_batches(batch_size=1024, use_threads=False):
+    for batch in parquet.iter_batches(batch_size=batch_size, use_threads=False):
         if compact_strings:
             # Ballot rows repeat the same vote, member and provenance strings.
             # Buffer dictionary arrays so sizing counts the resident values.

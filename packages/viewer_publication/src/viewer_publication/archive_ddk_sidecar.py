@@ -941,7 +941,10 @@ def validate_body_text_ssot_binding(
 
     definition = body_text_export.load_definition()
     expected_key = f"{definition['prefix']}{digest}.parquet"
-    if key != expected_key:
+    parts = body_text_export.export_parts(pointer, prefix=definition['prefix'])
+    if 'shards' in pointer:
+        key = resolved_pointer_ref
+    elif key != expected_key:
         raise ValueError(f'BodyTextSSOT pointer key {key!r} must equal {expected_key!r}')
     _safe_rel_path(key, label='body_text key')
 
@@ -963,14 +966,16 @@ def validate_body_text_ssot_binding(
             )
 
     if verify_storage_object and storage is not None and callable(getattr(storage, 'head_object', None)):
-        head = storage.head_object(key)
-        if head.get('size') != byte_count:
-            raise ValueError(f'BodyTextSSOT object {key} size {head.get("size")!r} disagrees with pointer {byte_count!r}')
+        for part in parts:
+            head = storage.head_object(part['key'])
+            if head.get('size') != part['bytes']:
+                raise ValueError(f"BodyTextSSOT object {part['key']} size {head.get('size')!r} disagrees with pointer {part['bytes']!r}")
 
     return {
         'ticket': CT_0A35_TICKET,
         'version': pointer.get('version'),
         'pointer_key': resolved_pointer_ref,
+        **({'shards': parts} if 'shards' in pointer else {}),
         'key': key,
         'public_url': f'{clean_origin}/{key}',
         'sha256': digest,
@@ -986,6 +991,7 @@ def validate_body_text_ssot_binding(
             'release_id': release_id,
             'iterator': SERENEDB_ITERATOR_SYMBOL,
             'body_text_key': key,
+            **({'shards': parts} if 'shards' in pointer else {}),
             'body_text_sha256': digest,
             'body_text_url': f'{clean_origin}/{key}',
             'zero_copy_sidecar_only': True,
