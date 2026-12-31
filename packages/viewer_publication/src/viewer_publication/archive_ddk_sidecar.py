@@ -2057,6 +2057,9 @@ def build_sidecar_descriptor(
             documented_drift_tables.append(tname)
 
         classification = classify_table_layer(tname)
+        # DDK reads physical Parquet columns. The identity metadata still describes list_row.
+        physical = _find_schema_object_mut(contract_for_sidecar, tname)
+        physical['properties'] = archive_odcs.physical_properties(physical)
         _enrich_contract_concept_descriptions(contract_for_sidecar)
         scope_guidance = _TABLE_SCOPE_GUIDANCE.get(tname)
         if scope_guidance:

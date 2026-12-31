@@ -183,7 +183,7 @@
           },
           "physicalType": "Int16",
           "required": false,
-          "description": "Congress number when unambiguous"
+          "description": "Unambiguous Congress number from the 90th through the Congress in session on the build date"
         },
         {
           "name": "format",
@@ -207,7 +207,7 @@
           },
           "physicalType": "Date32",
           "required": false,
-          "description": "Date of the document as read; document_date_status says whether it is accepted or suspect"
+          "description": "Document date, or null for dates more than two years after the build date. Source readings retain the original values."
         },
         {
           "name": "document_date_status",
@@ -434,6 +434,25 @@
           },
           "required": true,
           "description": "Hex endpoint keys shared by editions"
+        },
+        {
+          "name": "list_row",
+          "logicalType": "integer",
+          "logicalTypeOptions": {
+            "format": "i64"
+          },
+          "physicalType": "Int64",
+          "required": true,
+          "description": "Zero-based release-local physical row position; readers add this column",
+          "customProperties": [
+            {
+              "vendor": "congressional-tech",
+              "property": "virtual",
+              "value": true
+            }
+          ],
+          "primaryKey": true,
+          "primaryKeyPosition": 1
         }
       ],
       "customProperties": [

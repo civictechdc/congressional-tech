@@ -46,17 +46,20 @@ def test_all_35_archive_tables_exported_deterministically():
     for table in schema['files']:
         tname = table['name'].removesuffix('.parquet')
         obj = by_name[tname]
-        assert [p['name'] for p in obj['properties']] == [c['name'] for c in table['columns']]
-        for prop, col in zip(obj['properties'], table['columns'], strict=True):
+        physical = archive_odcs.physical_properties(obj)
+        assert [p['name'] for p in physical] == [c['name'] for c in table['columns']]
+        for prop, col in zip(physical, table['columns'], strict=True):
             assert prop['required'] is (not col['nullable']), f'{tname}.{col["name"]}'
-        if table['identity']['kind'] == 'primary_key':
-            pks = [p['name'] for p in sorted(
-                (p for p in obj['properties'] if p.get('primaryKey')),
-                key=lambda p: p['primaryKeyPosition'],
-            )]
-            assert pks == table['identity']['fields'], tname
-        else:
-            assert not any(p.get('primaryKey') for p in obj['properties'])
+        keys = sorted(
+            (p for p in obj['properties'] if p.get('primaryKey')),
+            key=lambda p: p['primaryKeyPosition'],
+        )
+        assert [p['name'] for p in keys] == table['identity']['fields'], tname
+        assert all(p['required'] for p in keys)
+        if tname == 'list':
+            assert [(p['name'], p['primaryKeyPosition']) for p in keys] == [('list_row', 1)]
+            assert 'list_row' not in archive_odcs.odcs_object_to_arrow_schema(obj, pa).names
+            assert first['table_contracts']['list']['schema'] == [obj]
 
 
 def test_canonical_refspec_and_spicycongress_urn_bindings():
@@ -144,7 +147,7 @@ def test_arrow_conversion_and_parquet_parity_round_trip(tmp_path):
 
     for tname, obj in by_name.items():
         pa_schema = archive_odcs.odcs_object_to_arrow_schema(obj, pa)
-        assert list(pa_schema.names) == [p['name'] for p in obj['properties']], tname
+        assert list(pa_schema.names) == [p['name'] for p in archive_odcs.physical_properties(obj)], tname
 
     # Round-trip representative tables covering fixed[8], fixed[32], timestamps, dates, ints, lists, structs.
     sample_rows = {

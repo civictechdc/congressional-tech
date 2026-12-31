@@ -518,13 +518,13 @@
                 "format": "i32"
               },
               "physicalType": "Int32",
-              "description": "Text byte count supplied by the HTML metadata reading."
+              "description": "UTF-8 byte count of the published text when available, otherwise the count from the reading."
             },
             {
               "name": "snippet",
               "logicalType": "string",
               "physicalType": "Utf8",
-              "description": "Bounded text head retained for marked or marked_no_content readings."
+              "description": "Bounded preview with the same contact masking as selected_text for marked or marked_no_content readings."
             },
             {
               "name": "reader_version",
@@ -584,7 +584,7 @@
           "logicalType": "string",
           "physicalType": "Utf8",
           "required": false,
-          "description": "Bounded plain text from the cited marked element. Load only on request. Its SHA-256 and length are in main_content. The original remains available for larger or unselected pages."
+          "description": "Bounded plain text from the cited marked element with common personal webmail and residential contact details masked. Load only on request. The digest and byte count describe the published text. The saved body retains the original."
         },
         {
           "name": "filename",
@@ -703,7 +703,7 @@
           },
           "physicalType": "Int16",
           "required": false,
-          "description": "Congress number when unambiguous"
+          "description": "Unambiguous Congress number from the 90th through the Congress in session on the build date"
         },
         {
           "name": "format",
@@ -727,7 +727,7 @@
           },
           "physicalType": "Date32",
           "required": false,
-          "description": "Date of the document as read; document_date_status says whether it is accepted or suspect"
+          "description": "Document date, or null for dates more than two years after the build date. Source readings retain the original values."
         },
         {
           "name": "document_date_status",
