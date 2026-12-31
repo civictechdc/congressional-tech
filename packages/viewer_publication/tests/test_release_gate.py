@@ -1824,7 +1824,7 @@ def test_publisher_match_uses_the_collected_upload_or_senate_recording(tmp_path)
     base = dict(base_tables(), videos=videos, recordings=pa.Table.from_pylist([], schema=RECORDINGS),
                 recording_matches=pa.Table.from_pylist([], schema=schema))
     candidate = edit(cand_tables(record=sha256(body).digest()), 'meetings',
-                     lambda rows: rows[0].update(videos=[youtube, senate]))
+                     lambda rows: rows[0].update(videos=[youtube, dict(senate, video_key=' senate:fixture ')]))
     recordings = [dict(video_key=v['video_key'], event_ids=[118340], tracks=[]) for v in (youtube, senate)]
     candidate.update(videos=videos, recordings=pa.Table.from_pylist(recordings, schema=RECORDINGS),
                      recording_matches=pa.Table.from_pylist(matches, schema=schema))

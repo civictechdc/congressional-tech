@@ -855,7 +855,9 @@ def test_meetings_transcripts_and_video_aliases_follow_recordings_export_and_ign
               (2004,'senate','Commerce Hearing A','2025-05-13','commerce a','sscm00','https://www.youtube.com/watch?v=aliasVid001','senate:commerce:canon'),
               (2005,'senate','Commerce Hearing B','2025-05-14','commerce b','sscm00','https://www.youtube.com/watch?v=aliasVid001','youtube:aliasVid001'),
               (2006,'house','Crop Insurance Modernization','2025-05-15','crop insurance','hsag00',NULL,NULL),
-              (2007,'house','Forestry Management Review','2025-05-15','forestry management','hsag00',NULL,NULL)
+              (2007,'house','Forestry Management Review','2025-05-15','forestry management','hsag00',NULL,NULL),
+              (2008,'senate','Blank Key','2025-05-16','blank key','sscm00','https://example.test/watch','   '),
+              (2009,'senate','Empty Key','2025-05-17','empty key','sscm00','https://example.test/stream','')
             ) AS t(event_id,chamber,title,day,title_key,committee_key,vid_url,vid_key)""", materialize=True),
         dict(name='ordered', sql="SELECT arrow_cast(NULL,'List(Utf8)') AS meeting_keys,arrow_cast(NULL,'List(Utf8)') AS measure_keys,cast(NULL AS VARCHAR) AS filename,cast(NULL AS VARCHAR) AS format,cast(NULL AS INT) AS list_row,arrow_cast(NULL,'List(Utf8)') AS chambers,arrow_cast(NULL,'List(Utf8)') AS committee_keys,cast(NULL AS SMALLINT) AS congress,cast(NULL AS DATE) AS document_date,cast(NULL AS VARCHAR) AS document_date_status,false AS hidden WHERE false", materialize=True),
         dict(name='known_meetings', sql="SELECT event_id,meeting_date,not_held,meeting_type,title,committees,subject_keys FROM meetings_resolved", materialize=True),
@@ -941,7 +943,12 @@ def test_meetings_transcripts_and_video_aliases_follow_recordings_export_and_ign
     assert [t['video_key'] for t in mtgs[2003]['transcripts']] == ['youtube:statedCapt1']
     # 3. Alias canonicalized everywhere (no split youtube:aliasVid001 row):
     assert 'youtube:aliasVid001' not in rec
-    senate = [m for m in rows(tmp_path, 'recording_matches') if m['recording_key'] == 'senate:commerce:canon']
+    matches = rows(tmp_path, 'recording_matches')
+    blank = {m['event_id']: m for m in matches if m['event_id'] in (2008, 2009)}
+    assert {event: m['url'] for event, m in blank.items()} == {
+        2008: 'https://example.test/watch', 2009: 'https://example.test/stream'}
+    assert all(m['video_key'] is None and m['recording_key'] is None for m in blank.values())
+    senate = [m for m in matches if m['recording_key'] == 'senate:commerce:canon']
     assert {m['event_id'] for m in senate} == {2004, 2005}
     assert all(m['video_key'] is None for m in senate)
     assert rec['senate:commerce:canon']['event_ids'] == [2004, 2005]

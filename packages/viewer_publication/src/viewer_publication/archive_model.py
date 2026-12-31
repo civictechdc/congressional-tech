@@ -1427,16 +1427,17 @@ def recording_match_prep_steps(*,videos_relation='videos_export',include_stopwor
     steps += [
         dict(name='recording_topic_stopwords',sql=RECORDING_TOPIC_STOPWORDS_SQL,materialize=True),
         dict(name='recording_publisher_match_rows',sql="""WITH publisher AS (
-         SELECT event_id,unnest(videos) AS v FROM meetings_resolved
+         SELECT event_id,nullif(trim(v['video_key']),'') AS video_key,v['url'] AS url
+         FROM (SELECT event_id,unnest(videos) AS v FROM meetings_resolved)
         )
         SELECT DISTINCT cast('event' AS VARCHAR) AS subject_kind,cast(p.event_id AS VARCHAR) AS subject_id,
          p.event_id,cast(NULL AS VARCHAR) AS package_id,
-         coalesce(a.canonical_key,p.v['video_key']) AS video_key,p.v['url'] AS url,
+         coalesce(a.canonical_key,p.video_key) AS video_key,p.url,
          cast('publisher_link' AS VARCHAR) AS basis,cast('linked' AS VARCHAR) AS decision,cast(100 AS SMALLINT) AS score,
          cast('unknown' AS VARCHAR) AS recording_scope,cast('asserted' AS VARCHAR) AS status,
          cast(NULL AS VARCHAR) AS note,cast('meetings.videos' AS VARCHAR) AS source_ref
         FROM video_key_aliases a
-        RIGHT JOIN publisher p ON a.alias_key=p.v['video_key']""",materialize=True),
+        RIGHT JOIN publisher p ON a.alias_key=p.video_key""",materialize=True),
         dict(name='recording_page_video_facts',sql=f"""SELECT DISTINCT
          video_key,pub_date,v_parent,
          coalesce(

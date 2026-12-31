@@ -2005,9 +2005,10 @@ PUBLISHER_MATCH_COLS = {'match_id', 'subject_kind', 'subject_id', 'event_id', 'p
 
 def publisher_video_sources(side, events):
     """Match IDs use the meeting's original provider key, even for a URL-only export."""
-    return f"""SELECT event_id,v.video_key AS source_key,v.url,
-        sha256(json_array('event',cast(event_id AS VARCHAR),coalesce(v.video_key,v.url,''),'publisher_link')) AS match_id
-        FROM (SELECT event_id,unnest(videos) AS v FROM {side}_meetings SEMI JOIN {events} USING(event_id))"""
+    return f"""SELECT event_id,source_key,url,
+        sha256(json_array('event',cast(event_id AS VARCHAR),coalesce(source_key,url,''),'publisher_link')) AS match_id
+        FROM (SELECT event_id,nullif(trim(v.video_key),'') AS source_key,v.url
+              FROM (SELECT event_id,unnest(videos) AS v FROM {side}_meetings SEMI JOIN {events} USING(event_id)))"""
 
 
 def _publisher_locator(d, alias, side):
