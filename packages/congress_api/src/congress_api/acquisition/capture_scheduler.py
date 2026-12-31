@@ -1283,7 +1283,6 @@ def _run_capture(release,*,engine,work,as_of,request_budget,byte_budget,spool_bu
                     campaign.require_custody()
                 if not isinstance(url,str) or not url.strip():
                     stats['refusals'].append(dict(url=url,reason='missing_url'))
-                    _record_attempt(attempted,url if isinstance(url,str) else '',attempted=False,error_type='missing_url')
                     continue
                 try:validate_record(url)
                 except ValueError:

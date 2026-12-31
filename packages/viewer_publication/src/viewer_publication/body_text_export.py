@@ -25,7 +25,6 @@ import re
 from congress_api.lake import readings, body_text_selection
 from congress_api.lake.tables import table_input
 from congress_api.retention.provenance import durable_json, run_job, json_input, parquet_output, active_unreadable_where
-from viewer_publication.archive_parquet import footer_sha256  # noqa: F401 - re-exported for body_text callers
 
 ROOT = Path(__file__).resolve().parents[4]
 DEFINITION = ROOT / 'model/jobs/body-text-export.json'
@@ -190,6 +189,18 @@ def _output_facts(result_path, output_path):
     """Reuse SHA-256, MD5 and size emitted by docspec-rs when present, avoiding a full re-read."""
     cached = _cached_output_facts(result_path, output_path)
     return cached if cached is not None else file_facts(output_path)
+
+
+def footer_sha256(path):
+    """SHA-256 of the Parquet footer: its metadata, 4-byte length and closing magic."""
+    with Path(path).open('rb') as source:
+        source.seek(-8, 2)
+        tail = source.read(8)
+        if tail[4:] != b'PAR1':
+            raise ValueError('Export is not a Parquet file')
+        size = int.from_bytes(tail[:4], 'little') + 8
+        source.seek(-size, 2)
+        return sha256(source.read(size)).hexdigest()
 
 
 def export(*, engine, work, body_text, detail, readings_table=None, unreadable_files=(), versions=None,

@@ -117,6 +117,7 @@ def test_write_release_parquet_caps_dictionary_page_and_emits_footer_sha256(tmp_
     import hashlib
     from viewer_publication.archive_parquet import (
         DICTIONARY_PAGE_SIZE_LIMIT,
+        parquet_metadata_sha256,
         verify_release_export,
         write_release_parquet,
     )
@@ -166,15 +167,30 @@ def test_write_release_parquet_caps_dictionary_page_and_emits_footer_sha256(tmp_
     assert pq.read_table(capped).equals(table)
 
     data = capped.read_bytes()
-    footer_len = int.from_bytes(data[-8:-4], 'little') + 8
-    assert data[-4:] == b'PAR1'
-    expected_footer_sha = hashlib.sha256(data[-footer_len:]).hexdigest()
-    assert entry['footer_sha256'] == expected_footer_sha
+    footer_len = int.from_bytes(data[-8:-4], 'little')
+    assert data[:4] == b'PAR1' and data[-4:] == b'PAR1'
+    expected_metadata_sha = hashlib.sha256(data[len(data) - 8 - footer_len : len(data) - 8]).hexdigest()
+    trailer_inclusive_sha = hashlib.sha256(data[len(data) - 8 - footer_len :]).hexdigest()
+    assert entry['footer_sha256'] == expected_metadata_sha
+    assert entry['footer_sha256'] != trailer_inclusive_sha
+
+    for label, payload in [
+        ('too-short', b'PAR1'),
+        ('bad-leading-magic', b'XXXX' + b'\x00' * 8 + b'PAR1'),
+        ('bad-trailing-magic', b'PAR1' + b'\x00' * 8 + b'XXXX'),
+        ('zero-length', b'PAR1' + (0).to_bytes(4, 'little') + b'PAR1'),
+        ('oversized-length', b'PAR1' + (100).to_bytes(4, 'little') + b'PAR1'),
+    ]:
+        bad = tmp_path / f'bad-{label}.parquet'
+        bad.write_bytes(payload)
+        with pytest.raises(ValueError, match='Parquet'):
+            parquet_metadata_sha256(bad)
 
     recorded = dict(native, release_encoding=dict(entry, source_sha256=native['sha256']))
     verify_release_export(entry, [recorded])
     legacy_item = {k: v for k, v in entry.items() if k != 'footer_sha256'}
     verify_release_export(legacy_item, [recorded])
-    tampered = dict(entry, footer_sha256='0' * 64)
-    with pytest.raises(ValueError, match='footer_sha256'):
-        verify_release_export(tampered, [recorded])
+    for bad_footer in ('0' * 64, None, 'not-hex', 'A' * 64):
+        tampered = dict(entry, footer_sha256=bad_footer)
+        with pytest.raises(ValueError, match='footer_sha256'):
+            verify_release_export(tampered, [recorded])

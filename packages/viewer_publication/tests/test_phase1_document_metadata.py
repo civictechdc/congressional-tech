@@ -241,6 +241,10 @@ def test_document_filename_facts_prefers_date_plausible_congress_over_lower_numb
     rows = [
         copy('conflict', 'mistagged-14', '2015-03-01', 14),
         copy('conflict', 'correct-114', '2015-03-01', 114),
+        copy('future-date', 'HHRG-114-future', '2070-09-06', 114, valid=True),
+        copy('future-date', 'misc-119', '2026-10-01', 119, valid=False),
+        copy('undated-14', 'HHRG-14-nodate', None, 14, valid=True),
+        copy('undated-14', 'HHRG-114-20150301', '2015-03-01', 114, valid=True),
         copy('historical-84', 'chrg-84', '1956-03-01', 84),
         copy('single-14', 'only-copy', '2015-03-01', 14),
     ]
@@ -264,8 +268,10 @@ def test_document_filename_facts_prefers_date_plausible_congress_over_lower_numb
     )
     assert result['facts'] == [
         dict(component='conflict', congress=114),
+        dict(component='future-date', congress=114),
         dict(component='historical-84', congress=84),
         dict(component='single-14', congress=14),
+        dict(component='undated-14', congress=114),
     ]
 
 

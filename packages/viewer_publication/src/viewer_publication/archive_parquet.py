@@ -20,16 +20,33 @@ TARGET_GROUP_BYTES = 10 << 20
 DICTIONARY_PAGE_SIZE_LIMIT = 48 * 1024
 
 
-def footer_sha256(path):
-    """SHA-256 of the Parquet footer: its metadata, 4-byte length and closing magic."""
+def parquet_metadata_sha256(path):
+    """SHA-256 of the Parquet FileMetaData bytes only (excluding 4-byte length and PAR1 trailer).
+
+    Matches DDK's canonical ``footerSha256`` (``ddk.catalog_query.compute_parquet_footer_sha256``
+    and ``docspec-rs``). Distinct from ``body_text_export.footer_sha256``, which includes the
+    8-byte length+magic trailer for ``derived/body_text/current.json``.
+    """
     with Path(path).open('rb') as source:
+        source.seek(0, 2)
+        file_size = source.tell()
+        if file_size < 12:
+            raise ValueError('Export is not a Parquet file')
+        source.seek(0)
+        if source.read(4) != b'PAR1':
+            raise ValueError('Export is not a Parquet file')
         source.seek(-8, 2)
         tail = source.read(8)
         if tail[4:] != b'PAR1':
             raise ValueError('Export is not a Parquet file')
-        size = int.from_bytes(tail[:4], 'little') + 8
-        source.seek(-size, 2)
-        return sha256(source.read(size)).hexdigest()
+        metadata_len = int.from_bytes(tail[:4], 'little')
+        if metadata_len <= 0 or metadata_len > file_size - 12:
+            raise ValueError('Export Parquet footer length is invalid')
+        source.seek(file_size - 8 - metadata_len)
+        metadata = source.read(metadata_len)
+        if len(metadata) != metadata_len:
+            raise ValueError('Export Parquet footer was truncated while hashing')
+        return sha256(metadata).hexdigest()
 
 
 def verify_release_export(item, outputs):
@@ -46,8 +63,11 @@ def verify_release_export(item, outputs):
             raise ValueError(f'Release encoding differs from its native input: {name}')
     if any(encoded.get(key) != item[key] for key in ('name', 'sha256', 'md5', 'size', 'rows')):
         raise ValueError(f'Release file differs from the recorded native export or release encoding: {name}')
-    if 'footer_sha256' in item and ('footer_sha256' in encoded or 'release_encoding' in native):
-        if encoded.get('footer_sha256') != item['footer_sha256']:
+    if 'footer_sha256' in item:
+        footer = item['footer_sha256']
+        if not isinstance(footer, str) or not re.fullmatch('[0-9a-f]{64}', footer):
+            raise ValueError(f'Release file footer_sha256 must be 64-char lowercase hex: {name}')
+        if ('footer_sha256' in encoded or 'release_encoding' in native) and encoded.get('footer_sha256') != footer:
             raise ValueError(f'Release file footer_sha256 differs from the recorded native export or release encoding: {name}')
 
 
@@ -141,7 +161,7 @@ def write_release_parquet(source, target, settings, native):
                         group = group.cast(parquet.schema_arrow)
                     writer.write_table(group, row_group_size=group.num_rows)
             size = stream.tell()
-        footer_digest = footer_sha256(temporary)
+        footer_digest = parquet_metadata_sha256(temporary)
         temporary.replace(target)
     finally:
         temporary.unlink(missing_ok=True)
