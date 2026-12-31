@@ -1,0 +1,22 @@
+{
+  "filename": "spicy_docs_persons-0.1.5-py3-none-any.whl",
+  "package": "spicy-docs-persons",
+  "version": "0.1.5",
+  "sha256": "b1b96cde7a8ff08922b7b8512bbe58e64ac1b4c7a8ae06c09b460b4d6b1fbe00",
+  "byte_size": 76962,
+  "source_commit": "f2b3264ab4bb21dd9df6cb863e9aef1d0eb8b71a",
+  "source_tree": "9a0403532f3262252233c9e09af0458ac5bec688",
+  "built_at_commit": "f2b3264ab4bb21dd9df6cb863e9aef1d0eb8b71a",
+  "source_state": "2026-12-31.2 release: bundles Round-2 PRs #120-#133 (OCR soft-hyphens & split dockets/RINs, international names & sanctions/aircraft orgs, judicial/Mac/Major/Judge/Bishop/Gen names, House PTR +0x222 IPA CMap decoding, CBO entities, Stream-Safe NFC directory rosters, legacy FR/proclamation/SAM WD/Act guards, Title 41 hyphenated CFR & compound USC, SEC FOIA ADV/DERA ISO dates & state charter/GLEIF sentinels, trust/foreign company suffixes, state-vs-federal EO/PL/RS/ES&S boundaries, and local-government place-name guards)",
+  "build": "uv build --wheel (SOURCE_DATE_EPOCH=1700000000)",
+  "wheel_record_hashes_verified": true,
+  "source_package_files": {
+    "spicy_docs_persons/__init__.py": "2ac89e2783b663bbfa2dd6fd9aedc3ef865fd4d0c7424690cc58c0c7d627574f",
+    "spicy_docs_persons/_fold.py": "cb039841f1b095d9e15ab9682db3b3322bc6976cfc912beb170005869ea13f3a",
+    "spicy_docs_persons/nicknames.py": "472a18fcca43ed388124fc99e32ffbd463ee203285f7063ff48403a3fc3a7eae",
+    "spicy_docs_persons/normalize.py": "235e0cada1b95fd4996667b920e02de5376c29c85eb5469d38b70d492bd7a900",
+    "spicy_docs_persons/person_nicknames.csv": "df959ccb7aac112d063d93c234fc7649f4c2e12e63097fd2d97e76e26a543e77",
+    "spicy_docs_persons/roster.py": "a5cf797bd56514c4163dc6c027db2c25a6787244d3eed8b964c022669794ea24",
+    "spicy_docs_persons/witnesses.py": "f71599d5d57b90894abc4e9a799e0170f8fd68f71deb0b923a4ba0e76293d794"
+  }
+}
