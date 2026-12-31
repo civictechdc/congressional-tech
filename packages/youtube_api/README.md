@@ -27,6 +27,21 @@ uv pip install -e packages/committee_meeting -e packages/congress_shared \
 
 `youtube-fetch` and `youtube-analyze` call `parse_known_args`, so `--youtube-api-key` can sit on the same command line. `youtube-captions` uses `yt-dlp` and takes no API key. `--proxy` on that command is for when YouTube asks for a sign-in.
 
+### Setting the environment variable
+
+The loader reads `os.environ`, so the key must be exported in the **same shell** that runs the command. A common trap: setting `YOUTUBE_API_KEY=...` on a line by itself without `export`, or in a different terminal tab, leaves it out of the process environment and the key is not found.
+
+```bash
+# One-off, scoped to a single command (always works):
+YOUTUBE_API_KEY=your-key-here youtube-fetch
+
+# For the current shell session:
+export YOUTUBE_API_KEY=your-key-here
+youtube-fetch
+```
+
+To check the variable actually reached Python: `python -c "import os; print('YOUTUBE_API_KEY' in os.environ)"`. For a key that persists across sessions without exporting, save it to `~/.youtube.api.key` (option 3 above). The same applies to `DATA_GOV_API_KEY` for the Congress.gov commands.
+
 ## Commands
 
 | Script | Module | What it writes |
