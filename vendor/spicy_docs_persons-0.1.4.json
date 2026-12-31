@@ -1,0 +1,22 @@
+{
+  "filename": "spicy_docs_persons-0.1.4-py3-none-any.whl",
+  "package": "spicy-docs-persons",
+  "version": "0.1.4",
+  "sha256": "44619e7ac66eb71e32cc426588194831ae6de98c9bbf6e796c8fec9bdd4b1807",
+  "byte_size": 51325,
+  "source_commit": "6ca02a4a4175daabfa996e377d638719a52e0d49",
+  "source_tree": "603ecdbd680badc3211a732679bc116439e22bb3",
+  "built_at_commit": "6ca02a4a4175daabfa996e377d638719a52e0d49",
+  "source_state": "2026-12-31.1 release (spicy-docs#112-#119): USAspending bulk, Plum/Treaties/CREC, Tier B clean/PII-gated readers, dd-269l Census vintages, enclave/over-redaction fixes, public street/fax PII removal, pre-2022 House PTR, Table III, compact bills/CFR/-A EOs/RegGov dockets, EDGAR name order, corp/trust entities, USLM hrefs, FAR/DFARS/Title 48, 990-PF/EZ, 4-letter USC, Public Law bounds, popular names, FJC editorial brackets, section pleonasm; preserves CITATION_RULE_SET_VERSION (fd408d75bf0e) and NATIVE_LEGAL_REFERENCE_RULE (native-legal-reference/005)",
+  "build": "uv build --wheel",
+  "wheel_record_hashes_verified": true,
+  "source_package_files": {
+    "spicy_docs_persons/__init__.py": "35d66c8333dc26ef8d23e87eed2b5db1ba93976e0fb95fb29a75ddfe52921e06",
+    "spicy_docs_persons/_fold.py": "0e3a7c09ad325ed4e627c35a26eb0a21a42e8893f2b602d3d27dc9c62b199241",
+    "spicy_docs_persons/nicknames.py": "472a18fcca43ed388124fc99e32ffbd463ee203285f7063ff48403a3fc3a7eae",
+    "spicy_docs_persons/normalize.py": "f1a4df4eddc8998dc258ecb18b76e1ac61901c51c145982c922ed976956b0425",
+    "spicy_docs_persons/person_nicknames.csv": "df959ccb7aac112d063d93c234fc7649f4c2e12e63097fd2d97e76e26a543e77",
+    "spicy_docs_persons/roster.py": "234996bcb33ce5065471c0cb7ac01f84af94816da4d05b730e957336331153b1",
+    "spicy_docs_persons/witnesses.py": "f71599d5d57b90894abc4e9a799e0170f8fd68f71deb0b923a4ba0e76293d794"
+  }
+}
