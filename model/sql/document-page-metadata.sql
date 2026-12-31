@@ -36,9 +36,10 @@ residence AS (
 ),
 unlabelled AS (
  -- Without a label require a street name and either an apartment or a
- -- following personal mailbox. A court's numbered unit is not an apartment.
+ -- following personal mailbox. Exclude Court only from the Unit branch
+ -- so a court's numbered unit cannot be mistaken for an apartment.
  SELECT *,regexp_replace(masked_home,
-  '(?i)\b[0-9]{1,6}\s+(?:\d*(?-i:\p{Lu})[\p{L}0-9.''-]*\s+){1,5}(?:(?:street|st|road|rd|avenue|ave|lane|ln|drive|dr|boulevard|blvd|ct|way|place|pl|terrace|trail|circle|parkway|pkwy)\b\.?(?:[ ,]+(?:apt\.?|apartment|unit)\s*#?[\w-]+|([,\s]+[\p{L} .-]{1,40},?\s+[a-z]{2}\s+\d{5}(?:-\d{4})?)?([\s.,|;-]+\[email redacted\]))|court[ ,]+(?:apt\.?|apartment)\s*#?[\w-]+)',
+  '(?i)\b[0-9]{1,6}\s+(?:\d*(?-i:\p{Lu})[\p{L}0-9.''-]*\s+){1,5}(?:(?:street|st|road|rd|avenue|ave|lane|ln|drive|dr|boulevard|blvd|ct|way|place|pl|terrace|trail|circle|parkway|pkwy)\b\.?[ ,]+unit\s*#?[\w-]+|(?:street|st|road|rd|avenue|ave|lane|ln|drive|dr|boulevard|blvd|court|ct|way|place|pl|terrace|trail|circle|parkway|pkwy)\b\.?(?:[ ,]+(?:apt\.?|apartment)\s*#?[\w-]+|([,\s]+[\p{L} .-]{1,40},?\s+[a-z]{2}\s+\d{5}(?:-\d{4})?)?([\s.,|;-]+\[email redacted\])))',
   '[address redacted]\1\2','g') AS masked_address
  FROM residence
 ),

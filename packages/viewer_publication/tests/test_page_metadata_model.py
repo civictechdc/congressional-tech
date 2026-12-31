@@ -220,6 +220,7 @@ def test_public_contacts_mask_only_the_contact_fields(tmp_path):
     jane, alice = (name + '@' + 'gmail.com' for name in ('jane', 'alice'))
     street = '123 ' + 'Main Street'
     short_street = street.replace('Street', 'St.')
+    court = '123 ' + 'Oak Court'
     home = '(703) ' + '555-0142'
     cell = '(202) ' + '555-0199'
     first, second = ('(202) ' + digits for digits in ('555-0100', '555-0101'))
@@ -234,6 +235,7 @@ def test_public_contacts_mask_only_the_contact_fields(tmp_path):
         (f'Reply to {alice}..', 'Reply to [email redacted]..'),
         (f'{jane}. {street}', '[email redacted]. [address redacted]'),
         (f'{street}, Washington, DC 20001 | {jane}', '[address redacted], Washington, DC 20001 | [email redacted]'),
+        (f'{court}, Washington, DC 20001 | {jane}', '[address redacted], Washington, DC 20001 | [email redacted]'),
         (f'Home: {street}, Cell: {cell} Office: {switchboard}',
          f'Home: [address redacted], Cell: [phone redacted] Office: {switchboard}'),
     ]
