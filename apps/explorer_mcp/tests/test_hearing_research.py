@@ -65,8 +65,8 @@ def hearing_release(tmp_path,phase2,origin):
             UNION ALL SELECT 'youtube:ttml',[106::BIGINT],[struct_pack(body:=unhex('{shas[6].hex()}'),suffix:='',format:='ttml',language:='en',production:='caption')]
             UNION ALL SELECT 'senate:overlap',[107::BIGINT],[struct_pack(body:=unhex('{shas[7].hex()}'),suffix:='',format:='m3u8',language:='en',production:='live')]''')
         write('recording_matches',f'''SELECT * REPLACE(NULL::BIGINT AS event_id,'CHRG-context' AS package_id,
-            NULL::VARCHAR AS video_key,[struct_pack(event_id:=334136::BIGINT,basis:='print_agreement',scope:='package_context')] AS meeting_links),
-            'senate:complete' AS recording_key
+            NULL::VARCHAR AS video_key,[struct_pack(event_id:=334136::BIGINT,basis:='print_agreement',scope:='package_context')] AS meeting_links,
+            'senate:complete' AS recording_key)
             FROM read_parquet({prior('recording_matches')})''')
         write('witnesses',f'''SELECT * REPLACE(334136::BIGINT AS event_id) FROM read_parquet({prior('witnesses')})
             UNION ALL SELECT w.* REPLACE(record_kind AS witness_key,334136::BIGINT AS event_id,
