@@ -407,7 +407,9 @@ def _clean_links(links: Iterable[Any] | None) -> list[str]:
 
 def classify_witness(name: str | None, kind: str | None) -> str | None:
     """Keep explicit statements and retain other non-person entries as source evidence."""
-    if not name or kind in {"statement_for_record", "member_statement", "record_material"}:
+    if not isinstance(name, str) or not name.strip():
+        return kind
+    if kind in {"statement_for_record", "member_statement", "record_material"}:
         return kind
     if non_person_reason(name) or name.strip().casefold().rstrip(":") in {"memo", "memorandum"}:
         return "record_material"

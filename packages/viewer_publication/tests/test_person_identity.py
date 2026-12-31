@@ -1028,6 +1028,24 @@ def test_connected_banking_decisions_respect_signed_authors_and_superseded_decis
     assert active['3fced33dc8240f5b'] == 'ddedd0ed37a514ad'
 
 
+def test_witness_kind_agrees_for_blank_names_and_separate_titles():
+    from congress_api.lake.appearance_records import classify_witness, preserve_appearances
+    from viewer_publication.archive_model import _normalize_appearance_rows
+
+    rows = [
+        dict(name='  \t ', witness_type='directory_evidence'),
+        dict(name='   '),
+        dict(name='Alex Example', organization='Committee on Finance', position='Chairman'),
+        dict(name='Committee on Finance'),
+    ]
+    normalized, = _normalize_appearance_rows([dict(source='house_xml', appearances=rows)])
+    for listings in (preserve_appearances(rows), normalized['appearances']):
+        assert [row['witness_type'] for row in listings] == ['directory_evidence', None, None, 'record_material']
+        assert listings[2]['organization'] == 'Committee on Finance'
+        assert listings[2]['position'] == 'Chairman'
+    assert classify_witness(None, 'written_statement') == 'written_statement'
+
+
 def test_person_promotion_links_former_and_undated_members_and_filters_document_titles(tmp_path):
     """ss-szz0 Stream 2C: former/undated matched Members promote to canonical bioguide_id,
     non-person document/report titles are excluded (while real surname 'Douglas Letter' stays),
