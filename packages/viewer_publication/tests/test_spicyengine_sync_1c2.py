@@ -12,7 +12,7 @@ import yaml
 
 from test_archive_publish import Native, StorageError, Store, candidate, encoded, launch, record
 from test_archive_publish_job import publish_spec
-from viewer_publication import archive_publish, archive_publish_job, body_text_publish
+from viewer_publication import archive_publish, archive_publish_job, body_text_export, body_text_publish
 from viewer_publication.archive_format import release_identity
 
 
@@ -98,6 +98,7 @@ def _stage_body_text_export(store: SyncStore, *, bucket: str, release_id: str, d
     store.modified[key] = store.clock
     pointer = dict(
         version=1,
+        contact_policy_sha256=body_text_export.POLICY_SHA256,
         key=key,
         sha256=digest,
         bytes=len(payload),
@@ -115,6 +116,27 @@ def _stage_body_text_export(store: SyncStore, *, bucket: str, release_id: str, d
         CacheControl='no-store',
     )
     return pointer
+
+
+@pytest.mark.parametrize('policy', [None, '0' * 64], ids=['missing', 'stale'])
+def test_staged_body_text_requires_current_contact_policy(policy):
+    store = SyncStore()
+    detail = dict(sha256='a' * 64, size=8)
+    release_id = 'b' * 64
+    _stage_body_text_export(store, bucket='derived-fixture', release_id='c' * 64,
+                            detail_entry=detail, payload=b'old', live=True)
+    staged = _stage_body_text_export(store, bucket='derived-fixture', release_id=release_id,
+                                     detail_entry=detail, payload=b'new')
+    if policy is None:
+        del staged['contact_policy_sha256']
+    else:
+        staged['contact_policy_sha256'] = policy
+    store.objects[body_text_publish.STAGED_POINTER_KEY] = encoded(staged)
+    before = store.objects.copy()
+    with pytest.raises(ValueError, match='Missing or stale body_text contact policy'):
+        body_text_publish.promote_staged_body_text(
+            store, bucket='derived-fixture', release_id=release_id, detail_entry=detail)
+    assert store.objects == before
 
 
 def test_stage_sync_commit_orders_body_text_and_spicyengine_before_manifest_flip(tmp_path):

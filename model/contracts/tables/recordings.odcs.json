@@ -61,7 +61,7 @@
             }
           ],
           "required": true,
-          "description": "Provider-prefixed recording identifier",
+          "description": "Provider-prefixed recording identifier. With videos published, every youtube: key resolves to an upload. Senate players have their own identifiers.",
           "primaryKey": true,
           "primaryKeyPosition": 1
         },

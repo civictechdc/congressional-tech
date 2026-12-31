@@ -8,7 +8,7 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 import pytest
 
-from viewer_publication.body_text_export import file_facts, footer_sha256
+from viewer_publication.body_text_export import POLICY_SHA256, file_facts, footer_sha256
 from viewer_publication.body_text_quality import reconcile_measurements
 from viewer_publication.body_text_ssot import BodyTextSSOT
 
@@ -36,7 +36,7 @@ def _files(tmp_path):
     facts = file_facts(export)
     pointer = {"sha256": facts["sha256"], "bytes": facts["size"], "rows": 1,
                "footer_sha256": footer_sha256(export), "release_id": "old-release",
-               "detail": _pin(detail)}
+               "contact_policy_sha256": POLICY_SHA256, "detail": _pin(detail)}
     (tmp_path / "current.json").write_text(json.dumps(pointer))
     return bodies, detail, pointer
 
@@ -69,7 +69,7 @@ def test_consumer_preserves_missing_rows_and_requires_detail_binding(tmp_path):
 
 def test_legacy_export_requires_explicit_reconciled_handoff(tmp_path):
     bodies, detail, pointer = _files(tmp_path)
-    del pointer["detail"]
+    del pointer["detail"], pointer["contact_policy_sha256"]
     (tmp_path / "current.json").write_text(json.dumps(pointer))
     reader = BodyTextSSOT(tmp_path)
     with pytest.raises(ValueError, match="no detail binding"):

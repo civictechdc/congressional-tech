@@ -169,6 +169,8 @@ def test_phase2_entities_meetings_witnesses_recordings_and_spicy_projections(tmp
             '0': dict(videoId='agHearing01', channelId='UCWtWf-QUTnJ-UMP5ZNWVB5Q', title='Hearing on the farm economy',
                       description='House Agriculture hearing. Event ID: 115538', publishedAt='2023-05-10T18:00:00Z',
                       duration='5400', available=True, caption=True),
+            # Collect the captioned YouTube upload too, so it has a video parent.
+            '2': dict(videoId='dQw4w9WgXcQ', title='Fixture hearing', duration='3600'),
             '1': dict(videoId='agUpload02', channelId='UCWtWf-QUTnJ-UMP5ZNWVB5Q', title='Chairman remarks on the farm bill',
                       description='Weekly update.', publishedAt='2023-05-12T15:00:00Z', duration='120', available=True,
                       caption=False)}}).encode()
@@ -1045,6 +1047,7 @@ def test_phase2_entities_meetings_witnesses_recordings_and_spicy_projections(tmp
     # One non-empty row per Explorer family, so consumers (site, MCP) read values, not empty tables.
     videos = {v['video_key']: v for v in pq.read_table(tmp_path / 'release-explorer/videos.parquet').to_pylist()}
     assert {k: (v['handle'], v['system_code'], v['stated_event_ids']) for k, v in videos.items()} == {
+        'youtube:dQw4w9WgXcQ': ('@AgRepublicans', 'hsag00', []),
         'youtube:agHearing01': ('@AgRepublicans', 'hsag00', [115538]), 'youtube:agUpload02': ('@AgRepublicans', 'hsag00', [])}
     channel = [c for c in pq.read_table(tmp_path / 'release-explorer/channels.parquet').to_pylist() if c['handle'] == '@AgRepublicans']
     assert [(c['title'], c['uploads_scan_complete']) for c in channel] == [('House Agriculture Committee Republicans', True)]

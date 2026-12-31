@@ -48,7 +48,11 @@ WITH stated AS (
  ) ORDER BY event_id) AS meeting_links
  FROM package_meeting_links GROUP BY package_id
 )
-SELECT r.match_id,r.subject_kind,r.subject_id,r.event_id,r.package_id,r.video_key,r.url,r.basis,
+-- Rank on the original locator so missing uploads cannot merge observations
+-- or change match_id. A URL is evidence even when no channel collected it.
+SELECT r.match_id,r.subject_kind,r.subject_id,r.event_id,r.package_id,v.video_key,
+ coalesce(r.url,CASE WHEN v.video_key IS NULL AND starts_with(r.video_key,'youtube:')
+                     THEN concat('https://www.youtube.com/watch?v=',substr(r.video_key,9)) END) AS url,r.basis,
  r.decision,r.score,r.recording_scope,r.status,r.note,r.source_ref,
  CASE WHEN e.event_id IS NOT NULL THEN make_array(named_struct(
   'event_id',e.event_id,
@@ -59,10 +63,13 @@ SELECT r.match_id,r.subject_kind,r.subject_id,r.event_id,r.package_id,r.video_ke
   'event_id',cast(NULL AS BIGINT),
   'basis',arrow_cast(NULL,'Dictionary(Int32, Utf8)'),
   'scope',arrow_cast(NULL,'Dictionary(Int32, Utf8)')
- )),1,0)) END AS meeting_links
-FROM package_links p
+ )),1,0)) END AS meeting_links,
+ CASE WHEN NOT starts_with(r.video_key,'youtube:') THEN r.video_key END AS recording_key
+FROM videos_export v
+RIGHT JOIN (package_links p
 RIGHT JOIN (
  known_meetings e
  RIGHT JOIN ranked r ON r.event_id=e.event_id
 ) ON r.package_id=p.package_id
+) ON v.video_key=r.video_key
 WHERE r.rn=1

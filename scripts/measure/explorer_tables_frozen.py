@@ -19,15 +19,11 @@ from viewer_publication.archive_format import MEETING_DICTIONARY, _settings
 from viewer_publication.archive_model_lifetimes import retire_relations
 from viewer_publication.archive_model_profile import expand_parser_version_rows, readings_bundle_version
 from viewer_publication.archive_model import (EMPTY_RECORDING_PAGE_VIDEO_EVENTS_SQL, EXPLORER_TABLES, RECORDING_DECISION_FIELDS, ROOT, SPICY_SCHEMAS, TRANSCRIPT_HEADINGS_UNAVAILABLE, VIDEO_KEY_ALIASES_SQL, WITNESSES_SQL, appearance_records_have_rank_credentials, appearance_steps, channel_directory_rows, effective_appearance_step, known_meetings_sql, meeting_records_have_document_references,
-    meeting_steps, recording_match_prep_steps, registry_inputs, selected_record_step, selected_video_step, senate_page_candidate_steps, senate_page_prelim_links_sql)
+    meeting_steps, model_sql as sql, recording_match_prep_steps, registry_inputs, selected_record_step, selected_video_step, senate_page_candidate_steps, senate_page_prelim_links_sql)
 from viewer_publication.meeting_detail_observations import EMPTY_OBSERVATIONS
 from viewer_publication.release_gate import (BASE_PERSON_ALIASES, BASE_WITNESS_KEY_MAP, PRIOR_PEOPLE, PRIOR_WITNESSES,
     _write_prior_table)
 from congress_api.retention.provenance import field, json_input, run_job
-
-
-def sql(name):
-    return (ROOT / 'model/sql' / (name + '.sql')).read_text()
 
 
 def scoped_captures(spec, work):

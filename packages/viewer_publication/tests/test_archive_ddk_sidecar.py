@@ -26,6 +26,7 @@ from viewer_publication import (
     archive_odcs,
     archive_publish,
     archive_schema,
+    body_text_export,
 )
 
 FIXTURE_RELEASE_DIR = Path(__file__).resolve().parents[3] / 'model' / 'fixtures' / 'archive-contract' / 'current'
@@ -225,6 +226,7 @@ def _sample_body_text_pointer(
     pointer: dict[str, object] = {
         'version': 1,
         'release_id': release_id,
+        'contact_policy_sha256': body_text_export.POLICY_SHA256,
         'key': f'derived/body_text/{digest}.parquet',
         'sha256': digest,
         'bytes': len(payload),
@@ -1753,7 +1755,8 @@ def test_cli_from_live_pointer_and_follow_live_sidecar_modes(monkeypatch: pytest
     part = {k: pointer[k] for k in ('key', 'sha256', 'footer_sha256', 'bytes', 'rows')}
     shards = [dict(part, first='0' * 64, last='f' * 64)]
     digest = sha256(json.dumps(shards, sort_keys=True, separators=(',', ':')).encode()).hexdigest()
-    sharded = dict(version=2, release_id=release_id, shards=shards, sha256=digest, bytes=part['bytes'], rows=part['rows'])
+    sharded = dict(version=2, release_id=release_id, contact_policy_sha256=body_text_export.POLICY_SHA256,
+                   shards=shards, sha256=digest, bytes=part['bytes'], rows=part['rows'])
     store['derived/body_text/current.json']['body'] = json.dumps(sharded).encode()
     for live_binding, expected_current in (
         (None, False),
@@ -2143,10 +2146,10 @@ def test_ddk_external_table_spec_accepts_all_35_archive_table_classifications() 
 def test_build_ddk_relationships_and_concept_enrichment() -> None:
     contracts = archive_odcs.export_odcs_contracts(include_capture_eligibility=False)['table_contracts']
     rels = sidecar._build_ddk_relationships(list(contracts), contracts_by_table=contracts)
-    assert len(rels) == 86
+    assert len(rels) == 87
     internal = [r for r in rels if 'dataset' in r['target']]
     external = [r for r in rels if 'external' in r['target']]
-    assert len(internal) == 58
+    assert len(internal) == 59
     assert len(external) == 28
     assert not any('list_row' in step.get('field', '') for r in rels for step in r['source']['paths'][0])
 
@@ -2159,11 +2162,16 @@ def test_build_ddk_relationships_and_concept_enrichment() -> None:
     assert doc_meetings['match'] == 'project_rule'
     assert doc_meetings['rule']['id'] == 'urn:congressional-tech:rule:decimal-string-to-integer'
 
-    # The catalog's own links are not in the release schema, which the nightly's model definition covers.
+    # The catalog fills in the historical package relationship only for older releases.
     own = {rel['id'] for rel in sidecar._CATALOG_ONLY_RELATIONSHIPS}
-    assert own.isdisjoint(rel['id'] for rel in sidecar.archive_schema.build_schema()['relationships'])
+    registry = sidecar.archive_schema.build_schema()
+    assert own & {rel['id'] for rel in registry['relationships']} == {'historical_match_document'}
     assert own == {r['id'].rpartition(':')[2] for r in internal} & own
-    packages = next(r for r in internal if r['id'].endswith(':historical_match_document'))
+    packages, = [r for r in internal if r['id'].endswith(':historical_match_document')]
+    assert packages['resolution'] == 'required'
+    registry['relationships'] = [r for r in registry['relationships'] if r['id'] != 'historical_match_document']
+    legacy = sidecar._build_ddk_relationships(list(contracts), contracts_by_table=contracts, registry=registry)
+    assert next(r for r in legacy if r['id'] == packages['id'])['resolution'] == 'unresolved_allowed'
     assert (packages['target']['dataset'], packages['cardinality']) == ('detail', 'many_to_many')
 
     # Enriching conceptDescription does not mutate canonical_tables when called on a deepcopy
@@ -2316,7 +2324,8 @@ def test_sharded_body_text_binds_the_manifest_and_individual_downloads(tmp_path:
         part = {k: source[k] for k in ('key', 'sha256', 'footer_sha256', 'bytes', 'rows')}
         shards.append(dict(part, first=i * 64, last=i * 64))
     digest = sha256(json.dumps(shards, sort_keys=True, separators=(',', ':')).encode()).hexdigest()
-    pointer = dict(version=2, release_id=release_id, shards=shards, sha256=digest, bytes=2, rows=84)
+    pointer = dict(version=2, release_id=release_id, contact_policy_sha256=body_text_export.POLICY_SHA256,
+                   shards=shards, sha256=digest, bytes=2, rows=84)
     desc = sidecar.build_sidecar_descriptor(rel_dir, body_text_pointer=pointer)
     for binding in (desc['body_text_ssot'], desc['ct_0a35_binding']):
         assert not {'key', 'public_url', 'sha256', 'bytes', 'footer_sha256',

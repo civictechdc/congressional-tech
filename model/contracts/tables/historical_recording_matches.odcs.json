@@ -244,7 +244,60 @@
           "vendor": "congressional-tech",
           "property": "gaps",
           "value": [
-            "Historical package observations do not assign recordings to individual hearings or update meeting coverage."
+            "Historical package observations do not assign recordings to individual hearings or update meeting coverage.",
+            "Includes only packages present in detail. Source record ordinals retain gaps."
+          ]
+        },
+        {
+          "vendor": "congressional-tech",
+          "property": "archiveRelationships",
+          "value": [
+            {
+              "id": "historical_match_document",
+              "source": {
+                "table": "historical_recording_matches",
+                "fields": [
+                  "package_id"
+                ]
+              },
+              "target": {
+                "table": "detail",
+                "fields": [
+                  "package_id"
+                ]
+              },
+              "meaning": "Hearing documents in the package the historical matcher evaluated.",
+              "cardinality": "many-to-many",
+              "nullable": false,
+              "resolution": "required",
+              "match": "equal",
+              "scope": "selected release"
+            }
+          ]
+        }
+      ],
+      "relationships": [
+        {
+          "id": "historical_match_document",
+          "type": "foreignKey",
+          "from": "historical_recording_matches.package_id",
+          "to": "detail.package_id",
+          "customProperties": [
+            {
+              "vendor": "congressional-tech",
+              "property": "cardinality",
+              "value": "many-to-many"
+            },
+            {
+              "vendor": "congressional-tech",
+              "property": "resolution",
+              "value": "required"
+            },
+            {
+              "vendor": "congressional-tech",
+              "property": "nullable",
+              "value": false
+            }
           ]
         }
       ]

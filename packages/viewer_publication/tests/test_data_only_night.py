@@ -749,6 +749,11 @@ def recording_sweep(tmp_path, request):
         (candidate, [dict(committee, source_ref='committee_page:' + new_page,
                           note=f'house_doc_link [via committee_page:{via}]'), publisher, *added_matches], current, [old_page, via, new_page]),
     ]:
+        if directory == candidate:
+            for match in matches:
+                match['recording_key'] = None
+                if match['video_key'].startswith('senate:'):
+                    match['recording_key'], match['video_key'] = match['video_key'], None
         pq.write_table(pa.Table.from_pylist(matches), directory / 'recording_matches.parquet')
         pq.write_table(pa.table({'video_key': list(recordings), 'event_ids': list(recordings.values())}),
                        directory / 'recordings.parquet')
@@ -787,6 +792,7 @@ def test_nightly_recordings_pass_only_with_page_and_receipt_evidence(recording_s
     assert reasons == [] and len(entries) == 7
     assert facts['new_receipts'] == 1981 and len(facts['added_recording_pages']) == 673
     assert len(facts['added_recording_events']) == 55
+    assert facts['added_recording_events']['senate:other000001'][1]['corroboration'] == 'committee_page'
     r, = facts['replaced_recording_matches']
     assert (r['event_id'], r['reason'], r['replacement_video_key']) == (116718, 'publisher_corroborated', 'youtube:Fyr9cXKd6NU')
     source, = r['page_receipts']
@@ -1496,6 +1502,71 @@ def test_added_recording_pages_counts_unlinked_recordings_per_batched_receipt_li
         f'data-only night: {batch_key}:1 accounts for {UNLINKED_PER_RECEIPT + 1} added recordings, '
         f'above the limit of {UNLINKED_PER_RECEIPT}'
     ]
+
+
+@pytest.mark.parametrize('replace', [False, True], ids=['addition', 'replacement'])
+def test_senate_recording_changes_require_a_new_publisher_listing(tmp_path, replace):
+    """Exercise the filtered additions reader and the two-release replacement reader."""
+    import gzip
+    from hashlib import sha256
+
+    base, candidate = tmp_path / 'base', tmp_path / 'candidate'
+    event = 338969
+    old, new = 'senate:fixtureold', 'senate:fixturenew'
+    receipt = 'receipts/congress/meetings/2026-12-23/fixture.jsonl.gz'
+    schema = pa.schema([
+        ('match_id', pa.string()), ('event_id', pa.int64()), ('video_key', pa.string()), ('recording_key', pa.string()),
+        ('basis', pa.string()), ('source_ref', pa.string()), ('decision', pa.string()), ('status', pa.string()),
+        ('note', pa.string()),
+    ])
+    # A retained upload on a different event cannot corroborate this event.
+    for directory, key in [(base, old if replace else None), (candidate, new)]:
+        directory.mkdir()
+        held = 'youtube:Fixture0001'
+        meetings = [dict(event_id=event + 1, videos=[dict(video_key=held, url='https://youtu.be/Fixture0001')])]
+        matches = [dict(match_id=held, event_id=event + 1, video_key=held, basis='publisher_link',
+                        decision='linked', status='asserted', source_ref='meetings.videos')]
+        recordings = [dict(video_key=held, event_ids=[event + 1])]
+        if key:
+            url = 'https://www.senate.gov/isvp/?filename=' + key.removeprefix('senate:')
+            meetings.append(dict(event_id=event, videos=[dict(video_key=key, url=url)]))
+            matches.append(dict(matches[0], event_id=event, match_id=key, video_key=None, recording_key=key))
+            recordings.append(dict(video_key=key, event_ids=[event]))
+        if replace and directory == candidate:
+            recordings.append(dict(video_key=old, event_ids=[]))
+        pq.write_table(pa.Table.from_pylist(meetings), directory / 'meetings.parquet')
+        pq.write_table(pa.Table.from_pylist(recordings), directory / 'recordings.parquet')
+        pq.write_table(pa.Table.from_pylist(matches, schema=schema), directory / 'recording_matches.parquet')
+
+    groups = [group('recordings.parquet', 'added keys', 1, 'with event_ids; source not traced'),
+              group('recording_matches.parquet', 'added keys', 1, 'no evidence given')]
+    if replace:
+        groups.append(group('recording_matches.parquet', 'removed keys', -1, 'no evidence given'))
+    change = dict(link_rule=link_rule(), failing=groups, files={
+        name: dict(rows=dict(base=100, candidate=101), groups=[g for g in groups if g['file'] == name])
+        for name in ('recordings.parquet', 'recording_matches.parquet')})
+
+    def decide(filename):
+        body = json.dumps(dict(committeeMeeting=dict(eventId=str(event), videos=[
+            dict(url='https://www.senate.gov/isvp/?filename=' + filename)]))).encode()
+        digest = sha256(body).hexdigest()
+        record = dict(mode='fetch', outcome='stored', http_status=200, retrieved_at='2026-12-23T08:56:40Z',
+                      url=f'https://api.congress.gov/v3/committee-meeting/119/senate/{event}?format=json',
+                      captures=[dict(sha256=digest, complete=True, stored_suffix='.gz', attempt=0, member_path=None)])
+        store = {receipt: gzip.compress(json.dumps(record).encode()),
+                 f'bodies/sha256/{digest[:2]}/{digest}.gz': gzip.compress(body)}
+        return data_only_causes(change, candidate_record=INPUTS, live_records=[live()],
+                                candidate_receipt_keys=[*LIVE_KEYS, receipt], read_receipt=store.__getitem__,
+                                base_dir=base, candidate_dir=candidate)
+
+    entries, reasons, facts = decide('fixturenew')
+    assert not reasons and len(entries) == len(groups)
+    assert facts['added_recording_events'][new][event]['corroboration'] == 'publisher_receipt'
+    if replace:
+        replacement, = facts['replaced_recording_matches']
+        assert replacement['video_key'] == old and replacement['replacement_video_keys'] == [new]
+    entries, reasons, _ = decide('fixtureother')
+    assert not entries and any('lack publisher or committee-page corroboration' in reason for reason in reasons)
 
 
 def test_congress_gov_publisher_video_replacement_and_addition_proven_from_raw_receipt(tmp_path):

@@ -1425,8 +1425,7 @@ def _downgrade_ct_cardinality(
     return card
 
 
-#: Links that only the catalog states. ``release-schema.json`` is part of the nightly's model definition, so a link
-#: added there would stop the next full publish; these add no column and no check to the release. Counted on the live
+#: Catalog links for releases that do not declare them. Counted on the live
 #: release on 2026-12-26, as different values found: 440,457 of 551,164 source addresses, 69 of 69 corrected
 #: addresses, 34,636 of 34,641 packages and 59 of 59 committee codes.
 _CATALOG_ONLY_RELATIONSHIPS: tuple[dict[str, Any], ...] = tuple(
@@ -1467,7 +1466,12 @@ def _build_ddk_relationships(
         if tname in contracts_by_table
     }
     ddk_rels: list[dict[str, Any]] = []
-    for rel in (*schema.get('relationships', ()), *_CATALOG_ONLY_RELATIONSHIPS):
+    # Older releases declare the historical package link only in the catalog.
+    # Prefer the release's checked relationship when it supplies one.
+    relationships = {r['id']: r for r in schema.get('relationships', ())}
+    for fallback in _CATALOG_ONLY_RELATIONSHIPS:
+        relationships.setdefault(fallback['id'], fallback)
+    for rel in relationships.values():
         src = rel.get('source') or {}
         tgt = rel.get('target') or {}
         src_table = src.get('table')

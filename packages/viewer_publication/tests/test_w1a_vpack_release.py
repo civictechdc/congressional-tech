@@ -8,6 +8,7 @@ from pathlib import Path
 
 import pytest
 
+from viewer_publication import body_text_export
 from viewer_publication import spicyengine_release as sr
 
 DEPLOY_DIR = Path(__file__).resolve().parents[3] / "deploy" / "spicyengine"
@@ -178,7 +179,8 @@ def test_update_vpack_backend_packs_checks_search_and_never_restarts_serenedb(tm
     text_sha = "d" * 64
     pin = {
         "release_id": rel,
-        "text": {"release_id": rel, "sha256": text_sha, "key": f"derived/body_text/{text_sha}.parquet", "bytes": 1},
+        "text": {"release_id": rel, "sha256": text_sha, "contact_policy_sha256": body_text_export.POLICY_SHA256,
+                 "key": f"derived/body_text/{text_sha}.parquet", "bytes": 1},
     }
     pin_path = tmp_path / "pin.json"
     pin_path.write_text(json.dumps(pin), encoding="utf-8")

@@ -305,6 +305,7 @@ def test_docmeta_v7_window_bidi_p3_rescue_stub_guard_and_ocr_overlay(tmp_path: P
     from viewer_publication.body_text_ssot import footer_sha256
 
     ptr = {
+        "contact_policy_sha256": export.POLICY_SHA256,
         "rows": 1,
         "bytes": export_pq.stat().st_size,
         "sha256": sha256(export_pq.read_bytes()).hexdigest(),

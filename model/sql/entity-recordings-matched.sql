@@ -1,11 +1,11 @@
 -- Derive recordings.event_ids from recording_matches_export (ct-yizl) and classify
 -- recording_scope (full, excerpt, unknown) from curated decisions and video metadata (ct-ywz2).
 WITH match_links AS (
- SELECT video_key,basis,status,decision,recording_scope,unnest(meeting_links) AS link
+ SELECT coalesce(video_key,recording_key) AS provider_key,status,decision,unnest(meeting_links) AS link
  FROM recording_matches_export
- WHERE video_key IS NOT NULL AND meeting_links IS NOT NULL
+ WHERE coalesce(video_key,recording_key) IS NOT NULL AND meeting_links IS NOT NULL
 ), matched_events AS (
- SELECT DISTINCT video_key,link['event_id'] AS event_id
+ SELECT DISTINCT provider_key AS video_key,link['event_id'] AS event_id
  FROM match_links
  WHERE link['scope']='event'
   AND link['event_id'] IS NOT NULL
@@ -63,3 +63,6 @@ RIGHT JOIN (
   ON re.video_key=k.video_key
  ) ON vs.video_key=k.video_key
 ) ON cs.video_key=k.video_key
+-- Tracks and publisher links can name uploads outside the channel inventory.
+-- video_scopes contains every collected key in all_keys, even without a duration.
+WHERE NOT starts_with(k.video_key,'youtube:') OR vs.video_key IS NOT NULL

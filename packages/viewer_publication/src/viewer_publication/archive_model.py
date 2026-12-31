@@ -6,6 +6,7 @@ from pathlib import Path
 
 from congress_api.lake.receipt_metadata import document_status_sql,empty_body_sql
 from congress_api.retention.provenance import json_input,list_of,struct
+from viewer_publication.public_contacts import render_contacts
 from viewer_publication.appearance_overrides import (
     APPEARANCE_OVERRIDE_FIELDS,
     effective_appearance_step,
@@ -1106,8 +1107,13 @@ PAGE_METADATA_STEPS=[
 ]
 
 
+def model_sql(name, *, root=ROOT):
+    sql = (Path(root) / 'model/sql' / (name + '.sql')).read_text()
+    return render_contacts(sql) if '{{PUBLIC_' in sql else sql
+
+
 def _sql_steps(names,*,root=ROOT):
-    return [dict(name=name.replace('-','_'),sql=(Path(root)/'model/sql'/(name+'.sql')).read_text(),materialize=True) for name in names]
+    return [dict(name=name.replace('-','_'),sql=model_sql(name, root=root),materialize=True) for name in names]
 
 
 def url_normalized_steps(*,root=ROOT):
@@ -1421,16 +1427,17 @@ def recording_match_prep_steps(*,videos_relation='videos_export',include_stopwor
     steps += [
         dict(name='recording_topic_stopwords',sql=RECORDING_TOPIC_STOPWORDS_SQL,materialize=True),
         dict(name='recording_publisher_match_rows',sql="""WITH publisher AS (
-         SELECT event_id,unnest(videos) AS v FROM meetings_resolved
+         SELECT event_id,nullif(trim(v['video_key']),'') AS video_key,v['url'] AS url
+         FROM (SELECT event_id,unnest(videos) AS v FROM meetings_resolved)
         )
         SELECT DISTINCT cast('event' AS VARCHAR) AS subject_kind,cast(p.event_id AS VARCHAR) AS subject_id,
          p.event_id,cast(NULL AS VARCHAR) AS package_id,
-         coalesce(a.canonical_key,p.v['video_key']) AS video_key,p.v['url'] AS url,
+         coalesce(a.canonical_key,p.video_key) AS video_key,p.url,
          cast('publisher_link' AS VARCHAR) AS basis,cast('linked' AS VARCHAR) AS decision,cast(100 AS SMALLINT) AS score,
          cast('unknown' AS VARCHAR) AS recording_scope,cast('asserted' AS VARCHAR) AS status,
          cast(NULL AS VARCHAR) AS note,cast('meetings.videos' AS VARCHAR) AS source_ref
         FROM video_key_aliases a
-        RIGHT JOIN publisher p ON a.alias_key=p.v['video_key']""",materialize=True),
+        RIGHT JOIN publisher p ON a.alias_key=p.video_key""",materialize=True),
         dict(name='recording_page_video_facts',sql=f"""SELECT DISTINCT
          video_key,pub_date,v_parent,
          coalesce(
@@ -3592,7 +3599,7 @@ def build_prepared_release(prepared,*,engine,output,root=ROOT,emit_debug_evidenc
         steps += _sql_steps(['youtube-cache-bodies','youtube-api-bodies'],root=root)+[
             selected_video_step(root=root),
             dict(name='known_meetings',sql=known_meetings_sql('normalized'),materialize=True),
-            dict(name='videos_entity',sql=(Path(root)/'model/sql/entity-videos.sql').read_text(),materialize=True),
+            dict(name='videos_entity',sql=model_sql('entity-videos', root=root),materialize=True),
         ]
         auxiliary += [(name,'SELECT * FROM videos_entity' if name=='videos' else (Path(root)/'model/sql'/(file+'.sql')).read_text(),keys,dictionary)
                       for name,file,keys,dictionary in EXPLORER_TABLES[:3]]
@@ -3711,7 +3718,7 @@ def build_prepared_release(prepared,*,engine,output,root=ROOT,emit_debug_evidenc
             ('witness_key_map','SELECT old_key,witness_key,status,basis,candidate_keys,occasion,source FROM witness_key_map',['old_key'],['occasion','source','status','basis']),
             ('people','SELECT * FROM entity_people',['person_key'],['grouping_basis']),
             ('person_aliases','SELECT old_person_key,person_key,status,kind,decision_id,last_release_id,candidate_keys FROM person_aliases',['old_person_key'],['status','kind']),
-            ('caption_resources','SELECT * FROM caption_resources',['video_key','track_body','ordinal'],['suffix','format','status']),
+            ('caption_resources','SELECT cr.* FROM recordings_export r JOIN caption_resources cr ON r.video_key=cr.video_key',['video_key','track_body','ordinal'],['suffix','format','status']),
             ('committees',(Path(root)/'model/sql/entity-committees.sql').read_text(),['system_code'],['chamber','committee_type','parent_system_code']),
             ('members',(Path(root)/'model/sql/entity-members.sql').read_text(),['bioguide_id'],['terms.list.item.chamber','terms.list.item.state','terms.list.item.party']),
             ('rosters','SELECT * FROM roster_seats',['congress','system_code','rank','bioguide_id'],['system_code','bioguide_id','title','party','congress_basis','position_basis','entry_label']),
@@ -3736,11 +3743,11 @@ def build_prepared_release(prepared,*,engine,output,root=ROOT,emit_debug_evidenc
             (SELECT count(*) FROM ({CANDIDATE_SQL}) c WHERE c.record_sha NOT IN ({explorer_settled_sql('committee_records')})) AS unsettled_committee_records,
             (SELECT count(*) FROM videos_export WHERE (title IS NOT NULL AND (title='' OR regexp_like(title,'^\s|\s$'))) OR (source_description IS NOT NULL AND (source_description='' OR regexp_like(source_description,'^\s|\s$')))) AS untrimmed_video_texts,
             ((SELECT count(*) FROM (SELECT video_key,unnest(event_ids) AS event_id FROM recordings_export WHERE event_ids IS NOT NULL) re
-              WHERE NOT EXISTS (SELECT 1 FROM (SELECT video_key,status,decision,unnest(meeting_links) AS link FROM recording_matches_export WHERE video_key IS NOT NULL AND meeting_links IS NOT NULL) rm
-                WHERE rm.video_key=re.video_key AND rm.link['scope']='event' AND rm.link['event_id']=re.event_id AND rm.status IN ('asserted','claimed','decided') AND coalesce(rm.decision,'') NOT IN ('no_video_found','not_public')))
-             + (SELECT count(*) FROM (SELECT DISTINCT video_key,link['event_id'] AS event_id FROM (SELECT video_key,status,decision,unnest(meeting_links) AS link FROM recording_matches_export WHERE video_key IS NOT NULL AND meeting_links IS NOT NULL) WHERE link['scope']='event' AND link['event_id'] IS NOT NULL AND status IN ('asserted','claimed','decided') AND coalesce(decision,'') NOT IN ('no_video_found','not_public')) rm
+              WHERE NOT EXISTS (SELECT 1 FROM (SELECT coalesce(video_key,recording_key) AS provider_key,status,decision,unnest(meeting_links) AS link FROM recording_matches_export WHERE coalesce(video_key,recording_key) IS NOT NULL AND meeting_links IS NOT NULL) rm
+                WHERE rm.provider_key=re.video_key AND rm.link['scope']='event' AND rm.link['event_id']=re.event_id AND rm.status IN ('asserted','claimed','decided') AND coalesce(rm.decision,'') NOT IN ('no_video_found','not_public')))
+             + (SELECT count(*) FROM (SELECT DISTINCT provider_key,link['event_id'] AS event_id FROM (SELECT coalesce(video_key,recording_key) AS provider_key,status,decision,unnest(meeting_links) AS link FROM recording_matches_export WHERE coalesce(video_key,recording_key) IS NOT NULL AND meeting_links IS NOT NULL) WHERE link['scope']='event' AND link['event_id'] IS NOT NULL AND status IN ('asserted','claimed','decided') AND coalesce(decision,'') NOT IN ('no_video_found','not_public')) rm
                 WHERE NOT EXISTS (SELECT 1 FROM (SELECT video_key,unnest(event_ids) AS event_id FROM recordings_export WHERE event_ids IS NOT NULL) re
-                  WHERE re.video_key=rm.video_key AND re.event_id=rm.event_id))) AS recording_event_link_mismatches,
+                  WHERE re.video_key=rm.provider_key AND re.event_id=rm.event_id))) AS recording_event_link_mismatches,
             (SELECT count(*) FROM (SELECT event_id,tr['video_key'] AS video_key FROM (SELECT event_id,unnest(transcripts) AS tr FROM meetings_export WHERE transcripts IS NOT NULL) WHERE tr['source']='captions') mc
               WHERE NOT EXISTS (SELECT 1 FROM (SELECT video_key,unnest(event_ids) AS event_id FROM recordings_export WHERE event_ids IS NOT NULL) re
                 WHERE re.video_key=mc.video_key AND re.event_id=mc.event_id)) AS meeting_caption_link_mismatches""")]
@@ -3749,7 +3756,10 @@ def build_prepared_release(prepared,*,engine,output,root=ROOT,emit_debug_evidenc
         from viewer_publication.historical_recording_matcher import SOURCE_FIELDS
         keys=['source_snapshot_sha256','source_record_ordinal']
         columns=','.join((*SOURCE_FIELDS,*keys))
-        auxiliary.append(('historical_recording_matches',f'SELECT {columns} FROM historical_recording_matcher_input',keys,[]))
+        # A package can have several detail rows. Keep each matched source
+        # observation once, with its original ordinal in the pinned CSV.
+        auxiliary.append(('historical_recording_matches',f'''SELECT {columns}
+            FROM historical_recording_matcher_input h WHERE EXISTS (SELECT 1 FROM details d WHERE h.package_id=d.package_id)''',keys,[]))
     auxiliary += [('url_state','SELECT * FROM url_state',['requested_url'],['last_outcome']),
         ('url_variants','SELECT * FROM url_variants',['variant_url','canonical_url'],[]),
         ('retired_links',(Path(root)/'model/sql/retired-links.sql').read_text(),['link_key'],[]),

@@ -459,4 +459,14 @@ def test_end_to_end_build_release_congress_gov_meeting_update_passes_unattended(
 
     report = require_release_gates(base_dir, cand_dir, None, report_path=tmp_path / 'gate-report.json', automatic=automatic)
     assert report['reasons'] == [] and report.get('automatic_reasons', []) == []
+    match, = pq.read_table(cand_dir / 'recording_matches.parquet').to_pylist()
+    assert match['video_key'] is None and match['recording_key'] is None
+    assert match['url'] == json.loads(m1_v2)['committeeMeeting']['videos'][0]['url']
+    addition, = report['files']['recording_matches.parquet']['groups']
+    assert addition['group'] == 'added keys' and addition['refetch_only'] and addition['status'] == 'verified'
+    # The automatic proof covers the new URL and the existing URLs rescheduled by this meeting.
+    explained = {entry['id']: entry['count'] for entry in report['automatic_causes']}
+    for group in report['files']['url_state.parquet']['groups']:
+        assert explained[f"url_state.parquet|{group['group']}|{group['cause']}"] == group['count']
+    assert new_key in objects_read
     assert physical_body_object_key(sha256(m1_v2).hexdigest(), stored_suffix='.gz') in objects_read

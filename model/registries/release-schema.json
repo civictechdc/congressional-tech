@@ -1654,7 +1654,7 @@
         {
           "name": "video_key",
           "type": "string",
-          "meaning": "Provider-prefixed recording identifier",
+          "meaning": "Provider-prefixed recording identifier. With videos published, every youtube: key resolves to an upload. Senate players have their own identifiers.",
           "nullable": false
         },
         {
@@ -2446,7 +2446,7 @@
         {
           "name": "source_description",
           "type": "string",
-          "meaning": "Description as the channel states it, distinct from any HTML description",
+          "meaning": "Channel description with consumer email addresses and non-Capitol phone numbers masked",
           "nullable": true
         },
         {
@@ -2630,13 +2630,13 @@
         {
           "name": "video_key",
           "type": "string",
-          "meaning": "Video identity; can lack a video row",
+          "meaning": "Collected YouTube upload. Null for other providers and uncollected links.",
           "nullable": true
         },
         {
           "name": "url",
           "type": "string",
-          "meaning": "Off-channel recording URL",
+          "meaning": "Source recording URL or a watch URL for an uncollected YouTube ID",
           "nullable": true
         },
         {
@@ -2686,6 +2686,12 @@
           "type": "list<struct<event_id int64, basis dict, scope dict>>",
           "meaning": "Supported meeting links ordered by event ID. Empty means no supported link. Absent on older releases.",
           "nullable": false
+        },
+        {
+          "name": "recording_key",
+          "type": "string",
+          "meaning": "Non-YouTube recording identifier, including Senate players. Absent on older releases.",
+          "nullable": true
         }
       ],
       "gaps": [
@@ -2823,7 +2829,8 @@
         }
       ],
       "gaps": [
-        "Historical package observations do not assign recordings to individual hearings or update meeting coverage."
+        "Historical package observations do not assign recordings to individual hearings or update meeting coverage.",
+        "Includes only packages present in detail. Source record ordinals retain gaps."
       ],
       "purpose": "Retained package-level scores, methods and observations from the historical recording matcher",
       "row_meaning": "One original CSV record from one exact historical matcher snapshot",
@@ -5094,10 +5101,52 @@
           "video_key"
         ]
       },
-      "meaning": "The collected video; a publisher or curated key can lack one.",
+      "meaning": "The collected YouTube upload for this observation.",
       "cardinality": "many-to-one",
       "nullable": true,
-      "resolution": "unresolved_allowed",
+      "resolution": "required",
+      "match": "equal",
+      "scope": "selected release"
+    },
+    {
+      "id": "match_provider_recording",
+      "source": {
+        "table": "recording_matches",
+        "fields": [
+          "recording_key"
+        ]
+      },
+      "target": {
+        "table": "recordings",
+        "fields": [
+          "video_key"
+        ]
+      },
+      "meaning": "Non-YouTube recording for this observation.",
+      "cardinality": "many-to-one",
+      "nullable": true,
+      "resolution": "required",
+      "match": "equal",
+      "scope": "selected release"
+    },
+    {
+      "id": "historical_match_document",
+      "source": {
+        "table": "historical_recording_matches",
+        "fields": [
+          "package_id"
+        ]
+      },
+      "target": {
+        "table": "detail",
+        "fields": [
+          "package_id"
+        ]
+      },
+      "meaning": "Hearing documents in the package the historical matcher evaluated.",
+      "cardinality": "many-to-many",
+      "nullable": false,
+      "resolution": "required",
       "match": "equal",
       "scope": "selected release"
     },
@@ -5562,7 +5611,7 @@
           "example": 335321
         }
       ],
-      "sql": "SELECT m.event_id,m.chamber,m.meeting_date,m.title,m.committees,m.subject_keys,m.transcripts,\n  coalesce((SELECT list(struct_pack(witness_key:=w.witness_key,name:=w.name,position:=w.position,organization:=w.organization,panel:=w.panel,display_order:=w.display_order) ORDER BY w.panel_order NULLS LAST,w.display_order NULLS LAST,w.witness_key) FROM witnesses w WHERE w.event_id=m.event_id AND w.superseded_by IS NULL),[]) AS witnesses,\n  coalesce((SELECT list(struct_pack(list_row:=l.list_row,filename:=l.filename,title:=l.title,document_kind:=l.document_kind,link_key:=lower(hex(d.link_key))) ORDER BY l.list_row) FROM \"list\" l JOIN detail d USING (list_row) WHERE NOT coalesce(l.hidden,false) AND list_contains(l.meeting_keys,CAST(m.event_id AS VARCHAR))),[]) AS documents,\n  coalesce((SELECT list(r ORDER BY r.match_id) FROM (\n   SELECT match_id,subject_kind,subject_id,event_id,package_id,video_key,url,basis,decision,score,recording_scope,status,note,source_ref,\n    list_filter(meeting_links,lambda l:l.event_id=m.event_id) AS meeting_links\n   FROM recording_matches\n   WHERE list_contains(list_transform(meeting_links,lambda l:l.event_id),m.event_id)\n   ORDER BY match_id LIMIT 100\n  ) r),[]) AS recordings\nFROM meetings m WHERE m.event_id=?",
+      "sql": "SELECT m.event_id,m.chamber,m.meeting_date,m.title,m.committees,m.subject_keys,m.transcripts,\n  coalesce((SELECT list(struct_pack(witness_key:=w.witness_key,name:=w.name,position:=w.position,organization:=w.organization,panel:=w.panel,display_order:=w.display_order) ORDER BY w.panel_order NULLS LAST,w.display_order NULLS LAST,w.witness_key) FROM witnesses w WHERE w.event_id=m.event_id AND w.superseded_by IS NULL),[]) AS witnesses,\n  coalesce((SELECT list(struct_pack(list_row:=l.list_row,filename:=l.filename,title:=l.title,document_kind:=l.document_kind,link_key:=lower(hex(d.link_key))) ORDER BY l.list_row) FROM \"list\" l JOIN detail d USING (list_row) WHERE NOT coalesce(l.hidden,false) AND list_contains(l.meeting_keys,CAST(m.event_id AS VARCHAR))),[]) AS documents,\n  coalesce((SELECT list(r ORDER BY r.match_id) FROM (\n   SELECT match_id,subject_kind,subject_id,event_id,package_id,video_key,recording_key,url,basis,decision,score,recording_scope,status,note,source_ref,\n    list_filter(meeting_links,lambda l:l.event_id=m.event_id) AS meeting_links\n   FROM recording_matches\n   WHERE list_contains(list_transform(meeting_links,lambda l:l.event_id),m.event_id)\n   ORDER BY match_id LIMIT 100\n  ) r),[]) AS recordings\nFROM meetings m WHERE m.event_id=?",
       "result_row": "One hearing with embedded witnesses, visible documents, and recording matches",
       "notes": [
         "Uses correlated subqueries with coalesce(..., []) so nested lists do not Cartesian-multiply rows or drop zero-child hearings.",
@@ -5828,7 +5877,7 @@
           "example": 115538
         }
       ],
-      "sql": "WITH target AS (SELECT CAST(? AS BIGINT) AS event_id), observations AS (\n SELECT r.match_id,r.subject_kind,r.subject_id,r.event_id,r.package_id,r.video_key,r.url,r.basis,r.decision,r.score,r.recording_scope,r.status,r.note,r.source_ref,\n  list_filter(r.meeting_links,lambda l:l.event_id=t.event_id) AS meeting_links\n FROM recording_matches r CROSS JOIN target t\n)\nSELECT * FROM observations WHERE len(meeting_links)>0 ORDER BY match_id LIMIT 100",
+      "sql": "WITH target AS (SELECT CAST(? AS BIGINT) AS event_id), observations AS (\n SELECT r.match_id,r.subject_kind,r.subject_id,r.event_id,r.package_id,r.video_key,r.recording_key,r.url,r.basis,r.decision,r.score,r.recording_scope,r.status,r.note,r.source_ref,\n  list_filter(r.meeting_links,lambda l:l.event_id=t.event_id) AS meeting_links\n FROM recording_matches r CROSS JOIN target t\n)\nSELECT * FROM observations WHERE len(meeting_links)>0 ORDER BY match_id LIMIT 100",
       "result_row": "One observation",
       "notes": [
         "claimed rows are what a video says about itself; conflicting rows are retained, not settled.",

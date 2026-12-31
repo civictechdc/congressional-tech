@@ -600,7 +600,7 @@ def test_staged_body_text_promotion_and_verification(tmp_path):
     old_detail = {'sha256': '1' * 64, 'size': 100}
     old_ptr = {
         'version': 1, 'release_id': r_old, 'sha256': old_sha, 'bytes': len(old_parquet),
-        'key': old_key, 'detail': old_detail,
+        'key': old_key, 'detail': old_detail, 'contact_policy_sha256': body_text_export.POLICY_SHA256,
     }
     bucket._store(old_key, old_parquet, md5(old_parquet).hexdigest())
     bucket._store('derived/body_text/current.json', json.dumps(old_ptr).encode(), 'etag-old')
@@ -612,7 +612,7 @@ def test_staged_body_text_promotion_and_verification(tmp_path):
     new_detail = {'sha256': '2' * 64, 'size': 200}
     new_ptr = {
         'version': 1, 'release_id': r_new, 'sha256': new_sha, 'bytes': len(new_parquet),
-        'key': new_key, 'detail': new_detail,
+        'key': new_key, 'detail': new_detail, 'contact_policy_sha256': body_text_export.POLICY_SHA256,
     }
     bucket._store(new_key, new_parquet, md5(new_parquet).hexdigest())
     bucket._store(body_text_publish.STAGED_POINTER_KEY, json.dumps(new_ptr).encode(), 's-new')
@@ -1018,6 +1018,7 @@ def test_sync_and_publish_scopes_validation_proof_to_validated_partitions(tmp_pa
         })['identity']['sha256']
         bucket._store('derived/body_text/current.json', json.dumps({
             'version': 1, 'release_id': '0' * 64, 'body_text': s0_pin,
+            'contact_policy_sha256': body_text_export.POLICY_SHA256,
             'selection': {'sha256': sel_sha},
             'parser_versions': {
                 'pdf_text': versions['pdf_text'], 'html_text': versions['html_text'],
@@ -1108,6 +1109,7 @@ def test_live_text_proof_rejects_boolean_version():
     pin = {'metadata_location': 's3://b/m.json', 'table_uuid': 'u', 'schema_id': 0, 'snapshot': 1}
     base_ptr = {
         'version': 1, 'body_text': pin, 'selection': {'sha256': sel_sha}, 'parser_versions': {'pdf_text': 'v1'},
+        'contact_policy_sha256': body_text_export.POLICY_SHA256,
     }
     assert body_text_publish._live_text_proof(base_ptr, accepted, sel_sha) is not None
     assert body_text_publish._live_text_proof({**base_ptr, 'version': True}, accepted, sel_sha) is None
@@ -1116,6 +1118,7 @@ def test_live_text_proof_rejects_boolean_version():
     assert body_text_publish._export_is_current(
         None, bucket='b',
         current_pointer={
+            'contact_policy_sha256': body_text_export.POLICY_SHA256,
             'release_id': 'c' * 64, 'detail': detail_pin,
             'body_text': {**pin, 'schema_id': False},
             'selection': {'sha256': sel_sha}, 'incremental_versions': {},
@@ -1127,6 +1130,7 @@ def test_live_text_proof_rejects_boolean_version():
     assert body_text_publish._export_is_current(
         None, bucket='b',
         current_pointer={
+            'contact_policy_sha256': body_text_export.POLICY_SHA256,
             'release_id': 'c' * 64, 'detail': detail_pin, 'body_text': pin,
             'selection': 'corrupt-non-dict', 'incremental_versions': {},
             'key': 'k', 'bytes': 1,

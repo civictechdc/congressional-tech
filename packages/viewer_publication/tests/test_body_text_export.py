@@ -85,6 +85,50 @@ def test_one_row_per_saved_body_at_the_declared_version_ordered_with_small_group
     assert pointer['footer_sha256'] == sha256(tail[-size:]).hexdigest()
 
 
+def test_export_masks_contacts_before_truncation_hashes_and_page_offsets(tmp_path):
+    from contact_examples import DOMAINS, MAILBOXES, MAIL_CASES, OFFICIAL
+
+    private = 'Home address: 123 Example\nLane, Phone: 202-' + '555-0101. Mobile: (703) ' + '555-0102'
+    public = 'Home address: [address redacted]\n, Phone: [phone redacted]. Mobile: [phone redacted]'
+    raw_pages = ['Café ✓\n' + MAILBOXES, private, OFFICIAL]
+    safe_pages = ['Café ✓\n' + ' '.join(['[email redacted]'] * len(DOMAINS)), public, OFFICIAL]
+    for before, after in MAIL_CASES:
+        raw_pages[0] += '\n' + before
+        safe_pages[0] += '\n' + after
+    original, masked = ('\n'.join(pages) for pages in (raw_pages, safe_pages))
+
+    def offsets(pages):
+        return [0, len(pages[0].encode()) + 1, len('\n'.join(pages[:2]).encode()) + 1]
+
+    source, detail = tmp_path / 'source.parquet', tmp_path / 'detail.parquet'
+    rows = [dict(body_sha=digest(parser), parser=parser, parser_version=VERSIONS[parser],
+                 text=original, page_offsets=offsets(raw_pages) if parser == 'pdf_text' else [0],
+                 ocr_pages=[], text_sha256=digest(original), macos_build=None)
+            for parser in ('html_text', 'pdf_text')]
+    pq.write_table(pa.Table.from_pylist(rows, schema=body_text._text_schema()), source)
+    pq.write_table(pa.table({'saved_body': pa.array([r['body_sha'] for r in rows], pa.binary(32))}), detail)
+    before = source.read_bytes()
+    with NativeDatasets.from_config(os.environ['DOCSPEC_JOB_CONFIG']) as engine:
+        for bound in (4096, 84):
+            work = tmp_path / str(bound)
+            pointer = export.export(engine=engine, work=work, body_text=source, detail=detail,
+                                    definition=dict(export.load_definition(), max_text_json_bytes=bound))
+            assert pointer['contact_policy_sha256'] == export.POLICY_SHA256
+            assert pointer['coverage']['max_json_bytes'] == len(json.dumps(masked, ensure_ascii=False).encode())
+            result = pq.read_table(work / 'export.parquet')
+            assert result.column_names == export.COLUMNS and result.num_rows == 2
+            for row in result.to_pylist():
+                text = row['text']
+                if bound == 4096:
+                    assert text == masked
+                else:
+                    assert 0 < len(text) < len(masked) and masked.startswith(text)
+                assert len(json.dumps(text, ensure_ascii=False).encode()) <= bound
+                assert row['text_sha256'] == digest(text)
+                assert row['page_offsets'] == (offsets(safe_pages) if row['saved_body'] == digest('pdf_text') else [0])
+    assert source.read_bytes() == before
+
+
 def test_export_json_length_agrees_with_duckdb_and_truncation_fits_the_bound(tmp_path):
     bound = 400
     pointer, output = run(tmp_path, bound)
@@ -453,7 +497,7 @@ def test_df56_export_and_choice_checks_build_on_narrow_parquet_inputs(tmp_path):
                 dict(name='chosen', kind='parquet', path=str(chosen_path)),
                 choices_input,
             ],
-            steps=[step for step in steps if step['name'] != 'exported'],
+            steps=[step for step in steps if step['name'] in ('public_bodies', 'measured')],
             outputs=[],
             queries=[
                 dict(name='exported_plan', sql='EXPLAIN ' + exported_sql),
@@ -890,7 +934,8 @@ def _one_part(work, *, prefix='derived/body_text/', statistics=True):
     part = dict(key=prefix + name, sha256=facts['sha256'], bytes=facts['size'], rows=1,
                 footer_sha256=export.footer_sha256(path), first=key.hex(), last=key.hex())
     path.rename(work / name)
-    pointer = dict(version=2, shards=[part], rows=1, bytes=part['bytes'], sha256=export._shard_digest([part]))
+    pointer = dict(version=2, contact_policy_sha256=export.POLICY_SHA256,
+                   shards=[part], rows=1, bytes=part['bytes'], sha256=export._shard_digest([part]))
     (work / 'current.json').write_text(json.dumps(pointer))
     return pointer
 
@@ -965,6 +1010,13 @@ def test_custom_prefix_round_trips_through_upload_reuse_and_live_proof(tmp_path)
                    expected_pointer_etag=None, journal=lambda stage: None, definition=definition)
     assert body_text_publish.verify_body_text_pointer(
         bucket, bucket='b', release_id=pointer['release_id'], definition=definition)[0] == pointer
+    legacy = {k: v for k, v in pointer.items() if k != 'contact_policy_sha256'}
+    assert not body_text_publish._export_is_current(
+        bucket, bucket='b', current_pointer=legacy, release_id=pointer['release_id'], detail_pin=detail,
+        body_text_pin=pin, selection_sha256=sel_sha, incremental_versions={}, definition=definition)
+    with pytest.raises(ValueError, match='contact policy'):
+        export.publish(bucket, bucket='b', export_path=tmp_path / 'export.parquet', pointer=legacy,
+                       expected_pointer_etag=None, journal=lambda stage: None, definition=definition)
     assert body_text_publish._export_is_current(
         bucket, bucket='b', current_pointer=pointer, release_id=pointer['release_id'], detail_pin=detail,
         body_text_pin=pin, selection_sha256=sel_sha, incremental_versions={}, definition=definition)

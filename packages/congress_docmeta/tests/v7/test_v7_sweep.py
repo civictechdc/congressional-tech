@@ -45,6 +45,7 @@ from congress_docmeta.v7.sweep import (
     sanitize_channel2_context,
     validate_sweep_outputs,
 )
+from viewer_publication import body_text_export
 from viewer_publication.body_text_ssot import footer_sha256
 
 REPO_ROOT = Path(__file__).resolve().parents[4]
@@ -400,6 +401,7 @@ def _build_synthetic_archive(tmp_path: Path) -> dict[str, Any]:
         "rows": len(export_rows),
         "bytes": export_pq.stat().st_size,
         "sha256": sha256(export_pq.read_bytes()).hexdigest(),
+        "contact_policy_sha256": body_text_export.POLICY_SHA256,
         "footer_sha256": footer_sha256(export_pq),
         "release_id": "rel-synth-test",
         "detail": detail_pin,
@@ -1189,6 +1191,7 @@ def test_preextract_non_usable_optional_shortcut(tmp_path: Path) -> None:
                 "rows": 1,
                 "bytes": exp_pq.stat().st_size,
                 "sha256": sha256(exp_pq.read_bytes()).hexdigest(),
+                "contact_policy_sha256": body_text_export.POLICY_SHA256,
                 "footer_sha256": footer_sha256(exp_pq),
                 "detail": {
                     "size": det_pq.stat().st_size,
@@ -1285,6 +1288,7 @@ def _write_minimal_usable_archive(
                 "rows": len(export_rows),
                 "bytes": exp_pq.stat().st_size,
                 "sha256": sha256(exp_pq.read_bytes()).hexdigest(),
+                "contact_policy_sha256": body_text_export.POLICY_SHA256,
                 "footer_sha256": footer_sha256(exp_pq),
                 "detail": {
                     "size": det_pq.stat().st_size,

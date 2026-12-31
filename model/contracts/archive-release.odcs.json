@@ -5789,7 +5789,7 @@
             }
           ],
           "required": true,
-          "description": "Provider-prefixed recording identifier",
+          "description": "Provider-prefixed recording identifier. With videos published, every youtube: key resolves to an upload. Senate players have their own identifiers.",
           "primaryKey": true,
           "primaryKeyPosition": 1
         },
@@ -8751,7 +8751,7 @@
           "logicalType": "string",
           "physicalType": "Utf8",
           "required": false,
-          "description": "Description as the channel states it, distinct from any HTML description"
+          "description": "Channel description with consumer email addresses and non-Capitol phone numbers masked"
         },
         {
           "name": "published_at",
@@ -9266,14 +9266,14 @@
             }
           ],
           "required": false,
-          "description": "Video identity; can lack a video row"
+          "description": "Collected YouTube upload. Null for other providers and uncollected links."
         },
         {
           "name": "url",
           "logicalType": "string",
           "physicalType": "Utf8",
           "required": false,
-          "description": "Off-channel recording URL"
+          "description": "Source recording URL or a watch URL for an uncollected YouTube ID"
         },
         {
           "name": "basis",
@@ -9424,6 +9424,13 @@
           },
           "required": true,
           "description": "Supported meeting links ordered by event ID. Empty means no supported link. Absent on older releases."
+        },
+        {
+          "name": "recording_key",
+          "logicalType": "string",
+          "physicalType": "Utf8",
+          "required": false,
+          "description": "Non-YouTube recording identifier, including Senate players. Absent on older releases."
         }
       ],
       "customProperties": [
@@ -9521,10 +9528,31 @@
                   "video_key"
                 ]
               },
-              "meaning": "The collected video; a publisher or curated key can lack one.",
+              "meaning": "The collected YouTube upload for this observation.",
               "cardinality": "many-to-one",
               "nullable": true,
-              "resolution": "unresolved_allowed",
+              "resolution": "required",
+              "match": "equal",
+              "scope": "selected release"
+            },
+            {
+              "id": "match_provider_recording",
+              "source": {
+                "table": "recording_matches",
+                "fields": [
+                  "recording_key"
+                ]
+              },
+              "target": {
+                "table": "recordings",
+                "fields": [
+                  "video_key"
+                ]
+              },
+              "meaning": "Non-YouTube recording for this observation.",
+              "cardinality": "many-to-one",
+              "nullable": true,
+              "resolution": "required",
               "match": "equal",
               "scope": "selected release"
             }
@@ -9569,7 +9597,30 @@
             {
               "vendor": "congressional-tech",
               "property": "resolution",
-              "value": "unresolved_allowed"
+              "value": "required"
+            },
+            {
+              "vendor": "congressional-tech",
+              "property": "nullable",
+              "value": true
+            }
+          ]
+        },
+        {
+          "id": "match_provider_recording",
+          "type": "foreignKey",
+          "from": "recording_matches.recording_key",
+          "to": "recordings.video_key",
+          "customProperties": [
+            {
+              "vendor": "congressional-tech",
+              "property": "cardinality",
+              "value": "many-to-one"
+            },
+            {
+              "vendor": "congressional-tech",
+              "property": "resolution",
+              "value": "required"
             },
             {
               "vendor": "congressional-tech",
@@ -9796,7 +9847,60 @@
           "vendor": "congressional-tech",
           "property": "gaps",
           "value": [
-            "Historical package observations do not assign recordings to individual hearings or update meeting coverage."
+            "Historical package observations do not assign recordings to individual hearings or update meeting coverage.",
+            "Includes only packages present in detail. Source record ordinals retain gaps."
+          ]
+        },
+        {
+          "vendor": "congressional-tech",
+          "property": "archiveRelationships",
+          "value": [
+            {
+              "id": "historical_match_document",
+              "source": {
+                "table": "historical_recording_matches",
+                "fields": [
+                  "package_id"
+                ]
+              },
+              "target": {
+                "table": "detail",
+                "fields": [
+                  "package_id"
+                ]
+              },
+              "meaning": "Hearing documents in the package the historical matcher evaluated.",
+              "cardinality": "many-to-many",
+              "nullable": false,
+              "resolution": "required",
+              "match": "equal",
+              "scope": "selected release"
+            }
+          ]
+        }
+      ],
+      "relationships": [
+        {
+          "id": "historical_match_document",
+          "type": "foreignKey",
+          "from": "historical_recording_matches.package_id",
+          "to": "detail.package_id",
+          "customProperties": [
+            {
+              "vendor": "congressional-tech",
+              "property": "cardinality",
+              "value": "many-to-many"
+            },
+            {
+              "vendor": "congressional-tech",
+              "property": "resolution",
+              "value": "required"
+            },
+            {
+              "vendor": "congressional-tech",
+              "property": "nullable",
+              "value": false
+            }
           ]
         }
       ]

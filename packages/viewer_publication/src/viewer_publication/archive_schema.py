@@ -328,6 +328,20 @@ def publication_checks(schema, auxiliary, published=None, *, keyed_documents=Tru
             WHERE key IS NOT NULL AND NOT EXISTS (SELECT 1 FROM meetings_export m WHERE m.event_id=try_cast(refs.key AS BIGINT))) AS missing_document_meeting''')
         checks.append('''(SELECT count(*) FROM (SELECT unnest(transcripts) AS item FROM meetings_export) refs
             WHERE item['list_row'] IS NOT NULL AND NOT EXISTS (SELECT 1 FROM ordered o WHERE o.list_row=refs.item['list_row'])) AS missing_transcript_document''')
+    if 'recording_matches' in auxiliary:
+        checks.append("""(SELECT count(*) FROM videos_export v RIGHT ANTI JOIN recording_matches_export m
+            ON v.video_key=m.video_key WHERE m.video_key IS NOT NULL) AS missing_match_video""")
+        if 'recordings' in auxiliary:
+            checks.append("""(SELECT count(*) FROM recording_matches_export m LEFT JOIN recordings_export r
+                ON m.recording_key=r.video_key WHERE m.recording_key IS NOT NULL AND
+                (r.video_key IS NULL OR m.video_key IS NOT NULL OR starts_with(m.recording_key,'youtube:')))
+                AS invalid_match_recording""")
+    if 'recordings' in auxiliary and 'videos' in auxiliary:
+        checks.append("""(SELECT count(*) FROM videos_export v RIGHT ANTI JOIN recordings_export r
+            ON v.video_key=r.video_key WHERE starts_with(r.video_key,'youtube:')) AS missing_recording_video""")
+    if 'historical_recording_matches' in auxiliary:
+        checks.append("""(SELECT count(*) FROM historical_recording_matches_export h LEFT ANTI JOIN details d
+            ON h.package_id=d.package_id) AS missing_historical_match_document""")
     if 'retired_links' in auxiliary:
         # Data model §8.2, Retired keys: a ledger key is never also published, and
         # every redirect lands on a published key.

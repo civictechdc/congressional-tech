@@ -2003,6 +2003,34 @@ PUBLISHER_MATCH_COLS = {'match_id', 'subject_kind', 'subject_id', 'event_id', 'p
                         'basis', 'decision', 'score', 'recording_scope', 'status', 'note', 'source_ref'}
 
 
+def publisher_video_sources(side, events):
+    """Match IDs use the meeting's original provider key, even for a URL-only export."""
+    return f"""SELECT event_id,source_key,url,
+        sha256(json_array('event',cast(event_id AS VARCHAR),coalesce(source_key,url,''),'publisher_link')) AS match_id
+        FROM (SELECT event_id,nullif(trim(v.video_key),'') AS source_key,v.url
+              FROM (SELECT event_id,unnest(videos) AS v FROM {side}_meetings SEMI JOIN {events} USING(event_id)))"""
+
+
+def _publisher_locator(d, alias, side):
+    """Require the exact meeting URL and the keys allowed by this release's inventory."""
+    if 'recording_key' not in d.columns(side, 'recording_matches'):
+        # Older releases stored every provider key in video_key.
+        return f"""EXISTS (SELECT 1 FROM (SELECT event_id,unnest(videos) AS v FROM {side}_meetings)
+            WHERE event_id={alias}.event_id AND v.video_key IS NOT DISTINCT FROM {alias}.video_key
+            AND v.url IS NOT DISTINCT FROM {alias}.url)"""
+    if not (d.has(side, 'videos') and d.has(side, 'recordings')):
+        return 'false'
+    return f"""EXISTS (SELECT 1 FROM ({publisher_video_sources(side, 'meeting_update')}) s
+        LEFT JOIN {side}_videos upload ON upload.video_key=s.source_key
+        LEFT JOIN {side}_recordings recording ON recording.video_key=s.source_key
+        WHERE s.event_id={alias}.event_id AND s.match_id={alias}.match_id
+        AND s.url IS NOT DISTINCT FROM {alias}.url
+        AND upload.video_key IS NOT DISTINCT FROM {alias}.video_key
+        AND CASE WHEN NOT starts_with(s.source_key,'youtube:')
+                 THEN recording.video_key={alias}.recording_key AND {alias}.video_key IS NULL
+                 ELSE {alias}.recording_key IS NULL END)"""
+
+
 def recording_matches(d: Diff):
     """The video cache refresh (`cache_churn`), plus `publisher_link` rows of Congress.gov meeting
     updates (`meetings.videos`, ct-rhqw) set apart as verified groups flagged `refetch_only`."""
@@ -2016,9 +2044,7 @@ def recording_matches(d: Diff):
             links_ok = (f" AND len({alias}.meeting_links)=1 AND {alias}.meeting_links[1].event_id={alias}.event_id "
                         f"AND {alias}.meeting_links[1].basis='direct_event' AND {alias}.meeting_links[1].scope='event'"
                         if 'meeting_links' in set(d.columns(side, 'recording_matches')) else '')
-            in_videos = (f"EXISTS (SELECT 1 FROM (SELECT unnest(m.videos) AS v FROM {side}_meetings m "
-                         f"WHERE m.event_id={alias}.event_id AND m.videos IS NOT NULL) "
-                         f"WHERE v.video_key IS NOT DISTINCT FROM {alias}.video_key AND v.url IS NOT DISTINCT FROM {alias}.url)")
+            in_videos = _publisher_locator(d, alias, side)
             return (f"({alias}.subject_kind='event' AND {alias}.subject_id=CAST({alias}.event_id AS VARCHAR) "
                     f"AND {alias}.package_id IS NULL AND {alias}.basis='publisher_link' AND {alias}.decision='linked' "
                     f"AND {alias}.score=100 AND {alias}.recording_scope='unknown' AND {alias}.status='asserted' "

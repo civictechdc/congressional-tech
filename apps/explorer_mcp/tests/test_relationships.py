@@ -96,6 +96,11 @@ def test_every_recipe_executes_and_has_the_declared_result_grain(reader):
             row = result['rows'][0]
             assert 'link_key' in row and 'title' in row
             assert len(row['link_key']) == 16 and row['link_key'] == row['link_key'].lower()
+        if item['id'] == 'meeting_recordings':
+            match, = result['rows']
+            assert match['video_key'] == 'youtube:abc' and match['recording_key'] is None
+        if item['id'] == 'channel_unmatched_videos':
+            assert [row['video_key'] for row in result['rows']] == ['youtube:free']
         if item['id'] == 'hearing_dossier':
             dossier = result['rows'][0]
             assert [w['witness_key'] for w in dossier['witnesses']] == ['appearance-1']

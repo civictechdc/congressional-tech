@@ -525,7 +525,7 @@ def _meeting_videos(directory, events):
     if not events or not path.is_file() or not {'event_id', 'videos'} <= set(pq.read_schema(path).names):
         return {}
     meetings = pq.read_table(path, columns=['event_id', 'videos'], filters=[('event_id', 'in', sorted(events))])
-    return {r['event_id']: {v['video_key'] for v in r['videos'] or () if v and v.get('video_key')}
+    return {r['event_id']: {key for v in r['videos'] or () if v and (key := (v.get('video_key') or '').strip())}
             for r in meetings.to_pylist()}
 
 
@@ -757,32 +757,47 @@ def _fresh_publisher_snapshot(snap, prov, *, require_house_xml_unchanged=False):
     return True
 
 
-def _load_recording_matches(base_dir, candidate_dir):
-    """Read `recording_matches.parquet` once per side when both files carry the required schema."""
+def _match_key(row):
+    """Legacy releases put all provider keys in video_key."""
+    return row.get('video_key') or row.get('recording_key')
+
+
+def _read_matches(directory, *, linked=None):
+    """Read all replacement evidence or just matches for the newly linked keys."""
     import pyarrow.parquet as pq
-    base_rm_path = Path(base_dir) / 'recording_matches.parquet'
-    cand_rm_path = Path(candidate_dir) / 'recording_matches.parquet'
-    if not (base_rm_path.is_file() and cand_rm_path.is_file()):
+    path = Path(directory) / 'recording_matches.parquet'
+    columns = ['event_id', 'video_key', 'basis', 'source_ref', 'decision', 'status']
+    names = set(pq.read_schema(path).names) if path.is_file() else set()
+    if linked is None:
+        columns.extend(['match_id', 'note'])
+    elif 'note' in names:
+        columns.append('note')
+    if not names.issuperset(columns):
+        return None
+    filters = None
+    if 'recording_key' in names:
+        columns.append('recording_key')
+    if linked is not None:
+        keys = sorted(linked)
+        filters = [[('video_key', 'in', keys)]]
+        if 'recording_key' in names:
+            filters.append([('recording_key', 'in', keys)])
+    return pq.read_table(path, columns=columns, filters=filters).to_pylist()
+
+
+def _load_recording_matches(base_dir, candidate_dir):
+    """Read each side with its own schema so a legacy release can be compared with a new one."""
+    base = _read_matches(base_dir)
+    if base is None:
         return None, None
-    rm_cols = ['match_id', 'event_id', 'video_key', 'basis', 'decision', 'status', 'source_ref', 'note']
-    for path in (base_rm_path, cand_rm_path):
-        if not set(rm_cols).issubset(pq.read_schema(path).names):
-            return None, None
-    base_rows = {r['match_id']: r for r in pq.read_table(base_rm_path, columns=rm_cols).to_pylist() if r.get('match_id')}
-    cand_list = pq.read_table(cand_rm_path, columns=rm_cols).to_pylist()
-    return base_rows, cand_list
+    candidate = _read_matches(candidate_dir)
+    if candidate is None:
+        return None, None
+    return {r['match_id']: r for r in base if r.get('match_id')}, candidate
 
 
 def _load_candidate_linked_matches(candidate_dir, linked):
-    """Read only `candidate/recording_matches.parquet` rows for ``linked`` videos."""
-    import pyarrow.parquet as pq
-    path = Path(candidate_dir) / 'recording_matches.parquet'
-    columns = ['event_id', 'video_key', 'basis', 'source_ref', 'decision', 'status']
-    if not path.is_file() or not set(columns) <= set(pq.read_schema(path).names):
-        return None
-    names = set(pq.read_schema(path).names)
-    read_cols = [*columns, 'note'] if 'note' in names else columns
-    return pq.read_table(path, columns=read_cols, filters=[('video_key', 'in', sorted(linked))]).to_pylist()
+    return _read_matches(candidate_dir, linked=linked)
 
 
 def _meeting_update_event_ids(base_dir, candidate_dir):
@@ -859,7 +874,7 @@ def _recording_match_replacements(base_dir, candidate_dir, base_rec, cand_rec, *
                      if isinstance(item, dict) and item.get('live_body') and item.get('candidate_body') and item.get('receipt') in new_receipts}
     covered_events = {
         r['event_id'] for r in cand_list
-        if r.get('video_key') and r.get('event_id') is not None and r.get('decision') == 'linked' and r.get('status') in ('asserted', 'decided')
+        if _match_key(r) and r.get('event_id') is not None and r.get('decision') == 'linked' and r.get('status') in ('asserted', 'decided')
     }
     official_events = {
         r['event_id'] for r in removed
@@ -871,7 +886,7 @@ def _recording_match_replacements(base_dir, candidate_dir, base_rec, cand_rec, *
     official = _meeting_videos(candidate_dir, official_events)
     base_official = _meeting_videos(base_dir, {r['event_id'] for r in removed
                                                if r.get('basis') == 'publisher_link' and r['event_id'] is not None})
-    publisher_links = {(r['event_id'], r['video_key']) for r in cand_list if r.get('video_key')
+    publisher_links = {(r['event_id'], _match_key(r)) for r in cand_list if _match_key(r)
                        and r.get('basis') == 'publisher_link' and r.get('decision') == 'linked'
                        and r.get('status') == 'asserted' and r.get('source_ref') == 'meetings.videos'}
     corroborated = defaultdict(set)
@@ -880,20 +895,22 @@ def _recording_match_replacements(base_dir, candidate_dir, base_rec, cand_rec, *
     for r in cand_list:
         if (r.get('basis') == 'committee_page' and r.get('event_id') is not None
                 and r.get('decision') == 'linked' and r.get('status') in ('asserted', 'decided')):
+            key = _match_key(r)
+            if not key:
+                continue
             sref = r.get('source_ref') or ''
             cites = set()
             if sref.startswith('committee_page:'):
                 cites.add(sref.removeprefix('committee_page:'))
             note = r.get('note') or ''
             base_note = note.split(' [via ', 1)[0].split(':', 1)[0]
-            if (r['video_key'] in official.get(r['event_id'], ()) and (r['event_id'], r['video_key']) in publisher_links
+            if (key in official.get(r['event_id'], ()) and (r['event_id'], key) in publisher_links
                     and sref.startswith('committee_page:') and base_note != 'house_single_day_generic'):
-                corroborated[r['event_id']].add(r['video_key'])
+                corroborated[r['event_id']].add(key)
             if '[via committee_page:' in note:
                 cites.add(note.split('[via committee_page:', 1)[1].split(']', 1)[0])
-            cand_page_by_event[r['event_id']].update((r['video_key'], body) for body in cites if r.get('video_key'))
-            if r.get('video_key'):
-                cand_page_by_video_event.setdefault((r['video_key'], r['event_id']), set()).update(cites)
+            cand_page_by_event[r['event_id']].update((key, body) for body in cites)
+            cand_page_by_video_event.setdefault((key, r['event_id']), set()).update(cites)
 
     base_det_path, cand_det_path = Path(base_dir) / 'detail.parquet', Path(candidate_dir) / 'detail.parquet'
     new_html_bodies = set()
@@ -911,7 +928,7 @@ def _recording_match_replacements(base_dir, candidate_dir, base_rec, cand_rec, *
 
     proven = []
     for row in removed:
-        ev, vk = row.get('event_id'), row.get('video_key')
+        ev, vk = row.get('event_id'), _match_key(row)
         if ev is None or ev not in covered_events:
             return None
         if row.get('basis') == 'publisher_link':
@@ -1005,18 +1022,8 @@ def added_recording_pages(added, pages, new):
 def _linked_additions(base_dir, candidate_dir, linked, pages, *, publisher_receipts=None, meeting_prov=None,
                       cand_rows=None):
     """Each event must have a linked match and independent publisher or raw committee-page evidence."""
-    import pyarrow.parquet as pq
     proven = defaultdict(dict)
-    rows = None
-    if cand_rows is not None:
-        rows = [r for r in cand_rows if r.get('video_key') in linked]
-    else:
-        path = Path(candidate_dir) / 'recording_matches.parquet'
-        columns = ['event_id', 'video_key', 'basis', 'source_ref', 'decision', 'status']
-        if path.is_file() and set(columns) <= set(pq.read_schema(path).names):
-            names = set(pq.read_schema(path).names)
-            read_cols = [*columns, 'note'] if 'note' in names else columns
-            rows = pq.read_table(path, columns=read_cols, filters=[('video_key', 'in', sorted(linked))]).to_pylist()
+    rows = cand_rows if cand_rows is not None else _load_candidate_linked_matches(candidate_dir, linked)
     if rows is not None:
         publisher_events = {
             r['event_id'] for r in rows
@@ -1026,8 +1033,8 @@ def _linked_additions(base_dir, candidate_dir, linked, pages, *, publisher_recei
         listed = _meeting_videos(candidate_dir, publisher_events)
         held = _meeting_videos(base_dir, publisher_events)
         for row in rows:
-            event, video = row['event_id'], row['video_key']
-            if event not in linked[video] or row['decision'] != 'linked' or row['status'] not in ('asserted', 'decided'):
+            event, video = row['event_id'], _match_key(row)
+            if event not in linked.get(video, ()) or row['decision'] != 'linked' or row['status'] not in ('asserted', 'decided'):
                 continue
             if (row['basis'] == 'publisher_link' and row['source_ref'] == 'meetings.videos'
                     and row['status'] == 'asserted' and video in listed.get(event, ())):
@@ -1076,14 +1083,14 @@ def _prove_recording_changes(base_dir, candidate_dir, *, removed, expected, expe
     linked = {video: events for video, events in added.items() if events}
     base_rm_rows, cand_rm_list = _load_recording_matches(base_dir, candidate_dir) if removed else (None, None)
     cand_linked_rows = (
-        [r for r in cand_rm_list if r.get('video_key') in linked]
+        [r for r in cand_rm_list if _match_key(r) in linked]
         if (linked and cand_rm_list is not None)
         else (_load_candidate_linked_matches(candidate_dir, linked) if linked else None)
     )
     publisher_events = set()
     if cand_linked_rows is not None:
         for row in cand_linked_rows:
-            vk, ev = row.get('video_key'), row.get('event_id')
+            vk, ev = _match_key(row), row.get('event_id')
             if (vk in linked and ev in linked[vk]
                     and row.get('basis') == 'publisher_link'
                     and row.get('source_ref') == 'meetings.videos'

@@ -7,9 +7,14 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 import pytest
 
-from viewer_publication import hearing_editions
+from viewer_publication import body_text_export, hearing_editions
 from viewer_publication import spicyengine_release as release
 from viewer_publication.archive_format import release_identity
+
+
+def _text_pointer(release_id, digest, **metadata):
+    return dict(release_id=release_id, sha256=digest, key=f"derived/body_text/{digest}.parquet",
+                contact_policy_sha256=body_text_export.POLICY_SHA256, **metadata)
 
 
 @pytest.mark.parametrize("committee_directory", [True, False])
@@ -54,8 +59,8 @@ def test_publication_replay(tmp_path, monkeypatch, committee_directory):
     pq.write_table(pa.Table.from_pylist([dict(saved_body=body_key, text="housing evidence", page_offsets=[0], text_sha256=b"X"*32)]), body)
     digest = sha256(body.read_bytes()).hexdigest()
     detail_entry = next(f for f in files if f["name"] == "detail.parquet")
-    pointer = dict(release_id=release_id, sha256=digest, bytes=body.stat().st_size,
-                   key=f"derived/body_text/{digest}.parquet", detail={k: detail_entry[k] for k in ("sha256","size")})
+    pointer = _text_pointer(release_id, digest, bytes=body.stat().st_size,
+                            detail={k: detail_entry[k] for k in ("sha256","size")})
     body.rename(text_dir / f"{digest}.parquet")
     (text_dir / "current.json").write_text(json.dumps(pointer))
     origin = (tmp_path / "origin").as_uri()
@@ -227,7 +232,7 @@ def test_document_filter_help_covers_classification_families():
 
 def test_write_input_pin_records_only_the_matching_staged_pair(tmp_path, monkeypatch):
     current, staged, digest = "a" * 64, "b" * 64, "c" * 64
-    text = {"release_id": staged, "sha256": digest, "key": f"derived/body_text/{digest}.parquet"}
+    text = _text_pointer(staged, digest)
     objects = {
         "viewer-publications/manifest.json": {"release_id": current},
         release.STAGED_ARCHIVE_KEY: {"release_id": staged, "previous_release_id": current},
@@ -281,9 +286,7 @@ def test_staged_resolution_prefers_active_staged_and_rejects_mismatch(tmp_path):
     sha_old = "1" * 64
     sha_new = "2" * 64
     (archive / "manifest.json").write_text(json.dumps({"release_id": r_old}))
-    (text_dir / "current.json").write_text(json.dumps({
-        "release_id": r_old, "sha256": sha_old, "key": f"derived/body_text/{sha_old}.parquet",
-    }))
+    (text_dir / "current.json").write_text(json.dumps(_text_pointer(r_old, sha_old)))
 
     origin = origin_root.as_uri()
     # Without staged files, prefer_staged falls back cleanly to live pointers.
@@ -295,9 +298,7 @@ def test_staged_resolution_prefers_active_staged_and_rejects_mismatch(tmp_path):
         release.resolve(origin, prefer_staged=True)
 
     # Matching staged pointers resolve r_new while default resolve() still resolves r_old.
-    (text_dir / "staged.json").write_text(json.dumps({
-        "release_id": r_new, "sha256": sha_new, "key": f"derived/body_text/{sha_new}.parquet",
-    }))
+    (text_dir / "staged.json").write_text(json.dumps(_text_pointer(r_new, sha_new)))
     assert release.resolve(origin)["release_id"] == r_old
     assert release.resolve(origin, staged=True)["release_id"] == r_new
     assert release.resolve(origin, prefer_staged=True)["release_id"] == r_new
@@ -307,9 +308,7 @@ def test_staged_resolution_prefers_active_staged_and_rejects_mismatch(tmp_path):
 
     # A stale staged pointer whose previous_release_id no longer matches live falls back to live.
     (archive / "manifest.json").write_text(json.dumps({"release_id": "c" * 64}))
-    (text_dir / "current.json").write_text(json.dumps({
-        "release_id": "c" * 64, "sha256": sha_new, "key": f"derived/body_text/{sha_new}.parquet",
-    }))
+    (text_dir / "current.json").write_text(json.dumps(_text_pointer("c" * 64, sha_new)))
     assert release.resolve(origin, prefer_staged=True)["release_id"] == "c" * 64
 
 
@@ -464,8 +463,8 @@ def test_listed_on_normalization_zip_exclusion_and_title_fallbacks(tmp_path):
     pq.write_table(pa.Table.from_pylist([dict(saved_body=body_key, text="evidence", page_offsets=[0], text_sha256=b"Y" * 32)]), body)
     digest = sha256(body.read_bytes()).hexdigest()
     detail_entry = next(f for f in files if f["name"] == "detail.parquet")
-    pointer = dict(release_id=release_id, sha256=digest, bytes=body.stat().st_size,
-                   key=f"derived/body_text/{digest}.parquet", detail={k: detail_entry[k] for k in ("sha256", "size")})
+    pointer = _text_pointer(release_id, digest, bytes=body.stat().st_size,
+                            detail={k: detail_entry[k] for k in ("sha256", "size")})
     body.rename(text_dir / f"{digest}.parquet")
     (text_dir / "current.json").write_text(json.dumps(pointer))
 
@@ -533,8 +532,8 @@ def _make_minimal_origin(tmp_path, *, title="Housing report"):
                                               text_sha256=b"Z" * 32)]), body)
     digest = sha256(body.read_bytes()).hexdigest()
     detail_entry = next(f for f in files if f["name"] == "detail.parquet")
-    pointer = dict(release_id=release_id, sha256=digest, bytes=body.stat().st_size,
-                   key=f"derived/body_text/{digest}.parquet", detail={k: detail_entry[k] for k in ("sha256", "size")})
+    pointer = _text_pointer(release_id, digest, bytes=body.stat().st_size,
+                            detail={k: detail_entry[k] for k in ("sha256", "size")})
     body.rename(text_dir / f"{digest}.parquet")
     (text_dir / "current.json").write_text(json.dumps(pointer))
     return (tmp_path / "origin").as_uri(), release_id
@@ -1270,9 +1269,9 @@ def test_cited_release_builds_unified_v3_passages_and_guards_cited_reference_dro
     ]), body)
     digest = sha256(body.read_bytes()).hexdigest()
     detail_entry = next(f for f in files if f["name"] == "detail.parquet")
-    pointer = dict(
-        release_id=release_id, sha256=digest, bytes=body.stat().st_size,
-        key=f"derived/body_text/{digest}.parquet", detail={k: detail_entry[k] for k in ("sha256", "size")},
+    pointer = _text_pointer(
+        release_id, digest, bytes=body.stat().st_size,
+        detail={k: detail_entry[k] for k in ("sha256", "size")},
         coverage={"truncated": 0}, truncated_body_sha256=[],
     )
     body.rename(text_dir / f"{digest}.parquet")

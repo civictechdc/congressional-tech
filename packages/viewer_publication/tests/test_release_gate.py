@@ -1503,16 +1503,17 @@ READ_AGAIN = 'a new read of the Congress.gov detail record: every other column e
 FIRST_STATED = 'a meeting Congress.gov states for the first time, read from its detail record (ct-rhqw)'
 
 
-def gate_night(tmp_path, base, candidate, lines=None, cache_files=(), documents=(['A'], ['A'])):
+def gate_night(tmp_path, base, candidate, lines=None, cache_files=(), documents=(['A'], ['A']), *, meeting_body=MEETING_BODY):
     """Gates 1 and 2, unattended, on the two releases; returns (passed, report). By default the
     capture table holds the candidate's read (its body, address and time, in RELIST) and the live read."""
     if lines is None:
         read = candidate['meetings'].to_pylist()[0]['congress_gov_detail_observation']['successful_read']
         lines = [capture_line(read['receipt_key'], bytes.fromhex(read['body_sha256']), read['retrieved_at']),
                  capture_line(FIRST_READ, OLD_RECORD, FIRST_SEEN)]
+    digest = sha256(meeting_body).hexdigest()
     base_dir, candidate_dir, automatic = nightly(tmp_path, *documents, base_tables=base, candidate_tables=candidate,
                                                  live_receipts=LIVE_RECEIPTS | {FIRST_READ}, capture_lines=lines, cache_files=cache_files,
-                                                 read_object={f'bodies/sha256/{NEW_RECORD.hex()[:2]}/{NEW_RECORD.hex()}.gz': MEETING_BODY}.__getitem__)
+                                                 read_object={f'bodies/sha256/{digest[:2]}/{digest}.gz': meeting_body}.__getitem__)
     try:
         return True, require_release_gates(base_dir, candidate_dir, None, report_path=tmp_path / 'r.json', automatic=automatic)
     except ValueError:
@@ -1739,7 +1740,8 @@ RECORDING_MATCHES = pa.schema([
 
 
 def publisher_match(event_id, video_key, url, **override):
-    key_input = json.dumps(['event', str(event_id), video_key or url or '', override.get('basis', 'publisher_link')]).encode()
+    key_input = json.dumps(['event', str(event_id), video_key or url or '', override.get('basis', 'publisher_link')],
+                           separators=(',', ':')).encode()
     row = dict(match_id=sha256(key_input).hexdigest(), subject_kind='event', subject_id=str(event_id), event_id=event_id,
                package_id=None, video_key=video_key, url=url, basis='publisher_link', decision='linked', score=100,
                recording_scope='unknown', status='asserted', note=None, source_ref='meetings.videos',
@@ -1809,6 +1811,56 @@ def test_refetch_only_added_recording_must_be_in_captured_publisher_record(tmp_p
     assert addition['refetch_only'] and not passed
     assert report['automatic_reasons'] == [
         "automatic causes: added recordings lack a captured Congress.gov listing for event 118340: ['youtube:WrongVid001']"]
+
+
+def test_publisher_match_uses_the_collected_upload_or_senate_recording(tmp_path):
+    youtube = dict(video_key='youtube:' + PUBLISHER_VIDEO, url=f'https://www.youtube.com/watch?v={PUBLISHER_VIDEO}')
+    senate = dict(video_key='senate:fixture', url='https://www.senate.gov/isvp/?filename=fixture')
+    body = json.dumps(dict(committeeMeeting=dict(eventId='118340', videos=[dict(url=v['url']) for v in (youtube, senate)]))).encode()
+    matches = [publisher_match(118340, **youtube), publisher_match(118340, **senate)]
+    matches[1].update(video_key=None, recording_key=senate['video_key'])
+    schema = RECORDING_MATCHES.append(pa.field('recording_key', pa.string()))
+    videos = pa.table({'video_key': [youtube['video_key']], 'record_sha': [OTHER_BODY]})
+    base = dict(base_tables(), videos=videos, recordings=pa.Table.from_pylist([], schema=RECORDINGS),
+                recording_matches=pa.Table.from_pylist([], schema=schema))
+    candidate = edit(cand_tables(record=sha256(body).digest()), 'meetings',
+                     lambda rows: rows[0].update(videos=[youtube, dict(senate, video_key=' senate:fixture ')]))
+    recordings = [dict(video_key=v['video_key'], event_ids=[118340], tracks=[]) for v in (youtube, senate)]
+    candidate.update(videos=videos, recordings=pa.Table.from_pylist(recordings, schema=RECORDINGS),
+                     recording_matches=pa.Table.from_pylist(matches, schema=schema))
+    passed, report = gate_night(tmp_path, base, candidate, meeting_body=body)
+    assert passed, report['reasons']
+    assert groups_of(report)['recording_matches.parquet', 'added keys', UPDATE] == 2
+
+
+@pytest.mark.parametrize('fault', ['wrong_id', 'wrong_url', 'hidden_upload', 'wrong_provider', 'unlisted'])
+def test_url_only_publisher_match_requires_source_identity_inventory_and_raw_listing(tmp_path, fault):
+    # This release has no new recording row. Even a self-consistent meeting
+    # and match must be backed by the captured Congress.gov listing.
+    video_id = 'WrongVid001' if fault == 'unlisted' else PUBLISHER_VIDEO
+    key, url = 'youtube:' + video_id, f'https://www.youtube.com/watch?v={video_id}'
+    match = publisher_match(118340, key, url)
+    match['video_key'] = None
+    if fault == 'wrong_id':
+        match['match_id'] = publisher_match(118340, None, url)['match_id']
+    if fault == 'wrong_url':
+        match['url'] = 'https://example.test/unrelated'
+    if fault == 'wrong_provider':
+        match['recording_key'] = key
+    videos = pa.Table.from_pylist([dict(video_key=key, record_sha=OTHER_BODY)] if fault == 'hidden_upload' else [],
+                                  schema=pa.schema([('video_key', pa.string()), ('record_sha', pa.binary(32))]))
+    schema = RECORDING_MATCHES.append(pa.field('recording_key', pa.string()))
+    common = dict(recordings=pa.Table.from_pylist([], schema=RECORDINGS), videos=videos)
+    base = dict(base_tables(), **common, recording_matches=pa.Table.from_pylist([], schema=schema))
+    candidate = edit(cand_tables(), 'meetings', lambda rows: rows[0].update(videos=[dict(video_key=key, url=url)]))
+    candidate.update(**common, recording_matches=pa.Table.from_pylist([match], schema=schema))
+    passed, report = gate_night(tmp_path, base, candidate)
+    assert not passed
+    if fault == 'unlisted':
+        assert report['automatic_reasons'] == [
+            "automatic causes: added recordings lack a captured Congress.gov listing for event 118340: ['youtube:WrongVid001']"]
+    else:
+        assert any('recording_matches.parquet|added keys|no evidence given' in r for r in report['automatic_reasons'])
 
 
 def test_publisher_recording_reasons_accepts_nochamber_congress_gov_endpoint(tmp_path):

@@ -3,14 +3,15 @@
 -- committee-page links land (ct-gi01 R2): those pages are held but not linked to meetings. Remove the
 -- senate_page_links_pending arms then; old page decisions came from the distrusted old matcher.
 WITH observations AS (
- SELECT unnest(meeting_links) AS link,basis,status,decision,recording_scope,video_key,coalesce(video_key,url) AS ref
+ SELECT unnest(meeting_links) AS link,basis,status,decision,recording_scope,
+  coalesce(video_key,recording_key) AS provider_key,coalesce(video_key,recording_key,url) AS ref
  FROM recording_matches_export
  -- Congress.gov often lists its event landing page alongside the player in videos.
  -- Preserve the source observation in recording_matches, but count only recording locators here.
- WHERE NOT (basis='publisher_link' AND video_key IS NULL AND regexp_like(coalesce(url,''),
+ WHERE NOT (basis='publisher_link' AND video_key IS NULL AND recording_key IS NULL AND regexp_like(coalesce(url,''),
   '(?i)^https?://(?:www[.])?congress[.]gov/event/[0-9]+(?:st|nd|rd|th)-congress/(?:house|senate|joint)-event/[0-9]+/?(?:[?#].*)?$'))
 ), recording_links AS (
- SELECT link['event_id'] AS event_id,link['scope'] AS scope,basis,status,decision,recording_scope,video_key,ref
+ SELECT link['event_id'] AS event_id,link['scope'] AS scope,basis,status,decision,recording_scope,provider_key AS video_key,ref
  FROM observations
 ), recording_refs AS (
  -- Each locator counts once, even if independent observations cite it.
