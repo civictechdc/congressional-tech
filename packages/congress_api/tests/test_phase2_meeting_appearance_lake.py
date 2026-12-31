@@ -459,10 +459,10 @@ def test_source_scoped_version_independence_for_meeting_and_appearance_records(m
     assert len(set(a_vers.values())) == 4
     assert a_vers is not appearance_records.SOURCE_PARSER_VERSIONS
     assert a_vers == published_pins == {
-        "house_xml": "house_xml:v3",
-        "congress_gov": "congress_gov:v3",
-        "senate_page": "senate_page:v3",
-        "mods": "mods:v7",
+        "house_xml": "house_xml:v4",
+        "congress_gov": "congress_gov:v4",
+        "senate_page": "senate_page:v4",
+        "mods": "mods:v8",
     }
     assert len(appearance_records.current_version()) == 64
     with pytest.raises(ValueError, match="Unsupported appearance_records source"):
@@ -3157,13 +3157,15 @@ def test_every_source_version_covers_the_table_write():
 def test_non_people_keep_their_evidence_without_entering_person_resolution():
     labels = ["Example, Inc.", "To Be Announced", "Committee on Finance", "Memorandum to Members", "Chairman"]
     labels.extend(["U.S. District Judge", "Vacancy", "Vacant Position"])
+    labels.extend(["CITI PCARD-AMAZON.COM", "Charlotte Radiology PA", "County EMS"])
     roles = ["directory_evidence", "written_statement", "postponed_listing"]
     items = [{"name": label, "document_links": ["source.pdf"]} for label in labels]
     items.extend({"name": "Mr. Justice", "witness_type": role} for role in roles)
-    items.append({"name": "Judge Jane Vacancy", "witness_type": "witness"})
+    witnesses = ["Judge Jane Vacancy", "JOHN SMITH, PA"]
+    items.extend({"name": name, "witness_type": "witness"} for name in witnesses)
     rows = appearance_records.preserve_appearances(items)
     assert [row["name"] for row in rows] == [item["name"] for item in items]
-    assert [row["witness_type"] for row in rows] == ["record_material"] * len(labels) + roles + ["witness"]
+    assert [row["witness_type"] for row in rows] == ["record_material"] * len(labels) + roles + ["witness"] * len(witnesses)
     assert all(row["document_links"] == ["source.pdf"] for row in rows[:len(labels)])
     assert [row["display_order"] for row in rows] == list(range(1, len(items) + 1))
 

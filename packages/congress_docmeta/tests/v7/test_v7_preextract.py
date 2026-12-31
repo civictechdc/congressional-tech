@@ -61,6 +61,11 @@ def test_extract_deterministic_signals_citations_dates_errata_and_stub_tail() ->
     assert stub_tail.is_blank_or_stub_head_tail is True
 
 
+def test_bill_refs_exclude_state_senate_bills_and_keep_congressional_bills() -> None:
+    sample = "California Elections Code § 123 (S. 456). Congress considered S. 1234."
+    assert extract_deterministic_signals(sample).bill_refs == ("S. 1234",)
+
+
 def test_executive_order_list_excludes_the_year_and_register_volume() -> None:
     sample = "Executive Orders 21, 22 and 23. Executive Order 14028, 2021, 86 FR 26633."
     assert extract_deterministic_signals(sample).executive_orders == (

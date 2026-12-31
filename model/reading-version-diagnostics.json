@@ -7,7 +7,7 @@
       "output_bytes": 8388608,
       "stored_bytes": 67108864
     },
-    "locked_sha256": "f1819570ac0d314fee4f285f290ce2f111f15ef3cec41ded51061c60314f550c",
+    "locked_sha256": "6b4bb65edca9965b500ca97758981c668fd4152fbae3ce2d222ad570d523c6da",
     "policy": {
       "max_input_bytes": 65536,
       "max_output_bytes": 8388608,
@@ -15,7 +15,7 @@
       "timeout_seconds": 1800
     },
     "sample_sha256": "d808aca07d36b7809b3681f727320d39927aa784d172f84928826b8c388e29f2",
-    "spicy_docs": "0.85.0+readers.20261231.4",
+    "spicy_docs": "0.85.0+readers.20261231.5",
     "version": "1b5fee2c370918f9e4320b3519efb75b7f4c6e41a6710e192fda2086d24eb6af",
     "workspace_sha256": "e9aa21ac9b054c1242b30e638b29acb47737ff263e5c136b9e1236109f3ead61"
   },
@@ -27,7 +27,7 @@
       "output_bytes": 8388608,
       "stored_bytes": 67108864
     },
-    "locked_sha256": "f1819570ac0d314fee4f285f290ce2f111f15ef3cec41ded51061c60314f550c",
+    "locked_sha256": "6b4bb65edca9965b500ca97758981c668fd4152fbae3ce2d222ad570d523c6da",
     "policy": {
       "max_input_bytes": 65536,
       "max_output_bytes": 8388608,
@@ -35,7 +35,7 @@
       "timeout_seconds": 1800
     },
     "sample_sha256": "ea57fe607a2353799fa2f7ffbc53d41ba4277f7bf11b3da1e4ebc481edf198b5",
-    "spicy_docs": "0.85.0+readers.20261231.4",
+    "spicy_docs": "0.85.0+readers.20261231.5",
     "version": "cba6740711984c6140ddc920f233c76ddfb791c1fcb688158a52a75084db7bca",
     "workspace_sha256": "e9aa21ac9b054c1242b30e638b29acb47737ff263e5c136b9e1236109f3ead61"
   },
@@ -45,7 +45,7 @@
       "page_parse_bytes": 25165824,
       "stored_bytes": 67108864
     },
-    "locked_sha256": "b4db018974634c62094f26c308f48c2a1b46f5fbda0e29ad5726f8683ef5b199",
+    "locked_sha256": "d79026f44de7e747f875147ab90144dc4bb24d71ac4ed9e79ac731211b0158c3",
     "policy": {
       "max_input_bytes": 65536,
       "max_output_bytes": 8388608,
@@ -61,7 +61,7 @@
       "decoded_bytes": 67108864,
       "stored_bytes": 67108864
     },
-    "locked_sha256": "627e5b42941d12df82b1bc9a95fdbd5c6a66c37104c3fe429f9cc750934acb13",
+    "locked_sha256": "305f1e81add35bea4b49d113cf8ac1c1d3e761112ade3b6ee42d8b3b0e97d236",
     "policy": {
       "max_input_bytes": 65536,
       "max_output_bytes": 67108864,
@@ -114,7 +114,7 @@
       "decoded_bytes": 67108864,
       "stored_bytes": 67108864
     },
-    "locked_sha256": "c72630ae0ae4b0d0f3403fb1f3de9fcfd7bc2e0d654292ac73c65e93584df83c",
+    "locked_sha256": "a0d91fa00c24e7dcddd7f5a8d85c26d31bd6ebce518d2e12ce7c1629cf639ed7",
     "page_deadline_seconds": 60,
     "policy": {
       "max_input_bytes": 65536,
@@ -126,7 +126,7 @@
     "spicy_docs": {
       "derivation": "009",
       "digest": "sha256:7ae1fe4aa2ef54907fd5daa17ab0659b8454fa454155a9c88a9f243cdcd389b5",
-      "version": "0.85.0+readers.20261231.4"
+      "version": "0.85.0+readers.20261231.5"
     },
     "version": "ac5879677ac7402a24a2e00d332b2d89e7fb226a964580561066ed367c216c89",
     "workspace_sha256": "18521f7aaa23d00d7e7fce359b77accfe77724301635e66ebb5146a7d45e1f88"
@@ -147,7 +147,7 @@
       "decoded_bytes": 67108864,
       "stored_bytes": 67108864
     },
-    "locked_sha256": "c72630ae0ae4b0d0f3403fb1f3de9fcfd7bc2e0d654292ac73c65e93584df83c",
+    "locked_sha256": "a0d91fa00c24e7dcddd7f5a8d85c26d31bd6ebce518d2e12ce7c1629cf639ed7",
     "macos_build": "25G5057c",
     "ocr_rule": {
       "bands": 3,
@@ -171,7 +171,7 @@
     "spicy_docs": {
       "derivation": "009",
       "digest": "sha256:7ae1fe4aa2ef54907fd5daa17ab0659b8454fa454155a9c88a9f243cdcd389b5",
-      "version": "0.85.0+readers.20261231.4"
+      "version": "0.85.0+readers.20261231.5"
     },
     "version": "0988e19e7cc702db97ca1f993f88b5c0f4aebaceca1d1e4aa74d8b527eb89edc",
     "workspace_sha256": "18521f7aaa23d00d7e7fce359b77accfe77724301635e66ebb5146a7d45e1f88"
@@ -237,7 +237,7 @@
       "decoded_bytes": 67108864,
       "stored_bytes": 67108864
     },
-    "locked_sha256": "c72630ae0ae4b0d0f3403fb1f3de9fcfd7bc2e0d654292ac73c65e93584df83c",
+    "locked_sha256": "a0d91fa00c24e7dcddd7f5a8d85c26d31bd6ebce518d2e12ce7c1629cf639ed7",
     "page_deadline_seconds": 60,
     "policy": {
       "max_input_bytes": 65536,
@@ -249,7 +249,7 @@
     "spicy_docs": {
       "derivation": "009",
       "digest": "sha256:7ae1fe4aa2ef54907fd5daa17ab0659b8454fa454155a9c88a9f243cdcd389b5",
-      "version": "0.85.0+readers.20261231.4"
+      "version": "0.85.0+readers.20261231.5"
     },
     "version": "4b30d66e01cf65a5951d7d95e7e5bb092de8ebbceeba592def22523051665b6f",
     "workspace_sha256": "18521f7aaa23d00d7e7fce359b77accfe77724301635e66ebb5146a7d45e1f88"

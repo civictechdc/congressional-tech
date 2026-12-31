@@ -422,6 +422,17 @@ bypasses it. Both keep their IDs. All 14 fixed reader samples kept their
 digests. Separate tests exercise the affected controls and the OCR decision.
 The historical selection manifests still pin their reviewed rows.
 
+The `spicy-docs==0.85.0+readers.20261231.5` update keeps derivation
+`009` and all reading IDs. The derivation code digest and all 14 fixed
+reader sample digests matched the previous release. The comparison covers
+those fixtures only.
+
+All four appearance sources use `spicy-docs-persons==0.1.8` to classify
+witnesses. The reader now treats purchase-card entries and medical practices
+as record material while keeping names such as `JOHN SMITH, PA` eligible as
+witnesses. The House XML, Congress.gov and Senate page versions advance to
+`v4` and the GovInfo MODS version advances to `v8`.
+
 The 2026-11-16 opt-in CMS selection and PDF recovery policies also retain all
 default reading versions. `markup_text` routes `select_publisher_content` to
 `congressional-cms-main-content/001` only when explicitly requested, and
