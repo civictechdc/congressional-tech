@@ -33,9 +33,9 @@ Coverage: Date bounds span accepted document dates only and Congress bounds skip
 | `document_family` | `list<dict>` | no | Filename document families |
 | `committee_keys` | `list<dict>` | no | Congress.gov committee system codes |
 | `chambers` | `list<dict>` | no | Chambers associated with the document |
-| `congress` | `int16` | yes | Unambiguous Congress number from the 90th through the Congress in session on the build date |
+| `congress` | `int16` | yes | Congress number from the 74th through the Congress in session two years after the UTC build date. Modern HHRG names cannot identify a Congress before the 90th. |
 | `format` | `dict` | no | Original file format |
-| `document_date` | `date32` | yes | Document date, or null for dates more than two years after the build date. Source readings retain the original values. |
+| `document_date` | `date32` | yes | Document date from March 4, 1789 through two years after the UTC build date. Source readings retain the original values. |
 | `document_date_status` | `dict` | yes | accepted, or suspect for a filename date more than 30 days after first_captured or outside the tagged Congress's years (one year of margin); document_date keeps the literal reading either way; null when undated |
 | `first_captured` | `date32` | yes | First good fetch date |
 | `date_kind` | `dict` | no | Basis of the archive date |
@@ -110,9 +110,9 @@ Coverage: Date bounds span accepted document dates only and Congress bounds skip
 | `document_family` | `list<dict>` | no | Filename document families |
 | `committee_keys` | `list<dict>` | no | Congress.gov committee system codes |
 | `chambers` | `list<dict>` | no | Chambers associated with the document |
-| `congress` | `int16` | yes | Unambiguous Congress number from the 90th through the Congress in session on the build date |
+| `congress` | `int16` | yes | Congress number from the 74th through the Congress in session two years after the UTC build date. Modern HHRG names cannot identify a Congress before the 90th. |
 | `format` | `dict` | no | Original file format |
-| `document_date` | `date32` | yes | Document date, or null for dates more than two years after the build date. Source readings retain the original values. |
+| `document_date` | `date32` | yes | Document date from March 4, 1789 through two years after the UTC build date. Source readings retain the original values. |
 | `document_date_status` | `dict` | yes | accepted, or suspect for a filename date more than 30 days after first_captured or outside the tagged Congress's years (one year of margin); document_date keeps the literal reading either way; null when undated |
 | `first_captured` | `date32` | yes | First good fetch date |
 | `date_kind` | `dict` | no | Basis of the archive date |

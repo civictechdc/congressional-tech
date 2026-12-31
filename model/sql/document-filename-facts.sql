@@ -16,7 +16,7 @@ WITH copies AS (
    AND f.filename_date {{DATE_LIMIT}} THEN f.filename_date END AS filename_date,
   CASE WHEN f.filename_date_valid THEN 2
    WHEN regexp_like(coalesce(f.filename_date_name,''),'(?i)^[0-9a-f]{64}[.](hhrg|hmkp|hmtg)-') THEN 1 ELSE 0 END AS date_convention,
-  CASE WHEN f.congress_status='completed' AND f.congress {{CONGRESS_RANGE}} THEN f.congress END AS congress,
+  CASE WHEN f.congress_status='completed' THEN {{READING_CONGRESS}} END AS congress,
   CASE WHEN f.congress_valid THEN 2
    WHEN regexp_like(coalesce(f.congress_name,''),'(?i)^[0-9a-f]{64}[.](hhrg|hmkp|hmtg)-') THEN 1 ELSE 0 END AS congress_convention
  FROM copies c JOIN source_filename_readings f ON f.source_id=c.source_id

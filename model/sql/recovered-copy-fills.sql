@@ -3,7 +3,8 @@
 -- the copy has none; a differing value stays on that link's source annotation.
 WITH linked AS (
  SELECT l.component,f.source_id,f.source_url,nullif(f.filename,'') AS filename,coalesce(t.title,a.title) AS title,
-  a.document_kind,a.document_family,a.congress,a.filename_date,a.package_id,a.facts
+  a.document_kind,a.document_family,{{LINK_CONGRESS}} AS congress,
+  CASE WHEN a.filename_date {{DATE_LIMIT}} THEN a.filename_date END AS filename_date,a.package_id,a.facts
  FROM (SELECT DISTINCT l.source_id,l.body_sha FROM recovered_copy_links l JOIN recovered_copy_members m USING(source_id)) r
  JOIN final_source_labels l ON l.source_id=r.source_id
  JOIN source_files f ON f.source_id=r.source_id

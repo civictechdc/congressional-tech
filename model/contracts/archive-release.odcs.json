@@ -272,7 +272,7 @@
           },
           "physicalType": "Int16",
           "required": false,
-          "description": "Unambiguous Congress number from the 90th through the Congress in session on the build date"
+          "description": "Congress number from the 74th through the Congress in session two years after the UTC build date. Modern HHRG names cannot identify a Congress before the 90th."
         },
         {
           "name": "format",
@@ -296,7 +296,7 @@
           },
           "physicalType": "Date32",
           "required": false,
-          "description": "Document date, or null for dates more than two years after the build date. Source readings retain the original values."
+          "description": "Document date from March 4, 1789 through two years after the UTC build date. Source readings retain the original values."
         },
         {
           "name": "document_date_status",
@@ -1442,7 +1442,7 @@
           },
           "physicalType": "Int16",
           "required": false,
-          "description": "Unambiguous Congress number from the 90th through the Congress in session on the build date"
+          "description": "Congress number from the 74th through the Congress in session two years after the UTC build date. Modern HHRG names cannot identify a Congress before the 90th."
         },
         {
           "name": "format",
@@ -1466,7 +1466,7 @@
           },
           "physicalType": "Date32",
           "required": false,
-          "description": "Document date, or null for dates more than two years after the build date. Source readings retain the original values."
+          "description": "Document date from March 4, 1789 through two years after the UTC build date. Source readings retain the original values."
         },
         {
           "name": "document_date_status",

@@ -1,5 +1,6 @@
 """Shared native release layout; application models supply complete document rows."""
-from datetime import date, timedelta
+from calendar import monthrange
+from datetime import UTC, date, datetime, timedelta
 from hashlib import md5, sha256
 from congress_shared.custody import write_atomic_bytes
 
@@ -92,17 +93,59 @@ DETAIL_COLUMNS = ['link_key', 'saved_body', 'saved_suffix', 'saved_media_type', 
     'src_start', 'src_len', 'rec_start', 'rec_len', 'alternates', 'package_id', 'facts', *PAGE_COLUMNS]
 
 
+def document_as_of(value=None):
+    """Take the UTC calendar day once, before any work on the release."""
+    if value is None:
+        return datetime.now(UTC).date()
+    if isinstance(value, datetime):
+        if value.tzinfo is None:
+            raise ValueError('A release timestamp must specify a timezone')
+        return value.astimezone(UTC).date()
+    if not isinstance(value, date):
+        raise ValueError('Expected a release date')
+    return value
+
+
 def document_limits(as_of=None):
-    """Freeze the calendar bounds in the native plan. A new Congress starts January 3."""
-    today = as_of or date.today()
-    congress = 1 + ((today - timedelta(days=2)).year - 1789) // 2
-    return f"BETWEEN 90 AND {congress}", f"<= DATE '{today.isoformat()}' + INTERVAL '2 years'"
+    """Use the same two-year horizon for dates and Congresses, including leap days."""
+    day = document_as_of(as_of)
+    last = day.replace(year=day.year + 2, day=min(day.day, monthrange(day.year + 2, day.month)[1]))
+    congress = 1 + ((last - timedelta(days=2)).year - 1789) // 2
+    return f"BETWEEN 74 AND {congress}", f"BETWEEN DATE '1789-03-04' AND DATE '{last.isoformat()}'"
+
+
+def checked_congress(number, day, filename, limits):
+    """Allow historical prints back to the inference floor. HHRG is a modern convention."""
+    congress, dates = limits
+    return f"""CASE WHEN {number} {congress} AND ({number}>=90 OR (
+        NOT regexp_like(coalesce({filename},''),'(?i)(^|[.])hhrg-')
+        AND ({day} IS NULL OR {day} NOT {dates}
+             OR date_part('year',{day}) BETWEEN 2*{number}+1786 AND 2*{number}+1790)))
+        THEN {number} END"""
+
+
+def document_sql(name, *, root=ROOT, as_of):
+    """Validate source candidates before ranking, aggregation and fallback selection."""
+    limits = document_limits(as_of)
+    congress, dates = limits
+    sql = (Path(root) / 'model/sql' / (name + '.sql')).read_text()
+    if '{{PACKAGE_CONGRESS}}' in sql:
+        package = ('a.package_id' if name == 'document-recovery-normalized' else
+                   'CASE WHEN NOT coalesce(pk.bill_package_conflict,false) AND NOT coalesce(bd.package_withheld,false) '
+                   'THEN coalesce(pk.package_id,x.package_id) END')
+        number = (f"try_cast((regexp_match(coalesce({package},''),"
+                  "'(?i)^(?:CHRG|CRPT|CPRT|CDOC|BILLS)-([1-9][0-9]{0,2})'))[1] AS INT)")
+        sql = sql.replace('{{PACKAGE_CONGRESS}}', f'CASE WHEN {number} {congress} THEN {number} END')
+    return (sql.replace('{{DATE_LIMIT}}', dates)
+            .replace('{{READING_CONGRESS}}', checked_congress('f.congress', 'f.filename_date', 'f.congress_name', limits))
+            .replace('{{LINK_CONGRESS}}', checked_congress('a.congress', 'a.filename_date', 'f.filename', limits))
+            .replace('{{COPY_CONGRESS}}', checked_congress('x.congress', 'x.filename_date', 'x.filename', limits))
+            .replace('{{SAVED_CONGRESS}}', checked_congress('fc.congress', 'fc.filename_date', 's.filename', limits))
+            .replace('{{MEETING_CONGRESS}}', checked_congress('ml.congress', 'ml.meeting_date', 'NULL', limits)))
 
 
 def document_filename_sql(root=ROOT, *, as_of=None):
-    congress, cutoff = document_limits(as_of)
-    return ((Path(root) / 'model/sql/document-filename-facts.sql').read_text()
-            .replace('{{CONGRESS_RANGE}}', congress).replace('{{DATE_LIMIT}}', cutoff))
+    return document_sql('document-filename-facts', root=root, as_of=as_of)
 
 
 # A filename date is suspect when it is more than 30 days after the archive's first capture
@@ -195,10 +238,12 @@ def _core(steps, output,*,lookup_extra=None, as_of=None):
         'alternates','package_id','facts',*PAGE_COLUMNS]))
     # Also cover recovered copies, package IDs and inferred dates. Sort on the
     # published values so list_row stays aligned with both native exports.
-    congress, cutoff = document_limits(as_of)
+    limits = document_limits(as_of)
+    congress = checked_congress("congress", "document_date", "filename", limits)
+    _, cutoff = limits
     steps += [_step('ordered', f"""WITH checked AS (
             SELECT * EXCLUDE(congress,document_date,document_date_source),
-                CASE WHEN congress {congress} THEN congress END AS congress,
+                {congress} AS congress,
                 CASE WHEN document_date {cutoff} THEN document_date END AS document_date,
                 CASE WHEN document_date {cutoff} THEN document_date_source END AS document_date_source
             FROM normalized)
