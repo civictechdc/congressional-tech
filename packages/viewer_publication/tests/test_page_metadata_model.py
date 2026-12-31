@@ -177,6 +177,33 @@ def test_a_description_repeated_across_one_hosts_bodies_is_a_template(tmp_path):
     assert described['other'] == 'Shared footer text' and {described[k] for k, *_ in documents} == {None}
 
 
+def test_public_text_masks_personal_contacts_and_keeps_official_and_legislative_text(tmp_path):
+    domains = ('gmail.com', 'yahoo.com', 'hotmail.com', 'aol.com', 'outlook.com', 'icloud.com', 'comcast.net', 'verizon.net')
+    emails = [f'fixture+case@{domain.upper()}' for domain in domains]
+    phone = ' '.join(['(202)', '555-0100'])
+    street = ' '.join(['123', 'Example Lane'])
+    office = 'Office: (202) ' + '555-0101'
+    official = ' '.join('info@fixture.' + suffix for suffix in ('gov', 'mil', 'edu'))
+    bill = 'H.R. 1234 and 42 U.S.C. § 1983, reference ' + '202' + '5550102'
+    public_line = 'Phone: (202) ' + '555-0103'
+    text = (f'Home address: {street}, Example, NY 00000 Phone: {phone} {office} {official} {bill} '
+            f'Mobile: {phone} {street} Apt. 2 ' + ' '.join(emails) + ' ' + public_line)
+    body = page(body=f'<div property="content:encoded"><p>{text}</p></div>')
+    result = run(tmp_path, [('contact', body, 'https://fixture.test/contact', 'html')], [body], queries=[
+        dict(name='published', sql="""SELECT selected_text, main_content['snippet'] AS snippet,
+            main_content['text_bytes'] AS bytes, main_content['text_sha256'] AS digest FROM document_page_metadata""")])
+    row, = result['published']
+    public = row['selected_text']
+    assert public.count('[email redacted]') == len(domains)
+    for value in (public, row['snippet']):
+        assert street not in value and phone not in value and 'fixture+case' not in value
+    assert public.count('[phone redacted]') == public.count('[address redacted]') == 2
+    for control in (office, official, bill, public_line):
+        assert control in public
+    assert row['digest'] == hashlib.sha256(public.encode()).hexdigest()
+    assert row['bytes'] == len(public.encode())
+
+
 def test_dates_labels_and_main_content(tmp_path):
     from congress_api.models.html_metadata import SNIPPET_CHARS
     marked = (Path(__file__).parents[2] / 'congress_api/tests/fixtures/html_metadata/marked-testimony.html').read_bytes()

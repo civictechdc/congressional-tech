@@ -1,4 +1,5 @@
 """Shared native release layout; application models supply complete document rows."""
+from datetime import date, timedelta
 from hashlib import md5, sha256
 from congress_shared.custody import write_atomic_bytes
 
@@ -91,10 +92,23 @@ DETAIL_COLUMNS = ['link_key', 'saved_body', 'saved_suffix', 'saved_media_type', 
     'src_start', 'src_len', 'rec_start', 'rec_len', 'alternates', 'package_id', 'facts', *PAGE_COLUMNS]
 
 
+def document_limits(as_of=None):
+    """Freeze the calendar bounds in the native plan. A new Congress starts January 3."""
+    today = as_of or date.today()
+    congress = 1 + ((today - timedelta(days=2)).year - 1789) // 2
+    return f"BETWEEN 90 AND {congress}", f"<= DATE '{today.isoformat()}' + INTERVAL '2 years'"
+
+
+def document_filename_sql(root=ROOT, *, as_of=None):
+    congress, cutoff = document_limits(as_of)
+    return ((Path(root) / 'model/sql/document-filename-facts.sql').read_text()
+            .replace('{{CONGRESS_RANGE}}', congress).replace('{{DATE_LIMIT}}', cutoff))
+
+
 # A filename date is suspect when it is more than 30 days after the archive's first capture
 # (committees post hearing documents ahead of the hearing date), or its year falls outside the
 # tagged Congress's two years with one year of margin (Congress n begins in 1789+2(n-1)).
-# Content and meeting dates are always accepted. The literal date stays in document_date.
+# This status applies only after removing out-of-range dates from every source.
 DOCUMENT_DATE_STATUS = """CASE WHEN document_date IS NULL THEN NULL
     WHEN document_date_source='filename' AND (document_date>first_captured+INTERVAL '30 days' OR (congress IS NOT NULL AND (
         date_part('year',document_date)<1789+2*(cast(congress AS INT)-1)-1
@@ -174,12 +188,23 @@ CORE_RELATIONS = {'list': 'ordered', 'detail': 'details', 'links': 'links', 'url
     'sources': 'source_rows', 'recoveries': 'recovery_rows'}
 
 
-def _core(steps, output,*,lookup_extra=None):
+def _core(steps, output,*,lookup_extra=None, as_of=None):
     order = ['filename', 'document_date', 'first_captured', 'doc_key']
     detail_inputs = ','.join('o.'+name for name in dict.fromkeys([*order,*LIST_COLUMNS,'list_row',
         'document_date_source','document_date_status','title_source','in_archive_since','removed_on','review_note','review_decided_at',
         'alternates','package_id','facts',*PAGE_COLUMNS]))
-    steps += [_step('ordered', f"SELECT *,{DOCUMENT_DATE_STATUS} AS document_date_status,cast(row_number() OVER(ORDER BY filename,document_date NULLS LAST,first_captured NULLS LAST,doc_key)-1 AS INT) AS list_row FROM normalized", materialize=True),
+    # Also cover recovered copies, package IDs and inferred dates. Sort on the
+    # published values so list_row stays aligned with both native exports.
+    congress, cutoff = document_limits(as_of)
+    steps += [_step('ordered', f"""WITH checked AS (
+            SELECT * EXCLUDE(congress,document_date,document_date_source),
+                CASE WHEN congress {congress} THEN congress END AS congress,
+                CASE WHEN document_date {cutoff} THEN document_date END AS document_date,
+                CASE WHEN document_date {cutoff} THEN document_date_source END AS document_date_source
+            FROM normalized)
+        SELECT *,{DOCUMENT_DATE_STATUS} AS document_date_status,
+            cast(row_number() OVER(ORDER BY filename,document_date NULLS LAST,first_captured NULLS LAST,doc_key)-1 AS INT) AS list_row
+        FROM checked""", materialize=True),
         _step('source_rows', """SELECT o.list_row,s.*,cast(row_number() OVER(PARTITION BY o.list_row ORDER BY s.is_saved DESC,s.first_seen NULLS LAST,s.url,s.member_path NULLS LAST)-1 AS INT) AS ordinal,
             cast(row_number() OVER(ORDER BY o.list_row,s.is_saved DESC,s.first_seen NULLS LAST,s.url,s.member_path NULLS LAST)-1 AS INT) AS source_index
             FROM (SELECT doc_key,list_row FROM ordered) o JOIN source_input s ON s.doc_key=o.doc_key""", materialize=True),
@@ -271,13 +296,13 @@ SPICY_PRODUCER_FAMILIES = {
 }
 
 
-def _execute(inputs, steps, *, output, scratch, engine, origin, auxiliary=None, capture_scope=None, extra_outputs=(), diagnostics=(), metadata_queries=(), content_files=None, lookup_extra=None, entity_digests=None):
+def _execute(inputs, steps, *, as_of=None, output, scratch, engine, origin, auxiliary=None, capture_scope=None, extra_outputs=(), diagnostics=(), metadata_queries=(), content_files=None, lookup_extra=None, entity_digests=None):
     output.mkdir(parents=True, exist_ok=False)
     # DocSpec owns ordering, key validation and the native result. Its export
     # profiles cannot emit page statistics on every leaf of a bounded group.
     sorted_dir = scratch / 'sorted-release'
     sorted_dir.mkdir()
-    outputs = _core(steps, sorted_dir,lookup_extra=lookup_extra)
+    outputs = _core(steps, sorted_dir,lookup_extra=lookup_extra, as_of=as_of)
     # Entity files and the capture fixture have their full declared schema,
     # including when this documents-only input provides no rows for them.
     aux_items = list(_auxiliary() if auxiliary is None else auxiliary)

@@ -87,7 +87,7 @@ def test_suspect_filename_dates_keep_their_reading_and_leave_coverage(engine, tm
             ('mistagged-congress','2012-03-01','2012-03-05','filename',12),
             ('filename-in-congress','2019-02-27','2019-03-01','filename',116),
             ('posted-before-hearing','2026-10-23','2026-10-15','filename',119),
-            ('content-after-capture','2031-01-19','2026-01-10','content',119),
+            ('content-after-capture','2112-06-17','2026-01-10','content',119),
             ('meeting-outside-congress','2001-05-01','2026-01-10','meeting',119)]:
         value['documents'].append(document(*case))
     fixture=tmp_path/'dates.json';fixture.write_text(json.dumps(value))
@@ -96,15 +96,18 @@ def test_suspect_filename_dates_keep_their_reading_and_leave_coverage(engine, tm
     detail={row['filename']:row for row in pq.read_table(output/'detail.parquet').to_pylist()}
     assert {name:detail[name+'.pdf']['document_date_status'] for name in ['after-capture','outside-congress',
         'mistagged-congress','filename-in-congress','posted-before-hearing','content-after-capture','meeting-outside-congress']} == {
-        'after-capture':'suspect','outside-congress':'suspect','mistagged-congress':'suspect',
-        'filename-in-congress':'accepted','posted-before-hearing':'accepted','content-after-capture':'accepted',
+        'after-capture':'suspect','outside-congress':'suspect','mistagged-congress':'accepted',
+        'filename-in-congress':'accepted','posted-before-hearing':'accepted','content-after-capture':None,
         'meeting-outside-congress':'accepted'}
+    assert detail['mistagged-congress.pdf']['congress'] is None
+    assert detail['content-after-capture.pdf']['document_date'] is None
+    assert detail['content-after-capture.pdf']['document_date_source'] is None
     assert str(detail['after-capture.pdf']['document_date'])=='2024-06-01'
     assert detail['Hidden.pdf']['document_date'] is None and detail['Hidden.pdf']['document_date_status'] is None
     coverage=next(item['coverage'] for item in manifest['files'] if item['name']=='list.parquet')
     assert (coverage['congress_start'],coverage['congress_end'],coverage['date_start'],coverage['date_end'])==(
-        116,119,'2001-05-01','2031-01-19')
-    assert coverage['document_dates']==dict(accepted=8,suspect=3,undated=3)
+        116,119,'2001-05-01','2026-10-23')
+    assert coverage['document_dates']==dict(accepted=8,suspect=2,undated=4)
     assert next(item['coverage'] for item in manifest['files'] if item['name']=='detail.parquet')==coverage
     assert 'document_dates' not in next(item['coverage'] for item in manifest['files'] if item['name']=='links.parquet')
 

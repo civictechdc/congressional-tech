@@ -5,16 +5,18 @@
 -- (identical bytes posted for several meetings date from the first), so neither a newer copy nor
 -- crawl order re-dates the document. A date after its copy was captured or outside its Congress (a
 -- truncated '-2070906') is misread and ranks below every plausible one.
+-- Discard impossible values before ranking. Source readings and literal names stay intact.
 -- One window pass picks both fields (one scan of the copies).
 WITH copies AS (
  SELECT s.component,s.source_id,s.source_url,s.filename,s.first_fetched
  FROM saved_files s JOIN saved_files k ON k.component=s.component AND k.saved_rank=1 AND k.body_sha=s.body_sha
 ), named AS (
  SELECT c.*,
-  CASE WHEN f.filename_date_status='completed' AND f.filename_date_eligible THEN f.filename_date END AS filename_date,
+  CASE WHEN f.filename_date_status='completed' AND f.filename_date_eligible
+   AND f.filename_date {{DATE_LIMIT}} THEN f.filename_date END AS filename_date,
   CASE WHEN f.filename_date_valid THEN 2
    WHEN regexp_like(coalesce(f.filename_date_name,''),'(?i)^[0-9a-f]{64}[.](hhrg|hmkp|hmtg)-') THEN 1 ELSE 0 END AS date_convention,
-  CASE WHEN f.congress_status='completed' THEN f.congress END AS congress,
+  CASE WHEN f.congress_status='completed' AND f.congress {{CONGRESS_RANGE}} THEN f.congress END AS congress,
   CASE WHEN f.congress_valid THEN 2
    WHEN regexp_like(coalesce(f.congress_name,''),'(?i)^[0-9a-f]{64}[.](hhrg|hmkp|hmtg)-') THEN 1 ELSE 0 END AS congress_convention
  FROM copies c JOIN source_filename_readings f ON f.source_id=c.source_id

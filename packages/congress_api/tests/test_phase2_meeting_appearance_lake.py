@@ -458,9 +458,12 @@ def test_source_scoped_version_independence_for_meeting_and_appearance_records(m
     assert set(a_vers) == {"house_xml", "congress_gov", "senate_page", "mods"}
     assert len(set(a_vers.values())) == 4
     assert a_vers is not appearance_records.SOURCE_PARSER_VERSIONS
-    for unchanged in ("house_xml", "congress_gov", "senate_page"):
-        assert a_vers[unchanged] == published_pins[unchanged]
-    assert a_vers["mods"] == "mods:v5"
+    assert a_vers == published_pins == {
+        "house_xml": "house_xml:v2",
+        "congress_gov": "congress_gov:v2",
+        "senate_page": "senate_page:v2",
+        "mods": "mods:v6",
+    }
     assert len(appearance_records.current_version()) == 64
     with pytest.raises(ValueError, match="Unsupported appearance_records source"):
         appearance_records.current_version("unknown")
@@ -3149,6 +3152,18 @@ def test_every_source_version_covers_the_table_write():
         missing = {"_EXTRA_COLS", "_normalize_row_for_table", "table", "build_appearance_record_row"} - set(symbols)
         assert not missing, (source, missing)
         assert all(hasattr(appearance_records, name) for name in symbols), source
+
+
+def test_non_people_keep_their_evidence_without_entering_person_resolution():
+    labels = ["Example, Inc.", "To Be Announced", "Committee on Finance", "Memorandum to Members", "Chairman"]
+    roles = ["directory_evidence", "written_statement", "postponed_listing"]
+    items = [{"name": label, "document_links": ["source.pdf"]} for label in labels]
+    items.extend({"name": "Mr. Justice", "witness_type": role} for role in roles)
+    rows = appearance_records.preserve_appearances(items)
+    assert [row["name"] for row in rows] == [item["name"] for item in items]
+    assert [row["witness_type"] for row in rows] == ["record_material"] * len(labels) + roles
+    assert all(row["document_links"] == ["source.pdf"] for row in rows[:len(labels)])
+    assert [row["display_order"] for row in rows] == list(range(1, len(items) + 1))
 
 
 def test_hearing_labels_keep_the_occurrence_without_assigning_a_person():

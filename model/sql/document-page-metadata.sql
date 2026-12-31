@@ -12,11 +12,57 @@ WITH content AS (
  FROM (SELECT body_sha,unnest(fields) AS f FROM html_metadata_readings)
  WHERE starts_with(f['field'],'main_content:') OR f['field']='detail_facts_limit' GROUP BY body_sha
 ),
-reading AS (
+raw_reading AS (
  -- A reading without a main-content outcome (reader error, size limit) is failed, not unread.
  SELECT h.body_sha,h.parser_version,h.status,h.base_href,h.text_bytes,h.text_head,coalesce(c.outcome,'failed') AS outcome,
   c.selector,c.text_sha256,c.selected_text,coalesce(c.reason,h.error_type) AS reason,c.detail_facts_limit
  FROM html_metadata_readings h LEFT JOIN content c ON c.body_sha=h.body_sha
+),
+-- Ring 0 affects the public text and snippet only. The raw reading and saved body
+-- remain the evidence. Work on the snippet alone if the reader omitted a long body.
+mail AS (
+ SELECT *,regexp_replace(coalesce(selected_text,text_head),
+  '(?i)[a-z0-9.!#$%&''*+/=?^_\x60{|}~-]+@(?:(?:gmail|yahoo|hotmail|aol|outlook|icloud)\.com|(?:comcast|verizon)\.net)([.,]?(?:[^a-z0-9_.-]|$))',
+  '[email redacted]\1','g') AS masked_mail
+ FROM raw_reading
+),
+residence AS (
+ -- A street number by itself does not identify a home. Require a residential
+ -- label, an apartment, or a personal mailbox in the same contact block.
+ SELECT *,regexp_replace(masked_mail,
+  '(?i)(\b(?:home|residential|residence|personal|my)\s*(?:street\s*)?(?:address)?\s*[:=-]?\s*|\[email redacted\][\s,|;-]+(?:address:?\s*)?)\b[0-9]{1,6}\s+(?:\d*\p{L}[\p{L}0-9.''-]*\s+){1,5}(?:street|st|road|rd|avenue|ave|lane|ln|drive|dr|boulevard|blvd|court|ct|way|place|pl|terrace|trail|circle|parkway|pkwy)\b\.?(?:[ ,]+(?:apt\.?|apartment|unit|#)\s*#?[\w-]+)?',
+  '\1[address redacted]','g') AS masked_home
+ FROM mail
+),
+apartments AS (
+ SELECT *,regexp_replace(masked_home,
+  '(?i)\b[0-9]{1,6}\s+(?:\d*\p{L}[\p{L}0-9.''-]*\s+){1,5}(?:street|st|road|rd|avenue|ave|lane|ln|drive|dr|boulevard|blvd|court|ct|way|place|pl|terrace|trail|circle|parkway|pkwy)\b\.?[ ,]+(?:apt\.?|apartment|unit)\s*#?[\w-]+',
+  '[address redacted]','g') AS masked_address
+ FROM residence
+),
+phones_first AS (
+ -- A personal phone can precede the address. Require an explicit personal
+ -- label here so a preceding office phone cannot be mistaken for a home line.
+ SELECT *,regexp_replace(masked_address,
+  '(?i)(\b(?:home|cell|mobile|personal)\s*(?:phone)?\s*[:.-]?\s*)(?:\+?1[ .-]?)?(?:\([2-9]\d{2}\)|[2-9]\d{2})[ .-]?\d{3}[ .-]?\d{4}\b([\s,;|.-]*(?:(?:home|residential|residence|personal|my)\s*(?:street\s*)?(?:address)?\s*[:=-]?\s*)?\[address redacted\])',
+  '\1[phone redacted]\2','g') AS masked_before
+ FROM apartments
+),
+contacts AS (
+ -- Limit phone matching to adjacent contact fields. Never scan arbitrary numbers
+ -- elsewhere on the page, including office lines, bill numbers and citations.
+ SELECT *,regexp_replace(masked_before,
+  '(?i)(\[address redacted\](?:[,\s]+[\p{L} .-]{1,40},?\s+[a-z]{2}\s+\d{5}(?:-\d{4})?)?[\s,;|.-]*(?:(?:home|cell|mobile|personal|phone|tel(?:ephone)?)\s*(?:phone)?\s*[:.-]?\s*)?)(?:\+?1[ .-]?)?(?:\([2-9]\d{2}\)|[2-9]\d{2})[ .-]?\d{3}[ .-]?\d{4}\b',
+  '\1[phone redacted]','g') AS public_text
+ FROM phones_first
+),
+reading AS (
+ SELECT * EXCLUDE(text_sha256,text_bytes,text_head,selected_text),
+  CASE WHEN selected_text IS NOT NULL THEN encode(sha256(public_text),'hex') ELSE text_sha256 END AS text_sha256,
+  CASE WHEN selected_text IS NOT NULL THEN cast(octet_length(public_text) AS INT) ELSE text_bytes END AS text_bytes,
+  CASE WHEN public_text<>coalesce(selected_text,text_head) THEN substr(public_text,1,280) ELSE text_head END AS text_head,
+  CASE WHEN selected_text IS NOT NULL THEN public_text END AS selected_text
+ FROM contacts
 ),
 decisions AS (
  SELECT u.body_sha256,u.id,u.parser_version,u.reason,row_number() OVER (

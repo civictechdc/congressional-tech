@@ -223,7 +223,8 @@ def test_opaque_download_dates_do_not_set_observed_bounds(tmp_path):
     actual, future, named, alternate = rows[3:]
     assert (actual['document_date'], actual['document_date_status'], actual['congress']) == (date(1901, 3, 2), 'accepted', None)
     assert (future['document_date'], future['document_date_status'], future['document_date_source']) == (
-        date(2303, 5, 4), 'suspect', 'filename')
+        None, None, None)
+    assert by_name[future['filename']]['filename_date'] == date(2303, 5, 4)
     assert (named['document_date'], named['document_date_status']) == (date(2021, 3, 17), 'accepted')
     assert (alternate['document_date'], alternate['document_date_status']) == (date(2019, 5, 9), 'accepted')
     alternate_source = by_name[alternate['filename']]
@@ -233,7 +234,7 @@ def test_opaque_download_dates_do_not_set_observed_bounds(tmp_path):
 
     release = json.loads((tmp_path / 'release/manifest.json').read_text())
     coverage = next(item['coverage'] for item in release['files'] if item['name'] == 'detail.parquet')
-    assert coverage['document_dates'] == {'accepted': 3, 'suspect': 1, 'undated': 3}
+    assert coverage['document_dates'] == {'accepted': 3, 'suspect': 0, 'undated': 4}
     assert (coverage['date_start'], coverage['date_end']) == ('1901-03-02', '2021-03-17')
 
 

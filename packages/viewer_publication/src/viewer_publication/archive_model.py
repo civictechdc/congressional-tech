@@ -322,6 +322,7 @@ def _normalize_meeting_rows(rows,selected_versions=None):
 
 
 def _normalize_appearance_rows(rows,selected_versions=None):
+    from congress_api.lake.appearance_records import classify_witness
     normalized=[]
     for idx,raw in enumerate(rows):
         row=dict(raw)
@@ -333,6 +334,7 @@ def _normalize_appearance_rows(rows,selected_versions=None):
         appearances=[]
         for idx_a,a in enumerate(row.get('appearances') or (),start=1):
             item=dict(a)
+            item["witness_type"] = classify_witness(item.get("name"), item.get("witness_type"))
             if top_event_id is None and item.get('event_id') is not None:
                 top_event_id=item['event_id']
             if top_package_id is None and item.get('package_id') is not None:
@@ -3494,7 +3496,12 @@ def build_prepared_release(prepared,*,engine,output,root=ROOT,emit_debug_evidenc
     steps += [dict(name='filename_conflicts',sql=FILENAME_CONFLICTS_SQL,materialize=True)]
     steps += _sql_steps(['document-members','archive-container-links','landing-page-files','landing-page-picks','landing-pages','document-bodies','document-identities','saved-name-standing','saved-files','saved-name-conflicts','document-alternates',
         'document-version-keys','document-versions','document-bill-decisions','document-metadata','document-addresses'],root=root)+[saved_recoveries_step(root=root)]+_sql_steps(['document-removals','document-packages',
-        'recovered-copy-fills','document-filename-facts'],root=root)
+        'recovered-copy-fills'],root=root)
+    from datetime import date
+    from viewer_publication.archive_format import document_filename_sql, document_limits
+    as_of = date.today()
+    _, cutoff = document_limits(as_of)
+    steps.append(dict(name='document_filename_facts', sql=document_filename_sql(root, as_of=as_of), materialize=True))
     steps += package_link_steps(root=root)
     steps += appearance_steps(root=root,has_rank_credentials=prepared.get('has_rank_credentials',True))+witness_key_steps(root=root)+[
         dict(name='component_meeting_links',sql=(Path(root)/'model/sql/component-meeting-links.sql').read_text(),materialize=True)]
@@ -3524,7 +3531,7 @@ def build_prepared_release(prepared,*,engine,output,root=ROOT,emit_debug_evidenc
             CASE WHEN bsd.component IS NOT NULL THEN make_array('member-statement') ELSE {printed('document_kind')} END) AS document_kind,
         {printed('document_family')} AS document_family,
         coalesce(n.congress,CASE WHEN coalesce({final_source},'')<>'filename'
-         AND ({final_date})>=DATE '1935-01-04' AND date_part('year',{final_date})<=2028
+         AND ({final_date})>=DATE '1935-01-04' AND ({final_date}) {cutoff}
          AND (coalesce(n.first_captured,n.in_archive_since) IS NULL OR ({final_date})<=coalesce(n.first_captured,n.in_archive_since)+INTERVAL '365 days')
          AND NOT (cast(date_part('year',{final_date}) AS INT)%2=1 AND substr(cast({final_date} AS VARCHAR),6,5)='01-03')
          THEN cast((cast(date_part('year',{final_date}) AS INT)-CASE WHEN substr(cast({final_date} AS VARCHAR),6,5)<'01-03' THEN 1 ELSE 0 END-1789)/2+1 AS SMALLINT) END) AS congress,
@@ -3870,7 +3877,7 @@ def build_prepared_release(prepared,*,engine,output,root=ROOT,emit_debug_evidenc
         ]
     if prepared.get('explorer_inputs'):meta_queries+=meta_explorer
     meta_queries += org_meta_queries
-    manifest=_execute(inputs,steps,output=output,scratch=scratch,engine=engine,
+    manifest=_execute(inputs,steps,as_of=as_of,output=output,scratch=scratch,engine=engine,
         # A real file's copy URLs, and a landing page's (ct-m878: its request URL too) on the document it names.
         lookup_extra="""SELECT o.list_row,a.url FROM source_addresses a JOIN (
             SELECT source_id,component FROM document_members WHERE is_real_file

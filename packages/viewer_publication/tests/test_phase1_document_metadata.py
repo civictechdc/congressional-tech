@@ -1,11 +1,13 @@
 """Address provenance is one publisher tuple; URL packages precede filename facts."""
 import os
+from datetime import date
 from pathlib import Path
 
 import pytest
 
 from congress_api.retention.provenance import json_input,list_of,run_job,struct
 from docspec_client.client import NativeDatasets
+from viewer_publication.archive_format import document_filename_sql, document_limits
 
 ROOT=Path(__file__).parents[3]
 
@@ -218,7 +220,7 @@ def test_document_filename_facts_come_from_every_copy_of_the_saved_bytes(tmp_pat
             cast(filename_date AS DATE) AS filename_date,filename_date_valid,true AS filename_date_eligible,
             CASE WHEN filename_date IS NULL THEN 'missing' ELSE 'completed' END AS filename_date_status,
             congress,congress_valid,CASE WHEN congress IS NULL THEN 'missing' ELSE 'completed' END AS congress_status FROM copies"""),
-        dict(name='document_filename_facts',sql=(ROOT/'model/sql/document-filename-facts.sql').read_text(),materialize=True)],outputs=[],
+        dict(name='document_filename_facts',sql=document_filename_sql(as_of=date(2026, 12, 31)),materialize=True)],outputs=[],
         queries=[dict(name='facts',sql='SELECT component,cast(filename_date AS VARCHAR) AS filename_date,congress FROM document_filename_facts ORDER BY component')])
     assert result['facts']==[dict(component='bus',filename_date='2017-09-06',congress=115),dict(component='future',filename_date='2017-09-06',congress=None),
                              dict(component='moved',filename_date='2020-06-25',congress=116),dict(component='off-congress',filename_date='2017-09-06',congress=115),
@@ -229,7 +231,7 @@ def test_document_filename_facts_come_from_every_copy_of_the_saved_bytes(tmp_pat
 
 
 def test_document_filename_facts_prefers_date_plausible_congress_over_lower_number(tmp_path):
-    """A mistagged congress=14 copy must not outrank congress=114 on a 2015 file, while real 84th survives."""
+    """A mistagged congress=14 copy must not outrank congress=114 on a 2015 file, and isolated typos cannot win."""
     same = 'a' * 64
     def copy(component, source, date, congress, valid=True):
         return dict(
@@ -246,6 +248,10 @@ def test_document_filename_facts_prefers_date_plausible_congress_over_lower_numb
         copy('undated-14', 'HHRG-14-nodate', None, 14, valid=True),
         copy('undated-14', 'HHRG-114-20150301', '2015-03-01', 114, valid=True),
         copy('historical-84', 'chrg-84', '1956-03-01', 84),
+        copy('modern-84', 'HHRG-84-AP07', '2025-03-01', 84),
+        copy('typo', 'HHRG-12-AP07-Wstate-20250617', '2025-06-17', 12),
+        copy('future', 'HHRG-120-AP07-21120617', '2112-06-17', 120),
+        copy('floor', 'CHRG-90', '1968-01-01', 90),
         copy('single-14', 'only-copy', '2015-03-01', 14),
     ]
     inputs = [json_input(
@@ -261,18 +267,26 @@ def test_document_filename_facts_prefers_date_plausible_congress_over_lower_numb
                 cast(filename_date AS DATE) AS filename_date,filename_date_valid,true AS filename_date_eligible,
                 CASE WHEN filename_date IS NULL THEN 'missing' ELSE 'completed' END AS filename_date_status,
                 congress,congress_valid,CASE WHEN congress IS NULL THEN 'missing' ELSE 'completed' END AS congress_status FROM copies"""),
-            dict(name='document_filename_facts', sql=(ROOT / 'model/sql/document-filename-facts.sql').read_text(), materialize=True),
+            dict(name='document_filename_facts', sql=document_filename_sql(as_of=date(2026, 12, 31)), materialize=True),
         ],
         outputs=[],
-        queries=[dict(name='facts', sql='SELECT component,congress FROM document_filename_facts ORDER BY component')],
+        queries=[dict(name='facts', sql='SELECT component,congress FROM document_filename_facts ORDER BY component'),
+                 dict(name='future', sql="SELECT filename_date FROM document_filename_facts WHERE component='future'")],
     )
     assert result['facts'] == [
         dict(component='conflict', congress=114),
+        dict(component='floor', congress=90),
+        dict(component='future', congress=None),
         dict(component='future-date', congress=114),
-        dict(component='historical-84', congress=84),
-        dict(component='single-14', congress=14),
+        dict(component='historical-84', congress=None),
+        dict(component='modern-84', congress=None),
+        dict(component='single-14', congress=None),
+        dict(component='typo', congress=None),
         dict(component='undated-14', congress=114),
     ]
+    assert result['future'] == [dict(filename_date=None)]
+    assert document_limits(date(2027, 1, 2))[0] == 'BETWEEN 90 AND 119'
+    assert document_limits(date(2027, 1, 3))[0] == 'BETWEEN 90 AND 120'
 
 
 def test_document_removals_use_each_pages_latest_timestamp_and_require_all_removed(tmp_path):
