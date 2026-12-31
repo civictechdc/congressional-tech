@@ -34,6 +34,18 @@ const {
     <link rel="icon" type="image/svg+xml" href={withBase('/favicon.svg')} />
     <title>{title} · Congressional Tech · Civic Tech DC</title>
     <slot name="head" />
+    <!-- Cloudflare Web Analytics -->
+    <script is:inline>
+      (() => {
+        if (location.hostname !== 'civictechdc.github.io') return;
+        const s = document.createElement('script');
+        s.type = 'module';
+        s.src = 'https://static.cloudflareinsights.com/beacon.min.js';
+        s.setAttribute('data-cf-beacon', '{"token":"1714b7c8e5c04bee9df1923f55348c97"}');
+        document.head.appendChild(s);
+      })();
+    </script>
+    <!-- End Cloudflare Web Analytics -->
   </head>
   <body id="top">
     <a class="skip-link" href="#main">Skip to content</a>
