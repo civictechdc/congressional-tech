@@ -2532,6 +2532,16 @@ def _extract_catalog_table_classifications(catalog: Mapping[str, Any]) -> dict[s
     return out
 
 
+def _body_text_binding_digest(binding: Mapping[str, Any] | None) -> str | None:
+    """Keep legacy file digests bare and distinguish them from v2 manifest digests."""
+    if binding is None:
+        return None
+    if 'shards' in binding or 'manifest_sha256' in binding:
+        digest = binding.get('manifest_sha256')
+        return f'v2:{digest}' if digest else None
+    return binding.get('sha256')
+
+
 def inspect_live_sidecar_pointer(
     storage: Any,
     *,
@@ -2581,14 +2591,17 @@ def inspect_live_sidecar_pointer(
                 ref = releases[0].get('reference')
                 if isinstance(ref, Mapping):
                     live_archive_id = ref.get('value')
-            live_bt_sha = None
+            body_text_matches = body_text_sha256 is None
             products = catalog.get('products') if isinstance(catalog, Mapping) else None
             if isinstance(products, list) and products and isinstance(products[0], Mapping):
                 for prop in products[0].get('customProperties') or ():
                     if isinstance(prop, Mapping) and prop.get('property') == 'bodyTextSsot':
                         val = prop.get('value')
-                        if isinstance(val, Mapping):
-                            live_bt_sha = val.get('sha256')
+                        body_text_matches = (
+                            isinstance(val, Mapping)
+                            and body_text_sha256 is not None
+                            and _body_text_binding_digest(val) == body_text_sha256
+                        )
                         break
             classifications_match = True
             if expected_table_classifications is not None:
@@ -2637,7 +2650,7 @@ def inspect_live_sidecar_pointer(
                     for k, v in (expected_project_extensions or {}).items()
                 )
                 and live_archive_id == archive_release_id
-                and live_bt_sha == body_text_sha256
+                and body_text_matches
                 and classifications_match
                 and relationships_match
                 and concepts_match
@@ -2798,7 +2811,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         assert storage is not None
         already_current = False
         if args.follow_live_sidecar:
-            bt_sha = (descriptor.get('body_text_ssot') or {}).get('sha256')
+            bt_digest = _body_text_binding_digest(descriptor.get('body_text_ssot'))
             expected_classifications = {
                 _normalize_port_alias(str(t['table_name'])): {
                     'layer': t['layer'],
@@ -2817,7 +2830,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                 storage,
                 sidecar_prefix=args.sidecar_prefix,
                 archive_release_id=descriptor['release_id'],
-                body_text_sha256=bt_sha,
+                body_text_sha256=bt_digest,
                 expected_table_classifications=expected_classifications,
                 expected_relationship_ids=expected_relationship_ids,
                 expected_concept_iris=expected_concept_iris,

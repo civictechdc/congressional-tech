@@ -1749,6 +1749,31 @@ def test_cli_from_live_pointer_and_follow_live_sidecar_modes(monkeypatch: pytest
     assert rep3['sidecar_status'] == 'published'
     assert recorded_priors == [None, 'ddk-v1', 'ddk-v1', 'ddk-v1']
 
+    # Keep the archive and catalog metadata fixed. Only a matching shard manifest may skip publication.
+    part = {k: pointer[k] for k in ('key', 'sha256', 'footer_sha256', 'bytes', 'rows')}
+    shards = [dict(part, first='0' * 64, last='f' * 64)]
+    digest = sha256(json.dumps(shards, sort_keys=True, separators=(',', ':')).encode()).hexdigest()
+    sharded = dict(version=2, release_id=release_id, shards=shards, sha256=digest, bytes=part['bytes'], rows=part['rows'])
+    store['derived/body_text/current.json']['body'] = json.dumps(sharded).encode()
+    for live_binding, expected_current in (
+        (None, False),
+        ({'version': 2, 'manifest_sha256': 'b' * 64}, False),
+        ({'version': 1, 'sha256': digest}, False),
+        ({'version': 2, 'manifest_sha256': digest, 'shards': shards}, True),
+    ):
+        props = [] if live_binding is None else [{'property': 'bodyTextSsot', 'value': live_binding}]
+        catalog = dict(live_catalog_doc, products=[{'customProperties': props}])
+        store['ddk-catalogs/congressional-tech/releases/ddk-v1/catalog.ddk.json']['body'] = json.dumps(catalog).encode()
+        before = len(recorded_priors)
+        out = tmp_path / 'sharded.json'
+        assert sidecar.main([
+            '--from-live-pointer', '--body-text-pointer', 'derived/body_text/current.json',
+            '--follow-live-sidecar', '--publish', '--out', str(out),
+        ]) == 0
+        result = json.loads(out.read_text())
+        assert result['live_sidecar_before']['already_current'] is expected_current, live_binding
+        assert recorded_priors[before:] == ([] if expected_current else ['ddk-v1'])
+
 
 
 # ---------------------------------------------------------------------------
