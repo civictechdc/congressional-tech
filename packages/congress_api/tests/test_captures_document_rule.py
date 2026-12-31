@@ -119,7 +119,7 @@ def test_only_relative_importer_paths_are_carried(staged):
            for key, lines in groups.items() if key in (COMPLETION, ROUTING)}
     # The raw facts: one relative path on the completion line, absolute local paths on routing.
     assert raw[COMPLETION] == ['external-sources/hearing-text/docs_house_xml/wlist/108265.xml']
-    assert all(path.startswith('/Users/') for path in raw[ROUTING])
+    assert raw[ROUTING] and all(Path(path).is_absolute() for path in raw[ROUTING])
     paths = {(row['receipt_key'], row['capture_index']): row['original_path'] for row in rows
              if row['receipt_key'] in (COMPLETION, ROUTING)}
     assert paths == {(COMPLETION, 0): 'external-sources/hearing-text/docs_house_xml/wlist/108265.xml',

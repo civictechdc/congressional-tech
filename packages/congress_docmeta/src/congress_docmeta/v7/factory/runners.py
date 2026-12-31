@@ -3,7 +3,7 @@
 Supports:
 - `claude_cli`: `claude` (`-p --output-format json --json-schema ... --tools "" --permission-mode plan --no-session-persistence`)
 - `codex_cli`: `codex` (`exec -s read-only --ephemeral --skip-git-repo-check --output-schema ... -o ... -`)
-- `gemini_cli`: `/opt/homebrew/bin/gemini` (`-p ... -o json --approval-mode plan`)
+- `gemini_cli`: `gemini` (`-p ... -o json --approval-mode plan`)
 - `custom`: caller-supplied Python callables for deterministic tests or custom providers
 
 Every execution runs behind `SixTupleCache` (excluding `parse()` from cache keys)
@@ -40,7 +40,7 @@ from .cache import (
 DEFAULT_CLAUDE_BIN = "claude"
 DEFAULT_CODEX_BIN = "codex"
 DEFAULT_AGY_BIN = "agy"
-DEFAULT_GEMINI_BIN = "/opt/homebrew/bin/gemini"
+DEFAULT_GEMINI_BIN = "gemini"
 
 DEFAULT_MODEL_IDS: dict[str, str] = {
     "claude": "claude-sonnet-default",

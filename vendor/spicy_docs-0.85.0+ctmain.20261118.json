@@ -810,7 +810,7 @@
     "spicy_docs/transport/zyte.py": "6840c68d2576224bdffa98684a6b3ab23dc9ad55b55d58963c6874a407538ae5"
   },
   "source_tree": "38b8aeb260dd1f1749f502c56c9e92a28bce751f",
-  "source_worktree": "/Users/mikewolfd/Work/spicy-stack-worktrees/spicy-docs-ctwheel-20261118",
+  "source_worktree": "/path/to/spicy-docs",
   "tracked_source_members_equal": true,
   "upstream_tesseract_source_commit": "c5d5f2bad86cc9eed61723405c1227b318508614",
   "version": "0.85.0+ctmain.20261118",
