@@ -26,6 +26,7 @@ from viewer_publication import (
     archive_odcs,
     archive_publish,
     archive_schema,
+    body_text_export,
 )
 
 FIXTURE_RELEASE_DIR = Path(__file__).resolve().parents[3] / 'model' / 'fixtures' / 'archive-contract' / 'current'
@@ -225,6 +226,7 @@ def _sample_body_text_pointer(
     pointer: dict[str, object] = {
         'version': 1,
         'release_id': release_id,
+        'contact_policy_sha256': body_text_export.POLICY_SHA256,
         'key': f'derived/body_text/{digest}.parquet',
         'sha256': digest,
         'bytes': len(payload),
@@ -1753,7 +1755,8 @@ def test_cli_from_live_pointer_and_follow_live_sidecar_modes(monkeypatch: pytest
     part = {k: pointer[k] for k in ('key', 'sha256', 'footer_sha256', 'bytes', 'rows')}
     shards = [dict(part, first='0' * 64, last='f' * 64)]
     digest = sha256(json.dumps(shards, sort_keys=True, separators=(',', ':')).encode()).hexdigest()
-    sharded = dict(version=2, release_id=release_id, shards=shards, sha256=digest, bytes=part['bytes'], rows=part['rows'])
+    sharded = dict(version=2, release_id=release_id, contact_policy_sha256=body_text_export.POLICY_SHA256,
+                   shards=shards, sha256=digest, bytes=part['bytes'], rows=part['rows'])
     store['derived/body_text/current.json']['body'] = json.dumps(sharded).encode()
     for live_binding, expected_current in (
         (None, False),
@@ -2321,7 +2324,8 @@ def test_sharded_body_text_binds_the_manifest_and_individual_downloads(tmp_path:
         part = {k: source[k] for k in ('key', 'sha256', 'footer_sha256', 'bytes', 'rows')}
         shards.append(dict(part, first=i * 64, last=i * 64))
     digest = sha256(json.dumps(shards, sort_keys=True, separators=(',', ':')).encode()).hexdigest()
-    pointer = dict(version=2, release_id=release_id, shards=shards, sha256=digest, bytes=2, rows=84)
+    pointer = dict(version=2, release_id=release_id, contact_policy_sha256=body_text_export.POLICY_SHA256,
+                   shards=shards, sha256=digest, bytes=2, rows=84)
     desc = sidecar.build_sidecar_descriptor(rel_dir, body_text_pointer=pointer)
     for binding in (desc['body_text_ssot'], desc['ct_0a35_binding']):
         assert not {'key', 'public_url', 'sha256', 'bytes', 'footer_sha256',

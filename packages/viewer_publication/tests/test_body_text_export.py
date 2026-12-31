@@ -931,7 +931,8 @@ def _one_part(work, *, prefix='derived/body_text/', statistics=True):
     part = dict(key=prefix + name, sha256=facts['sha256'], bytes=facts['size'], rows=1,
                 footer_sha256=export.footer_sha256(path), first=key.hex(), last=key.hex())
     path.rename(work / name)
-    pointer = dict(version=2, shards=[part], rows=1, bytes=part['bytes'], sha256=export._shard_digest([part]))
+    pointer = dict(version=2, contact_policy_sha256=export.POLICY_SHA256,
+                   shards=[part], rows=1, bytes=part['bytes'], sha256=export._shard_digest([part]))
     (work / 'current.json').write_text(json.dumps(pointer))
     return pointer
 
@@ -1000,7 +1001,7 @@ def test_custom_prefix_round_trips_through_upload_reuse_and_live_proof(tmp_path)
                     overrides=[dict(parser='pdf_text', parser_version='ov1')])
     pin = dict(metadata_location='s3://b/m.json', table_uuid='u', schema_id=0, snapshot=1)
     detail = dict(sha256='b' * 64, size=1)
-    pointer.update(contact_policy_sha256=export.POLICY_SHA256, body_text=pin, selection=accepted['identity'], parser_versions=accepted['versions'],
+    pointer.update(body_text=pin, selection=accepted['identity'], parser_versions=accepted['versions'],
                    detail=detail, incremental_versions={}, release_id='c' * 64)
     export.publish(bucket, bucket='b', export_path=tmp_path / 'export.parquet', pointer=pointer,
                    expected_pointer_etag=None, journal=lambda stage: None, definition=definition)

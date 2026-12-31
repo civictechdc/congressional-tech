@@ -328,7 +328,7 @@ def test_commit_remote_staged_promotes_explorer_live_pointer_and_fails_closed_wh
     from test_archive_publish import Native, candidate, encoded, launch, record
     from test_archive_publish_job import publish_spec
     from test_spicyengine_sync_1c2 import SyncStore, _candidate_with_detail, _stage_body_text_export
-    from viewer_publication import archive_publish_job, body_text_publish
+    from viewer_publication import archive_publish_job, body_text_export, body_text_publish
 
     monkeypatch.setattr(archive_publish, 'require_release_gates', lambda *a, **k: None)
 
@@ -409,6 +409,9 @@ def test_commit_remote_staged_promotes_explorer_live_pointer_and_fails_closed_wh
     assert res['status'] == 'published'
     assert res['explorer']['status'] == 'promoted'
     assert res['explorer']['release_id'] == r_new
+    live_text = json.loads(store.objects['derived/body_text/current.json'])
+    assert live_text['release_id'] == r_new
+    assert live_text['contact_policy_sha256'] == body_text_export.POLICY_SHA256
     assert archive_publish.EXPLORER_LIVE_POINTER in store.objects
     assert archive_publish.EXPLORER_STAGED_POINTER not in store.objects
     assert body_text_publish.STAGED_POINTER_KEY not in store.objects
