@@ -5,14 +5,14 @@
  "lockfile_digest": "2f7f2579d08f497610f8df35c84f01a84a534362a92588c8fb4b11599884da5c",
  "origin": {
   "pin": {
-   "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/wave3-lake-backfill-20261112/stage-1a-captures/work/transcript_headings/producer.json",
+   "path": ".cache/archive-release/investigations/wave3-lake-backfill-20261112/stage-1a-captures/work/transcript_headings/producer.json",
    "sha256": "3d12b50057fe0d9b1553d4fa0bef634fe08143cbb253824d5df2e95f00464d44",
    "size": 1282
   },
   "record": {
    "appended": 34450,
    "base_model": {
-    "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/wave3-lake-backfill-20261112/inputs/base-model.json",
+    "path": ".cache/archive-release/investigations/wave3-lake-backfill-20261112/inputs/base-model.json",
     "sha256": "3c41d8be197f53aa50bd5b8490cc22aab70ff5d3de7980b9dfba69c2357579b1",
     "size": 21265
    },
@@ -25,12 +25,12 @@
    "scope": "selected captures",
    "selector": {
     "kind": "parquet",
-    "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/wave3-lake-backfill-20261112/stage-1a-captures/work/transcript_headings/transcript_headings.parquet",
+    "path": ".cache/archive-release/investigations/wave3-lake-backfill-20261112/stage-1a-captures/work/transcript_headings/transcript_headings.parquet",
     "sha256": "f540712750ef8a37164e6914581524d4c0871773841d2acb863416eabecd82c1",
     "size": 13687932
    },
    "source": {
-    "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/wave3-lake-backfill-20261112/heads-export/captures-head.parquet",
+    "path": ".cache/archive-release/investigations/wave3-lake-backfill-20261112/heads-export/captures-head.parquet",
     "sha256": "bc64867b8280b9f0d27338aa9b226cd1fc162f6896d047b7286d25aede7ccefc",
     "size": 165729771
    },
@@ -45,7 +45,7 @@
   "table_uuid": "01a1d14d-50bf-74f1-a086-1e145360b249"
  },
  "source": {
-  "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/wave3-lake-backfill-20261112/stage-1a-captures/work/transcript_headings/transcript_headings.parquet",
+  "path": ".cache/archive-release/investigations/wave3-lake-backfill-20261112/stage-1a-captures/work/transcript_headings/transcript_headings.parquet",
   "sha256": "f540712750ef8a37164e6914581524d4c0871773841d2acb863416eabecd82c1",
   "size": 13687932
  },

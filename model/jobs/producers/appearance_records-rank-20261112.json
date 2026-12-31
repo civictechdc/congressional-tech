@@ -5,7 +5,7 @@
  "lockfile_digest": "2f7f2579d08f497610f8df35c84f01a84a534362a92588c8fb4b11599884da5c",
  "origin": {
   "pin": {
-   "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/wave3-lake-backfill-20261112/stage-2-selective/work/producers/appearance_records.json",
+   "path": ".cache/archive-release/investigations/wave3-lake-backfill-20261112/stage-2-selective/work/producers/appearance_records.json",
    "sha256": "74615c3f7e3568c024fdd298282bd6cfd88c89c9643a81930b28411e41e98ffe",
    "size": 830
   },
@@ -20,7 +20,7 @@
    "run_identity": "675ca9967a689b0a8e3bc73054f7678a19f5805f5e5162cb7edd9d7375fa6552",
    "selector": {
     "kind": "native_table",
-    "metadata_location": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/wave3-lake-backfill-20261112/stage-2-selective/lake/appearance_records/metadata/00001-7499af31-41fe-4733-9ac0-4033ff7b1540.metadata.json",
+    "metadata_location": ".cache/archive-release/investigations/wave3-lake-backfill-20261112/stage-2-selective/lake/appearance_records/metadata/00001-7499af31-41fe-4733-9ac0-4033ff7b1540.metadata.json",
     "schema_id": 0,
     "snapshot": 4484490256395044203,
     "table_uuid": "01a1d121-50cb-73e2-ad88-105a3f931116"
@@ -36,7 +36,7 @@
   "table_uuid": "01a1d14c-9b33-7950-9d0c-3e0a0bfcc881"
  },
  "source": {
-  "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/wave3-lake-backfill-20261112/exports/appearance_records.parquet",
+  "path": ".cache/archive-release/investigations/wave3-lake-backfill-20261112/exports/appearance_records.parquet",
   "sha256": "c499199ecdeaa98f70357ba161a054110c2d709d17267c8e0e5408c71f712e6a",
   "size": 15016515
  },

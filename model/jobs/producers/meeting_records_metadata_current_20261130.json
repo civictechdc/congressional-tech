@@ -5,14 +5,14 @@
  "lockfile_digest": "21fbb074b2743343aa31e3101577ffdcfcd7e3e37e2cdea3eade276663c0baff",
  "origin": {
   "pin": {
-   "path": "/Users/mikewolfd/Documents/Codex/2026-11-29/you/work/ct-cli-nightly-nov29/selected-meeting-release-review/nov30-candidate-roIhtn/writer-output/meeting_records/producer.json",
+   "path": "/path/to/Documents/Codex/2026-11-29/you/work/ct-cli-nightly-nov29/selected-meeting-release-review/nov30-candidate-roIhtn/writer-output/meeting_records/producer.json",
    "sha256": "917d139afa1c2133d816e2d84ea09f35924824c51021a9cc11368604d4ebf294",
    "size": 2729
   },
   "record": {
    "appended": 4929,
    "base_model": {
-    "path": "/Users/mikewolfd/Documents/Codex/2026-11-29/you/work/ct-cli-nightly-nov29/selected-meeting-release-review/nov30-candidate-roIhtn/base-model.json",
+    "path": "/path/to/Documents/Codex/2026-11-29/you/work/ct-cli-nightly-nov29/selected-meeting-release-review/nov30-candidate-roIhtn/base-model.json",
     "sha256": "f87e3ae461e739f6bbedd2513ce050c4a4ebe13f136e69338af059d9dba5a1b3",
     "size": 17762
    },
@@ -35,7 +35,7 @@
    "job": "packages/viewer_publication/src/viewer_publication/archive_backfill_job.py",
    "lockfile_digest": "21fbb074b2743343aa31e3101577ffdcfcd7e3e37e2cdea3eade276663c0baff",
    "meeting_metadata_review": {
-    "path": "/Users/mikewolfd/Documents/Codex/2026-11-29/you/work/ct-cli-nightly-nov29/selected-meeting-release-review/nov30-candidate-roIhtn/review.json",
+    "path": "/path/to/Documents/Codex/2026-11-29/you/work/ct-cli-nightly-nov29/selected-meeting-release-review/nov30-candidate-roIhtn/review.json",
     "sha256": "309978eb70af4bdea0da278ff52e6bedcea8bcdbc521ff13e10a53b690e1b46e",
     "size": 10628373
    },
@@ -46,18 +46,18 @@
     "house_xml": "carry after identical reviewed controls"
    },
    "selection": {
-    "path": "/Users/mikewolfd/Documents/Codex/2026-11-29/you/work/ct-cli-nightly-nov29/committee-selective-replay/selection.parquet",
+    "path": "/path/to/Documents/Codex/2026-11-29/you/work/ct-cli-nightly-nov29/committee-selective-replay/selection.parquet",
     "sha256": "bbdd9dbbe7e89dbc6eb10c30ae18621f6b46e2a5be25cf6abc826285f648b250",
     "size": 196944
    },
    "selector": {
     "kind": "parquet",
-    "path": "/Users/mikewolfd/Documents/Codex/2026-11-29/you/work/ct-cli-nightly-nov29/selected-meeting-release-review/nov30-candidate-roIhtn/writer-output/meeting_records/meeting_records.parquet",
+    "path": "/path/to/Documents/Codex/2026-11-29/you/work/ct-cli-nightly-nov29/selected-meeting-release-review/nov30-candidate-roIhtn/writer-output/meeting_records/meeting_records.parquet",
     "sha256": "a096ff471abc253552ee2ba5e35602a0124c9fe066945500723937f5dedc7528",
     "size": 18713409
    },
    "source": {
-    "path": "/Users/mikewolfd/Documents/Codex/2026-11-29/you/work/ct-cli-nightly-nov29/selected-meeting-release-review/nov30-candidate-roIhtn/active-predecessor.parquet",
+    "path": "/path/to/Documents/Codex/2026-11-29/you/work/ct-cli-nightly-nov29/selected-meeting-release-review/nov30-candidate-roIhtn/active-predecessor.parquet",
     "sha256": "72f9f20ecbeec1c2c038bc33a4ca6a4fa3fc9a464f13dcacc78359605a0b3dac",
     "size": 18590759
    },
@@ -72,7 +72,7 @@
   "table_uuid": "01a22d19-2f6b-7dd2-9428-7f3a041f36b3"
  },
  "source": {
-  "path": "/Users/mikewolfd/Documents/Codex/2026-11-29/you/work/ct-cli-nightly-nov29/selected-meeting-release-review/nov30-candidate-roIhtn/writer-output/meeting_records/meeting_records.parquet",
+  "path": "/path/to/Documents/Codex/2026-11-29/you/work/ct-cli-nightly-nov29/selected-meeting-release-review/nov30-candidate-roIhtn/writer-output/meeting_records/meeting_records.parquet",
   "sha256": "a096ff471abc253552ee2ba5e35602a0124c9fe066945500723937f5dedc7528",
   "size": 18713409
  },

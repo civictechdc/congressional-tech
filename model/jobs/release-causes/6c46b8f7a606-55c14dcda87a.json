@@ -13,12 +13,12 @@
       ],
       "evidence": [
         {
-          "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/implementation/ct-release-20261112T2215/release/darwin-engine-qualification/verified-capture-and-entity-values.json",
+          "path": ".cache/archive-release/implementation/ct-release-20261112T2215/release/darwin-engine-qualification/verified-capture-and-entity-values.json",
           "sha256": "cb3db0e43096a99fb9469ab5d9fa3e8436015aaa6bf809abb1d47d7e4681c3db",
           "size": 7959
         },
         {
-          "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/implementation/ct-release-20261112T2215/release/darwin-engine-qualification/changed-parquet-field-ids.json",
+          "path": ".cache/archive-release/implementation/ct-release-20261112T2215/release/darwin-engine-qualification/changed-parquet-field-ids.json",
           "sha256": "5264a8e73eed86de4c960c43642d6b2ad6e9bbc31126d5570803dd64b5939ce4",
           "size": 2348
         }
@@ -34,12 +34,12 @@
       ],
       "evidence": [
         {
-          "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/implementation/ct-release-20261112T2215/release/darwin-engine-qualification/verified-capture-and-entity-values.json",
+          "path": ".cache/archive-release/implementation/ct-release-20261112T2215/release/darwin-engine-qualification/verified-capture-and-entity-values.json",
           "sha256": "cb3db0e43096a99fb9469ab5d9fa3e8436015aaa6bf809abb1d47d7e4681c3db",
           "size": 7959
         },
         {
-          "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/implementation/ct-release-20261112T2215/release/darwin-engine-qualification/changed-parquet-field-ids.json",
+          "path": ".cache/archive-release/implementation/ct-release-20261112T2215/release/darwin-engine-qualification/changed-parquet-field-ids.json",
           "sha256": "5264a8e73eed86de4c960c43642d6b2ad6e9bbc31126d5570803dd64b5939ce4",
           "size": 2348
         }
@@ -55,12 +55,12 @@
       ],
       "evidence": [
         {
-          "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/implementation/ct-release-20261112T2215/release/candidate-df55-final/verified-relation-changes.json",
+          "path": ".cache/archive-release/implementation/ct-release-20261112T2215/release/candidate-df55-final/verified-relation-changes.json",
           "sha256": "e20e8a2d55ec0f6224f409f7f32f99ca2e98b91393c621a12fedde7ebe547e16",
           "size": 4182
         },
         {
-          "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/implementation/ct-finish-20261112T2054/ct-m3h3/independent-source-review.json",
+          "path": ".cache/archive-release/implementation/ct-finish-20261112T2054/ct-m3h3/independent-source-review.json",
           "sha256": "1355f5fb7d54a752182d01df367c723d9bcbbd6d42b3c8b17bf299c101c8ef36",
           "size": 1539
         }
@@ -76,12 +76,12 @@
       ],
       "evidence": [
         {
-          "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/implementation/ct-release-20261112T2215/release/candidate-df55-final/verified-relation-changes.json",
+          "path": ".cache/archive-release/implementation/ct-release-20261112T2215/release/candidate-df55-final/verified-relation-changes.json",
           "sha256": "e20e8a2d55ec0f6224f409f7f32f99ca2e98b91393c621a12fedde7ebe547e16",
           "size": 4182
         },
         {
-          "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/implementation/ct-finish-20261112T2054/ct-m3h3/independent-source-review.json",
+          "path": ".cache/archive-release/implementation/ct-finish-20261112T2054/ct-m3h3/independent-source-review.json",
           "sha256": "1355f5fb7d54a752182d01df367c723d9bcbbd6d42b3c8b17bf299c101c8ef36",
           "size": 1539
         }
@@ -97,12 +97,12 @@
       ],
       "evidence": [
         {
-          "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/implementation/ct-release-20261112T2215/release/candidate-df55-final/verified-relation-changes.json",
+          "path": ".cache/archive-release/implementation/ct-release-20261112T2215/release/candidate-df55-final/verified-relation-changes.json",
           "sha256": "e20e8a2d55ec0f6224f409f7f32f99ca2e98b91393c621a12fedde7ebe547e16",
           "size": 4182
         },
         {
-          "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/implementation/ct-finish-20261112T2054/ct-m3h3/independent-source-review.json",
+          "path": ".cache/archive-release/implementation/ct-finish-20261112T2054/ct-m3h3/independent-source-review.json",
           "sha256": "1355f5fb7d54a752182d01df367c723d9bcbbd6d42b3c8b17bf299c101c8ef36",
           "size": 1539
         }
@@ -118,12 +118,12 @@
       ],
       "evidence": [
         {
-          "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/implementation/ct-release-20261112T2215/release/darwin-engine-qualification/verified-capture-and-entity-values.json",
+          "path": ".cache/archive-release/implementation/ct-release-20261112T2215/release/darwin-engine-qualification/verified-capture-and-entity-values.json",
           "sha256": "cb3db0e43096a99fb9469ab5d9fa3e8436015aaa6bf809abb1d47d7e4681c3db",
           "size": 7959
         },
         {
-          "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/implementation/ct-release-20261112T2215/release/darwin-engine-qualification/changed-parquet-field-ids.json",
+          "path": ".cache/archive-release/implementation/ct-release-20261112T2215/release/darwin-engine-qualification/changed-parquet-field-ids.json",
           "sha256": "5264a8e73eed86de4c960c43642d6b2ad6e9bbc31126d5570803dd64b5939ce4",
           "size": 2348
         }
@@ -139,12 +139,12 @@
       ],
       "evidence": [
         {
-          "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/implementation/ct-release-20261112T2215/release/darwin-engine-qualification/verified-capture-and-entity-values.json",
+          "path": ".cache/archive-release/implementation/ct-release-20261112T2215/release/darwin-engine-qualification/verified-capture-and-entity-values.json",
           "sha256": "cb3db0e43096a99fb9469ab5d9fa3e8436015aaa6bf809abb1d47d7e4681c3db",
           "size": 7959
         },
         {
-          "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/implementation/ct-release-20261112T2215/release/darwin-engine-qualification/changed-parquet-field-ids.json",
+          "path": ".cache/archive-release/implementation/ct-release-20261112T2215/release/darwin-engine-qualification/changed-parquet-field-ids.json",
           "sha256": "5264a8e73eed86de4c960c43642d6b2ad6e9bbc31126d5570803dd64b5939ce4",
           "size": 2348
         }
@@ -160,12 +160,12 @@
       ],
       "evidence": [
         {
-          "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/implementation/ct-release-20261112T2215/release/candidate-df55-final/verified-relation-changes.json",
+          "path": ".cache/archive-release/implementation/ct-release-20261112T2215/release/candidate-df55-final/verified-relation-changes.json",
           "sha256": "e20e8a2d55ec0f6224f409f7f32f99ca2e98b91393c621a12fedde7ebe547e16",
           "size": 4182
         },
         {
-          "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/implementation/ct-finish-20261112T2054/ct-m3h3/independent-source-review.json",
+          "path": ".cache/archive-release/implementation/ct-finish-20261112T2054/ct-m3h3/independent-source-review.json",
           "sha256": "1355f5fb7d54a752182d01df367c723d9bcbbd6d42b3c8b17bf299c101c8ef36",
           "size": 1539
         }
@@ -181,12 +181,12 @@
       ],
       "evidence": [
         {
-          "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/implementation/ct-release-20261112T2215/release/candidate-df55-final/verified-relation-changes.json",
+          "path": ".cache/archive-release/implementation/ct-release-20261112T2215/release/candidate-df55-final/verified-relation-changes.json",
           "sha256": "e20e8a2d55ec0f6224f409f7f32f99ca2e98b91393c621a12fedde7ebe547e16",
           "size": 4182
         },
         {
-          "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/implementation/ct-finish-20261112T2054/ct-m3h3/independent-source-review.json",
+          "path": ".cache/archive-release/implementation/ct-finish-20261112T2054/ct-m3h3/independent-source-review.json",
           "sha256": "1355f5fb7d54a752182d01df367c723d9bcbbd6d42b3c8b17bf299c101c8ef36",
           "size": 1539
         }
@@ -202,12 +202,12 @@
       ],
       "evidence": [
         {
-          "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/implementation/ct-release-20261112T2215/release/darwin-engine-qualification/verified-capture-and-entity-values.json",
+          "path": ".cache/archive-release/implementation/ct-release-20261112T2215/release/darwin-engine-qualification/verified-capture-and-entity-values.json",
           "sha256": "cb3db0e43096a99fb9469ab5d9fa3e8436015aaa6bf809abb1d47d7e4681c3db",
           "size": 7959
         },
         {
-          "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/implementation/ct-release-20261112T2215/release/darwin-engine-qualification/changed-parquet-field-ids.json",
+          "path": ".cache/archive-release/implementation/ct-release-20261112T2215/release/darwin-engine-qualification/changed-parquet-field-ids.json",
           "sha256": "5264a8e73eed86de4c960c43642d6b2ad6e9bbc31126d5570803dd64b5939ce4",
           "size": 2348
         }
@@ -223,12 +223,12 @@
       ],
       "evidence": [
         {
-          "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/implementation/ct-release-20261112T2215/release/candidate-df55-final/verified-relation-changes.json",
+          "path": ".cache/archive-release/implementation/ct-release-20261112T2215/release/candidate-df55-final/verified-relation-changes.json",
           "sha256": "e20e8a2d55ec0f6224f409f7f32f99ca2e98b91393c621a12fedde7ebe547e16",
           "size": 4182
         },
         {
-          "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/implementation/ct-finish-20261112T2054/ct-m3h3/independent-source-review.json",
+          "path": ".cache/archive-release/implementation/ct-finish-20261112T2054/ct-m3h3/independent-source-review.json",
           "sha256": "1355f5fb7d54a752182d01df367c723d9bcbbd6d42b3c8b17bf299c101c8ef36",
           "size": 1539
         }
@@ -244,12 +244,12 @@
       ],
       "evidence": [
         {
-          "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/implementation/ct-release-20261112T2215/release/darwin-engine-qualification/verified-capture-and-entity-values.json",
+          "path": ".cache/archive-release/implementation/ct-release-20261112T2215/release/darwin-engine-qualification/verified-capture-and-entity-values.json",
           "sha256": "cb3db0e43096a99fb9469ab5d9fa3e8436015aaa6bf809abb1d47d7e4681c3db",
           "size": 7959
         },
         {
-          "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/implementation/ct-release-20261112T2215/release/darwin-engine-qualification/changed-parquet-field-ids.json",
+          "path": ".cache/archive-release/implementation/ct-release-20261112T2215/release/darwin-engine-qualification/changed-parquet-field-ids.json",
           "sha256": "5264a8e73eed86de4c960c43642d6b2ad6e9bbc31126d5570803dd64b5939ce4",
           "size": 2348
         }

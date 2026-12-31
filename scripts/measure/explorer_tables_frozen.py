@@ -140,7 +140,7 @@ def mods_page_facts(spec, work, *, html_metadata_out=None):
     return path
 
 
-DEFAULT_SPICY_REGS_DIR = Path('/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/r1b/inputs/spicy_regs')
+DEFAULT_SPICY_REGS_DIR = ROOT / '.cache/archive-release/r1b/inputs/spicy_regs'
 
 
 def positioned_list(release, work):

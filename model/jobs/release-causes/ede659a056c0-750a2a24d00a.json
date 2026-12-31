@@ -32,12 +32,12 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/release5-causes-20261112/evidence/config_and_schema.json",
+     "path": ".cache/archive-release/investigations/release5-causes-20261112/evidence/config_and_schema.json",
      "sha256": "3edce2da40446c1f1f318592f058157ccc065069f2639c3cd94a713be3d9e42e",
      "size": 17437
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/nightly/candidate/archive-publish/candidate-f507179ae2bf4237a6c5f3136e9e7ba7/release-gate.json",
+     "path": ".cache/archive-release/nightly/candidate/archive-publish/candidate-f507179ae2bf4237a6c5f3136e9e7ba7/release-gate.json",
      "sha256": "ffd853f6e042bf28fc35bda17ee31b5b14c8d1f2026da9692d7868624d843cef",
      "size": 63667
     }
@@ -54,12 +54,12 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/release5-causes-20261112/evidence/meetings_committees_rosters.json",
+     "path": ".cache/archive-release/investigations/release5-causes-20261112/evidence/meetings_committees_rosters.json",
      "sha256": "720daad5ac0f36bf6cc53fbc7c89a1d24de135498c8206ec231f45c38ab7f935",
      "size": 1377
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/wave3-lake-backfill-20261112/conservation-proof.json",
+     "path": ".cache/archive-release/investigations/wave3-lake-backfill-20261112/conservation-proof.json",
      "sha256": "d787142e3222143da47a3fa84e5b0885fb276ada535743cdf149ddbca8cac3e0",
      "size": 1031
     }
@@ -75,12 +75,12 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/release5-causes-20261112/evidence/config_and_schema.json",
+     "path": ".cache/archive-release/investigations/release5-causes-20261112/evidence/config_and_schema.json",
      "sha256": "3edce2da40446c1f1f318592f058157ccc065069f2639c3cd94a713be3d9e42e",
      "size": 17437
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/nightly/candidate/archive-publish/candidate-f507179ae2bf4237a6c5f3136e9e7ba7/release-gate.json",
+     "path": ".cache/archive-release/nightly/candidate/archive-publish/candidate-f507179ae2bf4237a6c5f3136e9e7ba7/release-gate.json",
      "sha256": "ffd853f6e042bf28fc35bda17ee31b5b14c8d1f2026da9692d7868624d843cef",
      "size": 63667
     }
@@ -96,12 +96,12 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/release5-causes-20261112/evidence/documents_diff.json",
+     "path": ".cache/archive-release/investigations/release5-causes-20261112/evidence/documents_diff.json",
      "sha256": "2e6a979b30e1391b9474475a1dc254186459c7b4f0add657d33126daae264a6e",
      "size": 5478
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/nightly/candidate/archive-daily/daily-summary.json",
+     "path": ".cache/archive-release/nightly/candidate/archive-daily/daily-summary.json",
      "sha256": "e02b3343a148e0e522ad569f4f87c188b9b6ab96b4edd100c7aa0c2dccb4f8ed",
      "size": 3108613
     }
@@ -119,12 +119,12 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/release5-causes-20261112/evidence/documents_diff.json",
+     "path": ".cache/archive-release/investigations/release5-causes-20261112/evidence/documents_diff.json",
      "sha256": "2e6a979b30e1391b9474475a1dc254186459c7b4f0add657d33126daae264a6e",
      "size": 5478
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/wave3-lake-backfill-20261112/conservation-proof.json",
+     "path": ".cache/archive-release/investigations/wave3-lake-backfill-20261112/conservation-proof.json",
      "sha256": "d787142e3222143da47a3fa84e5b0885fb276ada535743cdf149ddbca8cac3e0",
      "size": 1031
     }
@@ -142,12 +142,12 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/release5-causes-20261112/evidence/documents_diff.json",
+     "path": ".cache/archive-release/investigations/release5-causes-20261112/evidence/documents_diff.json",
      "sha256": "2e6a979b30e1391b9474475a1dc254186459c7b4f0add657d33126daae264a6e",
      "size": 5478
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/wave3-lake-backfill-20261112/conservation-proof.json",
+     "path": ".cache/archive-release/investigations/wave3-lake-backfill-20261112/conservation-proof.json",
      "sha256": "d787142e3222143da47a3fa84e5b0885fb276ada535743cdf149ddbca8cac3e0",
      "size": 1031
     }
@@ -164,7 +164,7 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/release5-causes-20261112/evidence/documents_diff.json",
+     "path": ".cache/archive-release/investigations/release5-causes-20261112/evidence/documents_diff.json",
      "sha256": "2e6a979b30e1391b9474475a1dc254186459c7b4f0add657d33126daae264a6e",
      "size": 5478
     }
@@ -181,12 +181,12 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/release5-causes-20261112/evidence/documents_diff.json",
+     "path": ".cache/archive-release/investigations/release5-causes-20261112/evidence/documents_diff.json",
      "sha256": "2e6a979b30e1391b9474475a1dc254186459c7b4f0add657d33126daae264a6e",
      "size": 5478
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/nightly/candidate/archive-daily/daily-summary.json",
+     "path": ".cache/archive-release/nightly/candidate/archive-daily/daily-summary.json",
      "sha256": "e02b3343a148e0e522ad569f4f87c188b9b6ab96b4edd100c7aa0c2dccb4f8ed",
      "size": 3108613
     }
@@ -203,7 +203,7 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/release5-causes-20261112/evidence/documents_diff.json",
+     "path": ".cache/archive-release/investigations/release5-causes-20261112/evidence/documents_diff.json",
      "sha256": "2e6a979b30e1391b9474475a1dc254186459c7b4f0add657d33126daae264a6e",
      "size": 5478
     }
@@ -220,7 +220,7 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/release5-causes-20261112/evidence/documents_diff.json",
+     "path": ".cache/archive-release/investigations/release5-causes-20261112/evidence/documents_diff.json",
      "sha256": "2e6a979b30e1391b9474475a1dc254186459c7b4f0add657d33126daae264a6e",
      "size": 5478
     }
@@ -236,7 +236,7 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/release5-causes-20261112/evidence/documents_diff.json",
+     "path": ".cache/archive-release/investigations/release5-causes-20261112/evidence/documents_diff.json",
      "sha256": "2e6a979b30e1391b9474475a1dc254186459c7b4f0add657d33126daae264a6e",
      "size": 5478
     }
@@ -253,7 +253,7 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/release5-causes-20261112/evidence/documents_diff.json",
+     "path": ".cache/archive-release/investigations/release5-causes-20261112/evidence/documents_diff.json",
      "sha256": "2e6a979b30e1391b9474475a1dc254186459c7b4f0add657d33126daae264a6e",
      "size": 5478
     }
@@ -271,12 +271,12 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/release5-causes-20261112/evidence/documents_diff.json",
+     "path": ".cache/archive-release/investigations/release5-causes-20261112/evidence/documents_diff.json",
      "sha256": "2e6a979b30e1391b9474475a1dc254186459c7b4f0add657d33126daae264a6e",
      "size": 5478
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/wave3-lake-backfill-20261112/conservation-proof.json",
+     "path": ".cache/archive-release/investigations/wave3-lake-backfill-20261112/conservation-proof.json",
      "sha256": "d787142e3222143da47a3fa84e5b0885fb276ada535743cdf149ddbca8cac3e0",
      "size": 1031
     }
@@ -294,12 +294,12 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/release5-causes-20261112/evidence/documents_diff.json",
+     "path": ".cache/archive-release/investigations/release5-causes-20261112/evidence/documents_diff.json",
      "sha256": "2e6a979b30e1391b9474475a1dc254186459c7b4f0add657d33126daae264a6e",
      "size": 5478
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/wave3-lake-backfill-20261112/conservation-proof.json",
+     "path": ".cache/archive-release/investigations/wave3-lake-backfill-20261112/conservation-proof.json",
      "sha256": "d787142e3222143da47a3fa84e5b0885fb276ada535743cdf149ddbca8cac3e0",
      "size": 1031
     }
@@ -317,12 +317,12 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/release5-causes-20261112/evidence/documents_diff.json",
+     "path": ".cache/archive-release/investigations/release5-causes-20261112/evidence/documents_diff.json",
      "sha256": "2e6a979b30e1391b9474475a1dc254186459c7b4f0add657d33126daae264a6e",
      "size": 5478
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/wave3-lake-backfill-20261112/conservation-proof.json",
+     "path": ".cache/archive-release/investigations/wave3-lake-backfill-20261112/conservation-proof.json",
      "sha256": "d787142e3222143da47a3fa84e5b0885fb276ada535743cdf149ddbca8cac3e0",
      "size": 1031
     }
@@ -338,12 +338,12 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/release5-causes-20261112/evidence/documents_diff.json",
+     "path": ".cache/archive-release/investigations/release5-causes-20261112/evidence/documents_diff.json",
      "sha256": "2e6a979b30e1391b9474475a1dc254186459c7b4f0add657d33126daae264a6e",
      "size": 5478
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/wave3-lake-backfill-20261112/conservation-proof.json",
+     "path": ".cache/archive-release/investigations/wave3-lake-backfill-20261112/conservation-proof.json",
      "sha256": "d787142e3222143da47a3fa84e5b0885fb276ada535743cdf149ddbca8cac3e0",
      "size": 1031
     }
@@ -360,12 +360,12 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/release5-causes-20261112/evidence/documents_diff.json",
+     "path": ".cache/archive-release/investigations/release5-causes-20261112/evidence/documents_diff.json",
      "sha256": "2e6a979b30e1391b9474475a1dc254186459c7b4f0add657d33126daae264a6e",
      "size": 5478
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/nightly/candidate/archive-daily/daily-summary.json",
+     "path": ".cache/archive-release/nightly/candidate/archive-daily/daily-summary.json",
      "sha256": "e02b3343a148e0e522ad569f4f87c188b9b6ab96b4edd100c7aa0c2dccb4f8ed",
      "size": 3108613
     }
@@ -381,7 +381,7 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/release5-causes-20261112/evidence/documents_diff.json",
+     "path": ".cache/archive-release/investigations/release5-causes-20261112/evidence/documents_diff.json",
      "sha256": "2e6a979b30e1391b9474475a1dc254186459c7b4f0add657d33126daae264a6e",
      "size": 5478
     }
@@ -398,12 +398,12 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/release5-causes-20261112/evidence/documents_diff.json",
+     "path": ".cache/archive-release/investigations/release5-causes-20261112/evidence/documents_diff.json",
      "sha256": "2e6a979b30e1391b9474475a1dc254186459c7b4f0add657d33126daae264a6e",
      "size": 5478
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/nightly/candidate/archive-daily/daily-summary.json",
+     "path": ".cache/archive-release/nightly/candidate/archive-daily/daily-summary.json",
      "sha256": "e02b3343a148e0e522ad569f4f87c188b9b6ab96b4edd100c7aa0c2dccb4f8ed",
      "size": 3108613
     }
@@ -420,12 +420,12 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/release5-causes-20261112/evidence/documents_diff.json",
+     "path": ".cache/archive-release/investigations/release5-causes-20261112/evidence/documents_diff.json",
      "sha256": "2e6a979b30e1391b9474475a1dc254186459c7b4f0add657d33126daae264a6e",
      "size": 5478
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/nightly/candidate/archive-daily/daily-summary.json",
+     "path": ".cache/archive-release/nightly/candidate/archive-daily/daily-summary.json",
      "sha256": "e02b3343a148e0e522ad569f4f87c188b9b6ab96b4edd100c7aa0c2dccb4f8ed",
      "size": 3108613
     }
@@ -441,12 +441,12 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/release5-causes-20261112/evidence/documents_diff.json",
+     "path": ".cache/archive-release/investigations/release5-causes-20261112/evidence/documents_diff.json",
      "sha256": "2e6a979b30e1391b9474475a1dc254186459c7b4f0add657d33126daae264a6e",
      "size": 5478
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/wave3-lake-backfill-20261112/conservation-proof.json",
+     "path": ".cache/archive-release/investigations/wave3-lake-backfill-20261112/conservation-proof.json",
      "sha256": "d787142e3222143da47a3fa84e5b0885fb276ada535743cdf149ddbca8cac3e0",
      "size": 1031
     }
@@ -463,7 +463,7 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/release5-causes-20261112/evidence/documents_diff.json",
+     "path": ".cache/archive-release/investigations/release5-causes-20261112/evidence/documents_diff.json",
      "sha256": "2e6a979b30e1391b9474475a1dc254186459c7b4f0add657d33126daae264a6e",
      "size": 5478
     }
@@ -480,12 +480,12 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/release5-causes-20261112/evidence/documents_diff.json",
+     "path": ".cache/archive-release/investigations/release5-causes-20261112/evidence/documents_diff.json",
      "sha256": "2e6a979b30e1391b9474475a1dc254186459c7b4f0add657d33126daae264a6e",
      "size": 5478
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/nightly/candidate/archive-daily/daily-summary.json",
+     "path": ".cache/archive-release/nightly/candidate/archive-daily/daily-summary.json",
      "sha256": "e02b3343a148e0e522ad569f4f87c188b9b6ab96b4edd100c7aa0c2dccb4f8ed",
      "size": 3108613
     }
@@ -502,12 +502,12 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/release5-causes-20261112/evidence/documents_diff.json",
+     "path": ".cache/archive-release/investigations/release5-causes-20261112/evidence/documents_diff.json",
      "sha256": "2e6a979b30e1391b9474475a1dc254186459c7b4f0add657d33126daae264a6e",
      "size": 5478
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/nightly/candidate/archive-daily/daily-summary.json",
+     "path": ".cache/archive-release/nightly/candidate/archive-daily/daily-summary.json",
      "sha256": "e02b3343a148e0e522ad569f4f87c188b9b6ab96b4edd100c7aa0c2dccb4f8ed",
      "size": 3108613
     }
@@ -524,7 +524,7 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/release5-causes-20261112/evidence/documents_diff.json",
+     "path": ".cache/archive-release/investigations/release5-causes-20261112/evidence/documents_diff.json",
      "sha256": "2e6a979b30e1391b9474475a1dc254186459c7b4f0add657d33126daae264a6e",
      "size": 5478
     }
@@ -543,12 +543,12 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/release5-causes-20261112/evidence/documents_diff.json",
+     "path": ".cache/archive-release/investigations/release5-causes-20261112/evidence/documents_diff.json",
      "sha256": "2e6a979b30e1391b9474475a1dc254186459c7b4f0add657d33126daae264a6e",
      "size": 5478
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/wave3-lake-backfill-20261112/conservation-proof.json",
+     "path": ".cache/archive-release/investigations/wave3-lake-backfill-20261112/conservation-proof.json",
      "sha256": "d787142e3222143da47a3fa84e5b0885fb276ada535743cdf149ddbca8cac3e0",
      "size": 1031
     }
@@ -567,12 +567,12 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/release5-causes-20261112/evidence/documents_diff.json",
+     "path": ".cache/archive-release/investigations/release5-causes-20261112/evidence/documents_diff.json",
      "sha256": "2e6a979b30e1391b9474475a1dc254186459c7b4f0add657d33126daae264a6e",
      "size": 5478
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/release5-causes-20261112/evidence/witnesses_videos_urls.json",
+     "path": ".cache/archive-release/investigations/release5-causes-20261112/evidence/witnesses_videos_urls.json",
      "sha256": "abcdf5fa7a8e6245782b4fa247f43fbd64a288f4afee841506f39835207cc18d",
      "size": 1088
     }
@@ -589,12 +589,12 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/release5-causes-20261112/evidence/documents_diff.json",
+     "path": ".cache/archive-release/investigations/release5-causes-20261112/evidence/documents_diff.json",
      "sha256": "2e6a979b30e1391b9474475a1dc254186459c7b4f0add657d33126daae264a6e",
      "size": 5478
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/nightly/candidate/archive-daily/daily-summary.json",
+     "path": ".cache/archive-release/nightly/candidate/archive-daily/daily-summary.json",
      "sha256": "e02b3343a148e0e522ad569f4f87c188b9b6ab96b4edd100c7aa0c2dccb4f8ed",
      "size": 3108613
     }
@@ -611,12 +611,12 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/release5-causes-20261112/evidence/documents_diff.json",
+     "path": ".cache/archive-release/investigations/release5-causes-20261112/evidence/documents_diff.json",
      "sha256": "2e6a979b30e1391b9474475a1dc254186459c7b4f0add657d33126daae264a6e",
      "size": 5478
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/nightly/candidate/archive-daily/daily-summary.json",
+     "path": ".cache/archive-release/nightly/candidate/archive-daily/daily-summary.json",
      "sha256": "e02b3343a148e0e522ad569f4f87c188b9b6ab96b4edd100c7aa0c2dccb4f8ed",
      "size": 3108613
     }
@@ -633,12 +633,12 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/release5-causes-20261112/evidence/documents_diff.json",
+     "path": ".cache/archive-release/investigations/release5-causes-20261112/evidence/documents_diff.json",
      "sha256": "2e6a979b30e1391b9474475a1dc254186459c7b4f0add657d33126daae264a6e",
      "size": 5478
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/nightly/candidate/archive-daily/daily-summary.json",
+     "path": ".cache/archive-release/nightly/candidate/archive-daily/daily-summary.json",
      "sha256": "e02b3343a148e0e522ad569f4f87c188b9b6ab96b4edd100c7aa0c2dccb4f8ed",
      "size": 3108613
     }
@@ -654,12 +654,12 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/release5-causes-20261112/evidence/documents_diff.json",
+     "path": ".cache/archive-release/investigations/release5-causes-20261112/evidence/documents_diff.json",
      "sha256": "2e6a979b30e1391b9474475a1dc254186459c7b4f0add657d33126daae264a6e",
      "size": 5478
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/nightly/candidate/archive-daily/daily-summary.json",
+     "path": ".cache/archive-release/nightly/candidate/archive-daily/daily-summary.json",
      "sha256": "e02b3343a148e0e522ad569f4f87c188b9b6ab96b4edd100c7aa0c2dccb4f8ed",
      "size": 3108613
     }
@@ -677,12 +677,12 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/release5-causes-20261112/evidence/documents_diff.json",
+     "path": ".cache/archive-release/investigations/release5-causes-20261112/evidence/documents_diff.json",
      "sha256": "2e6a979b30e1391b9474475a1dc254186459c7b4f0add657d33126daae264a6e",
      "size": 5478
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/wave3-lake-backfill-20261112/conservation-proof.json",
+     "path": ".cache/archive-release/investigations/wave3-lake-backfill-20261112/conservation-proof.json",
      "sha256": "d787142e3222143da47a3fa84e5b0885fb276ada535743cdf149ddbca8cac3e0",
      "size": 1031
     }
@@ -700,12 +700,12 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/release5-causes-20261112/evidence/documents_diff.json",
+     "path": ".cache/archive-release/investigations/release5-causes-20261112/evidence/documents_diff.json",
      "sha256": "2e6a979b30e1391b9474475a1dc254186459c7b4f0add657d33126daae264a6e",
      "size": 5478
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/wave3-lake-backfill-20261112/conservation-proof.json",
+     "path": ".cache/archive-release/investigations/wave3-lake-backfill-20261112/conservation-proof.json",
      "sha256": "d787142e3222143da47a3fa84e5b0885fb276ada535743cdf149ddbca8cac3e0",
      "size": 1031
     }
@@ -722,7 +722,7 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/release5-causes-20261112/evidence/documents_diff.json",
+     "path": ".cache/archive-release/investigations/release5-causes-20261112/evidence/documents_diff.json",
      "sha256": "2e6a979b30e1391b9474475a1dc254186459c7b4f0add657d33126daae264a6e",
      "size": 5478
     }
@@ -739,12 +739,12 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/release5-causes-20261112/evidence/documents_diff.json",
+     "path": ".cache/archive-release/investigations/release5-causes-20261112/evidence/documents_diff.json",
      "sha256": "2e6a979b30e1391b9474475a1dc254186459c7b4f0add657d33126daae264a6e",
      "size": 5478
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/nightly/candidate/archive-daily/daily-summary.json",
+     "path": ".cache/archive-release/nightly/candidate/archive-daily/daily-summary.json",
      "sha256": "e02b3343a148e0e522ad569f4f87c188b9b6ab96b4edd100c7aa0c2dccb4f8ed",
      "size": 3108613
     }
@@ -761,7 +761,7 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/release5-causes-20261112/evidence/documents_diff.json",
+     "path": ".cache/archive-release/investigations/release5-causes-20261112/evidence/documents_diff.json",
      "sha256": "2e6a979b30e1391b9474475a1dc254186459c7b4f0add657d33126daae264a6e",
      "size": 5478
     }
@@ -779,12 +779,12 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/release5-causes-20261112/evidence/documents_diff.json",
+     "path": ".cache/archive-release/investigations/release5-causes-20261112/evidence/documents_diff.json",
      "sha256": "2e6a979b30e1391b9474475a1dc254186459c7b4f0add657d33126daae264a6e",
      "size": 5478
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/wave3-lake-backfill-20261112/conservation-proof.json",
+     "path": ".cache/archive-release/investigations/wave3-lake-backfill-20261112/conservation-proof.json",
      "sha256": "d787142e3222143da47a3fa84e5b0885fb276ada535743cdf149ddbca8cac3e0",
      "size": 1031
     }
@@ -802,12 +802,12 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/release5-causes-20261112/evidence/documents_diff.json",
+     "path": ".cache/archive-release/investigations/release5-causes-20261112/evidence/documents_diff.json",
      "sha256": "2e6a979b30e1391b9474475a1dc254186459c7b4f0add657d33126daae264a6e",
      "size": 5478
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/wave3-lake-backfill-20261112/conservation-proof.json",
+     "path": ".cache/archive-release/investigations/wave3-lake-backfill-20261112/conservation-proof.json",
      "sha256": "d787142e3222143da47a3fa84e5b0885fb276ada535743cdf149ddbca8cac3e0",
      "size": 1031
     }
@@ -823,12 +823,12 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/release5-causes-20261112/evidence/documents_diff.json",
+     "path": ".cache/archive-release/investigations/release5-causes-20261112/evidence/documents_diff.json",
      "sha256": "2e6a979b30e1391b9474475a1dc254186459c7b4f0add657d33126daae264a6e",
      "size": 5478
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/wave3-lake-backfill-20261112/conservation-proof.json",
+     "path": ".cache/archive-release/investigations/wave3-lake-backfill-20261112/conservation-proof.json",
      "sha256": "d787142e3222143da47a3fa84e5b0885fb276ada535743cdf149ddbca8cac3e0",
      "size": 1031
     }
@@ -845,12 +845,12 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/release5-causes-20261112/evidence/documents_diff.json",
+     "path": ".cache/archive-release/investigations/release5-causes-20261112/evidence/documents_diff.json",
      "sha256": "2e6a979b30e1391b9474475a1dc254186459c7b4f0add657d33126daae264a6e",
      "size": 5478
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/nightly/candidate/archive-daily/daily-summary.json",
+     "path": ".cache/archive-release/nightly/candidate/archive-daily/daily-summary.json",
      "sha256": "e02b3343a148e0e522ad569f4f87c188b9b6ab96b4edd100c7aa0c2dccb4f8ed",
      "size": 3108613
     }
@@ -866,7 +866,7 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/release5-causes-20261112/evidence/documents_diff.json",
+     "path": ".cache/archive-release/investigations/release5-causes-20261112/evidence/documents_diff.json",
      "sha256": "2e6a979b30e1391b9474475a1dc254186459c7b4f0add657d33126daae264a6e",
      "size": 5478
     }
@@ -882,12 +882,12 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/release5-causes-20261112/evidence/documents_diff.json",
+     "path": ".cache/archive-release/investigations/release5-causes-20261112/evidence/documents_diff.json",
      "sha256": "2e6a979b30e1391b9474475a1dc254186459c7b4f0add657d33126daae264a6e",
      "size": 5478
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/wave3-lake-backfill-20261112/conservation-proof.json",
+     "path": ".cache/archive-release/investigations/wave3-lake-backfill-20261112/conservation-proof.json",
      "sha256": "d787142e3222143da47a3fa84e5b0885fb276ada535743cdf149ddbca8cac3e0",
      "size": 1031
     }
@@ -904,7 +904,7 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/release5-causes-20261112/evidence/documents_diff.json",
+     "path": ".cache/archive-release/investigations/release5-causes-20261112/evidence/documents_diff.json",
      "sha256": "2e6a979b30e1391b9474475a1dc254186459c7b4f0add657d33126daae264a6e",
      "size": 5478
     }
@@ -921,12 +921,12 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/release5-causes-20261112/evidence/documents_diff.json",
+     "path": ".cache/archive-release/investigations/release5-causes-20261112/evidence/documents_diff.json",
      "sha256": "2e6a979b30e1391b9474475a1dc254186459c7b4f0add657d33126daae264a6e",
      "size": 5478
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/nightly/candidate/archive-daily/daily-summary.json",
+     "path": ".cache/archive-release/nightly/candidate/archive-daily/daily-summary.json",
      "sha256": "e02b3343a148e0e522ad569f4f87c188b9b6ab96b4edd100c7aa0c2dccb4f8ed",
      "size": 3108613
     }
@@ -945,12 +945,12 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/release5-causes-20261112/evidence/documents_diff.json",
+     "path": ".cache/archive-release/investigations/release5-causes-20261112/evidence/documents_diff.json",
      "sha256": "2e6a979b30e1391b9474475a1dc254186459c7b4f0add657d33126daae264a6e",
      "size": 5478
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/wave3-lake-backfill-20261112/conservation-proof.json",
+     "path": ".cache/archive-release/investigations/wave3-lake-backfill-20261112/conservation-proof.json",
      "sha256": "d787142e3222143da47a3fa84e5b0885fb276ada535743cdf149ddbca8cac3e0",
      "size": 1031
     }
@@ -969,12 +969,12 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/release5-causes-20261112/evidence/documents_diff.json",
+     "path": ".cache/archive-release/investigations/release5-causes-20261112/evidence/documents_diff.json",
      "sha256": "2e6a979b30e1391b9474475a1dc254186459c7b4f0add657d33126daae264a6e",
      "size": 5478
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/release5-causes-20261112/evidence/witnesses_videos_urls.json",
+     "path": ".cache/archive-release/investigations/release5-causes-20261112/evidence/witnesses_videos_urls.json",
      "sha256": "abcdf5fa7a8e6245782b4fa247f43fbd64a288f4afee841506f39835207cc18d",
      "size": 1088
     }
@@ -991,12 +991,12 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/release5-causes-20261112/evidence/documents_diff.json",
+     "path": ".cache/archive-release/investigations/release5-causes-20261112/evidence/documents_diff.json",
      "sha256": "2e6a979b30e1391b9474475a1dc254186459c7b4f0add657d33126daae264a6e",
      "size": 5478
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/nightly/candidate/archive-daily/daily-summary.json",
+     "path": ".cache/archive-release/nightly/candidate/archive-daily/daily-summary.json",
      "sha256": "e02b3343a148e0e522ad569f4f87c188b9b6ab96b4edd100c7aa0c2dccb4f8ed",
      "size": 3108613
     }
@@ -1013,12 +1013,12 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/release5-causes-20261112/evidence/documents_diff.json",
+     "path": ".cache/archive-release/investigations/release5-causes-20261112/evidence/documents_diff.json",
      "sha256": "2e6a979b30e1391b9474475a1dc254186459c7b4f0add657d33126daae264a6e",
      "size": 5478
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/nightly/candidate/archive-daily/daily-summary.json",
+     "path": ".cache/archive-release/nightly/candidate/archive-daily/daily-summary.json",
      "sha256": "e02b3343a148e0e522ad569f4f87c188b9b6ab96b4edd100c7aa0c2dccb4f8ed",
      "size": 3108613
     }
@@ -1037,12 +1037,12 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/release5-causes-20261112/evidence/meetings_committees_rosters.json",
+     "path": ".cache/archive-release/investigations/release5-causes-20261112/evidence/meetings_committees_rosters.json",
      "sha256": "720daad5ac0f36bf6cc53fbc7c89a1d24de135498c8206ec231f45c38ab7f935",
      "size": 1377
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/release5-causes-20261112/evidence/witnesses_videos_urls.json",
+     "path": ".cache/archive-release/investigations/release5-causes-20261112/evidence/witnesses_videos_urls.json",
      "sha256": "abcdf5fa7a8e6245782b4fa247f43fbd64a288f4afee841506f39835207cc18d",
      "size": 1088
     }
@@ -1061,12 +1061,12 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/release5-causes-20261112/evidence/meetings_committees_rosters.json",
+     "path": ".cache/archive-release/investigations/release5-causes-20261112/evidence/meetings_committees_rosters.json",
      "sha256": "720daad5ac0f36bf6cc53fbc7c89a1d24de135498c8206ec231f45c38ab7f935",
      "size": 1377
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/release5-causes-20261112/evidence/witnesses_videos_urls.json",
+     "path": ".cache/archive-release/investigations/release5-causes-20261112/evidence/witnesses_videos_urls.json",
      "sha256": "abcdf5fa7a8e6245782b4fa247f43fbd64a288f4afee841506f39835207cc18d",
      "size": 1088
     }
@@ -1085,12 +1085,12 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/release5-causes-20261112/evidence/meetings_committees_rosters.json",
+     "path": ".cache/archive-release/investigations/release5-causes-20261112/evidence/meetings_committees_rosters.json",
      "sha256": "720daad5ac0f36bf6cc53fbc7c89a1d24de135498c8206ec231f45c38ab7f935",
      "size": 1377
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/release5-causes-20261112/evidence/witnesses_videos_urls.json",
+     "path": ".cache/archive-release/investigations/release5-causes-20261112/evidence/witnesses_videos_urls.json",
      "sha256": "abcdf5fa7a8e6245782b4fa247f43fbd64a288f4afee841506f39835207cc18d",
      "size": 1088
     }
@@ -1109,12 +1109,12 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/release5-causes-20261112/evidence/meetings_committees_rosters.json",
+     "path": ".cache/archive-release/investigations/release5-causes-20261112/evidence/meetings_committees_rosters.json",
      "sha256": "720daad5ac0f36bf6cc53fbc7c89a1d24de135498c8206ec231f45c38ab7f935",
      "size": 1377
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/release5-causes-20261112/evidence/witnesses_videos_urls.json",
+     "path": ".cache/archive-release/investigations/release5-causes-20261112/evidence/witnesses_videos_urls.json",
      "sha256": "abcdf5fa7a8e6245782b4fa247f43fbd64a288f4afee841506f39835207cc18d",
      "size": 1088
     }
@@ -1130,7 +1130,7 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/release5-causes-20261112/evidence/meetings_committees_rosters.json",
+     "path": ".cache/archive-release/investigations/release5-causes-20261112/evidence/meetings_committees_rosters.json",
      "sha256": "720daad5ac0f36bf6cc53fbc7c89a1d24de135498c8206ec231f45c38ab7f935",
      "size": 1377
     }
@@ -1146,7 +1146,7 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/release5-causes-20261112/evidence/meetings_committees_rosters.json",
+     "path": ".cache/archive-release/investigations/release5-causes-20261112/evidence/meetings_committees_rosters.json",
      "sha256": "720daad5ac0f36bf6cc53fbc7c89a1d24de135498c8206ec231f45c38ab7f935",
      "size": 1377
     }
@@ -1162,7 +1162,7 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/release5-causes-20261112/evidence/meetings_committees_rosters.json",
+     "path": ".cache/archive-release/investigations/release5-causes-20261112/evidence/meetings_committees_rosters.json",
      "sha256": "720daad5ac0f36bf6cc53fbc7c89a1d24de135498c8206ec231f45c38ab7f935",
      "size": 1377
     }
@@ -1178,7 +1178,7 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/release5-causes-20261112/evidence/meetings_committees_rosters.json",
+     "path": ".cache/archive-release/investigations/release5-causes-20261112/evidence/meetings_committees_rosters.json",
      "sha256": "720daad5ac0f36bf6cc53fbc7c89a1d24de135498c8206ec231f45c38ab7f935",
      "size": 1377
     }
@@ -1194,7 +1194,7 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/release5-causes-20261112/evidence/meetings_committees_rosters.json",
+     "path": ".cache/archive-release/investigations/release5-causes-20261112/evidence/meetings_committees_rosters.json",
      "sha256": "720daad5ac0f36bf6cc53fbc7c89a1d24de135498c8206ec231f45c38ab7f935",
      "size": 1377
     }
@@ -1210,7 +1210,7 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/release5-causes-20261112/evidence/meetings_committees_rosters.json",
+     "path": ".cache/archive-release/investigations/release5-causes-20261112/evidence/meetings_committees_rosters.json",
      "sha256": "720daad5ac0f36bf6cc53fbc7c89a1d24de135498c8206ec231f45c38ab7f935",
      "size": 1377
     }
@@ -1227,7 +1227,7 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/release5-causes-20261112/evidence/meetings_committees_rosters.json",
+     "path": ".cache/archive-release/investigations/release5-causes-20261112/evidence/meetings_committees_rosters.json",
      "sha256": "720daad5ac0f36bf6cc53fbc7c89a1d24de135498c8206ec231f45c38ab7f935",
      "size": 1377
     }
@@ -1243,7 +1243,7 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/release5-causes-20261112/evidence/meetings_committees_rosters.json",
+     "path": ".cache/archive-release/investigations/release5-causes-20261112/evidence/meetings_committees_rosters.json",
      "sha256": "720daad5ac0f36bf6cc53fbc7c89a1d24de135498c8206ec231f45c38ab7f935",
      "size": 1377
     }
@@ -1259,7 +1259,7 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/release5-causes-20261112/evidence/meetings_committees_rosters.json",
+     "path": ".cache/archive-release/investigations/release5-causes-20261112/evidence/meetings_committees_rosters.json",
      "sha256": "720daad5ac0f36bf6cc53fbc7c89a1d24de135498c8206ec231f45c38ab7f935",
      "size": 1377
     }
@@ -1275,7 +1275,7 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/release5-causes-20261112/evidence/meetings_committees_rosters.json",
+     "path": ".cache/archive-release/investigations/release5-causes-20261112/evidence/meetings_committees_rosters.json",
      "sha256": "720daad5ac0f36bf6cc53fbc7c89a1d24de135498c8206ec231f45c38ab7f935",
      "size": 1377
     }
@@ -1291,7 +1291,7 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/release5-causes-20261112/evidence/meetings_committees_rosters.json",
+     "path": ".cache/archive-release/investigations/release5-causes-20261112/evidence/meetings_committees_rosters.json",
      "sha256": "720daad5ac0f36bf6cc53fbc7c89a1d24de135498c8206ec231f45c38ab7f935",
      "size": 1377
     }
@@ -1307,7 +1307,7 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/release5-causes-20261112/evidence/meetings_committees_rosters.json",
+     "path": ".cache/archive-release/investigations/release5-causes-20261112/evidence/meetings_committees_rosters.json",
      "sha256": "720daad5ac0f36bf6cc53fbc7c89a1d24de135498c8206ec231f45c38ab7f935",
      "size": 1377
     }
@@ -1323,7 +1323,7 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/release5-causes-20261112/evidence/meetings_committees_rosters.json",
+     "path": ".cache/archive-release/investigations/release5-causes-20261112/evidence/meetings_committees_rosters.json",
      "sha256": "720daad5ac0f36bf6cc53fbc7c89a1d24de135498c8206ec231f45c38ab7f935",
      "size": 1377
     }
@@ -1339,7 +1339,7 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/release5-causes-20261112/evidence/meetings_committees_rosters.json",
+     "path": ".cache/archive-release/investigations/release5-causes-20261112/evidence/meetings_committees_rosters.json",
      "sha256": "720daad5ac0f36bf6cc53fbc7c89a1d24de135498c8206ec231f45c38ab7f935",
      "size": 1377
     }
@@ -1355,7 +1355,7 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/release5-causes-20261112/evidence/meetings_committees_rosters.json",
+     "path": ".cache/archive-release/investigations/release5-causes-20261112/evidence/meetings_committees_rosters.json",
      "sha256": "720daad5ac0f36bf6cc53fbc7c89a1d24de135498c8206ec231f45c38ab7f935",
      "size": 1377
     }
@@ -1371,7 +1371,7 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/release5-causes-20261112/evidence/meetings_committees_rosters.json",
+     "path": ".cache/archive-release/investigations/release5-causes-20261112/evidence/meetings_committees_rosters.json",
      "sha256": "720daad5ac0f36bf6cc53fbc7c89a1d24de135498c8206ec231f45c38ab7f935",
      "size": 1377
     }
@@ -1387,7 +1387,7 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/release5-causes-20261112/evidence/meetings_committees_rosters.json",
+     "path": ".cache/archive-release/investigations/release5-causes-20261112/evidence/meetings_committees_rosters.json",
      "sha256": "720daad5ac0f36bf6cc53fbc7c89a1d24de135498c8206ec231f45c38ab7f935",
      "size": 1377
     }
@@ -1403,7 +1403,7 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/release5-causes-20261112/evidence/meetings_committees_rosters.json",
+     "path": ".cache/archive-release/investigations/release5-causes-20261112/evidence/meetings_committees_rosters.json",
      "sha256": "720daad5ac0f36bf6cc53fbc7c89a1d24de135498c8206ec231f45c38ab7f935",
      "size": 1377
     }
@@ -1420,7 +1420,7 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/release5-causes-20261112/evidence/meetings_committees_rosters.json",
+     "path": ".cache/archive-release/investigations/release5-causes-20261112/evidence/meetings_committees_rosters.json",
      "sha256": "720daad5ac0f36bf6cc53fbc7c89a1d24de135498c8206ec231f45c38ab7f935",
      "size": 1377
     }
@@ -1436,7 +1436,7 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/release5-causes-20261112/evidence/meetings_committees_rosters.json",
+     "path": ".cache/archive-release/investigations/release5-causes-20261112/evidence/meetings_committees_rosters.json",
      "sha256": "720daad5ac0f36bf6cc53fbc7c89a1d24de135498c8206ec231f45c38ab7f935",
      "size": 1377
     }
@@ -1452,12 +1452,12 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/release5-causes-20261112/evidence/meetings_committees_rosters.json",
+     "path": ".cache/archive-release/investigations/release5-causes-20261112/evidence/meetings_committees_rosters.json",
      "sha256": "720daad5ac0f36bf6cc53fbc7c89a1d24de135498c8206ec231f45c38ab7f935",
      "size": 1377
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/wave3-lake-backfill-20261112/conservation-proof.json",
+     "path": ".cache/archive-release/investigations/wave3-lake-backfill-20261112/conservation-proof.json",
      "sha256": "d787142e3222143da47a3fa84e5b0885fb276ada535743cdf149ddbca8cac3e0",
      "size": 1031
     }
@@ -1474,7 +1474,7 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/release5-causes-20261112/evidence/meetings_committees_rosters.json",
+     "path": ".cache/archive-release/investigations/release5-causes-20261112/evidence/meetings_committees_rosters.json",
      "sha256": "720daad5ac0f36bf6cc53fbc7c89a1d24de135498c8206ec231f45c38ab7f935",
      "size": 1377
     }
@@ -1491,12 +1491,12 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/release5-causes-20261112/evidence/config_and_schema.json",
+     "path": ".cache/archive-release/investigations/release5-causes-20261112/evidence/config_and_schema.json",
      "sha256": "3edce2da40446c1f1f318592f058157ccc065069f2639c3cd94a713be3d9e42e",
      "size": 17437
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/release5-causes-20261112/evidence/witnesses_videos_urls.json",
+     "path": ".cache/archive-release/investigations/release5-causes-20261112/evidence/witnesses_videos_urls.json",
      "sha256": "abcdf5fa7a8e6245782b4fa247f43fbd64a288f4afee841506f39835207cc18d",
      "size": 1088
     }
@@ -1514,7 +1514,7 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/release5-causes-20261112/evidence/witnesses_videos_urls.json",
+     "path": ".cache/archive-release/investigations/release5-causes-20261112/evidence/witnesses_videos_urls.json",
      "sha256": "abcdf5fa7a8e6245782b4fa247f43fbd64a288f4afee841506f39835207cc18d",
      "size": 1088
     }
@@ -1531,7 +1531,7 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/release5-causes-20261112/evidence/witnesses_videos_urls.json",
+     "path": ".cache/archive-release/investigations/release5-causes-20261112/evidence/witnesses_videos_urls.json",
      "sha256": "abcdf5fa7a8e6245782b4fa247f43fbd64a288f4afee841506f39835207cc18d",
      "size": 1088
     }
@@ -1548,7 +1548,7 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/release5-causes-20261112/evidence/witnesses_videos_urls.json",
+     "path": ".cache/archive-release/investigations/release5-causes-20261112/evidence/witnesses_videos_urls.json",
      "sha256": "abcdf5fa7a8e6245782b4fa247f43fbd64a288f4afee841506f39835207cc18d",
      "size": 1088
     }
@@ -1567,7 +1567,7 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/release5-causes-20261112/evidence/witnesses_videos_urls.json",
+     "path": ".cache/archive-release/investigations/release5-causes-20261112/evidence/witnesses_videos_urls.json",
      "sha256": "abcdf5fa7a8e6245782b4fa247f43fbd64a288f4afee841506f39835207cc18d",
      "size": 1088
     }
@@ -1585,7 +1585,7 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/release5-causes-20261112/evidence/witnesses_videos_urls.json",
+     "path": ".cache/archive-release/investigations/release5-causes-20261112/evidence/witnesses_videos_urls.json",
      "sha256": "abcdf5fa7a8e6245782b4fa247f43fbd64a288f4afee841506f39835207cc18d",
      "size": 1088
     }
@@ -1601,7 +1601,7 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/release5-causes-20261112/evidence/documents_diff.json",
+     "path": ".cache/archive-release/investigations/release5-causes-20261112/evidence/documents_diff.json",
      "sha256": "2e6a979b30e1391b9474475a1dc254186459c7b4f0add657d33126daae264a6e",
      "size": 5478
     }
@@ -1617,7 +1617,7 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/release5-causes-20261112/evidence/meetings_committees_rosters.json",
+     "path": ".cache/archive-release/investigations/release5-causes-20261112/evidence/meetings_committees_rosters.json",
      "sha256": "720daad5ac0f36bf6cc53fbc7c89a1d24de135498c8206ec231f45c38ab7f935",
      "size": 1377
     }
@@ -1633,7 +1633,7 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/release5-causes-20261112/evidence/meetings_committees_rosters.json",
+     "path": ".cache/archive-release/investigations/release5-causes-20261112/evidence/meetings_committees_rosters.json",
      "sha256": "720daad5ac0f36bf6cc53fbc7c89a1d24de135498c8206ec231f45c38ab7f935",
      "size": 1377
     }
@@ -1649,7 +1649,7 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/release5-causes-20261112/evidence/meetings_committees_rosters.json",
+     "path": ".cache/archive-release/investigations/release5-causes-20261112/evidence/meetings_committees_rosters.json",
      "sha256": "720daad5ac0f36bf6cc53fbc7c89a1d24de135498c8206ec231f45c38ab7f935",
      "size": 1377
     }
@@ -1665,7 +1665,7 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/release5-causes-20261112/evidence/meetings_committees_rosters.json",
+     "path": ".cache/archive-release/investigations/release5-causes-20261112/evidence/meetings_committees_rosters.json",
      "sha256": "720daad5ac0f36bf6cc53fbc7c89a1d24de135498c8206ec231f45c38ab7f935",
      "size": 1377
     }
@@ -1684,12 +1684,12 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/release5-causes-20261112/evidence/config_and_schema.json",
+     "path": ".cache/archive-release/investigations/release5-causes-20261112/evidence/config_and_schema.json",
      "sha256": "3edce2da40446c1f1f318592f058157ccc065069f2639c3cd94a713be3d9e42e",
      "size": 17437
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/nightly/candidate/archive-publish/candidate-f507179ae2bf4237a6c5f3136e9e7ba7/release-gate.json",
+     "path": ".cache/archive-release/nightly/candidate/archive-publish/candidate-f507179ae2bf4237a6c5f3136e9e7ba7/release-gate.json",
      "sha256": "ffd853f6e042bf28fc35bda17ee31b5b14c8d1f2026da9692d7868624d843cef",
      "size": 63667
     }
@@ -1706,12 +1706,12 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/release5-causes-20261112/evidence/documents_diff.json",
+     "path": ".cache/archive-release/investigations/release5-causes-20261112/evidence/documents_diff.json",
      "sha256": "2e6a979b30e1391b9474475a1dc254186459c7b4f0add657d33126daae264a6e",
      "size": 5478
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/nightly/candidate/archive-daily/daily-summary.json",
+     "path": ".cache/archive-release/nightly/candidate/archive-daily/daily-summary.json",
      "sha256": "e02b3343a148e0e522ad569f4f87c188b9b6ab96b4edd100c7aa0c2dccb4f8ed",
      "size": 3108613
     }
@@ -1727,12 +1727,12 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/release5-causes-20261112/evidence/documents_diff.json",
+     "path": ".cache/archive-release/investigations/release5-causes-20261112/evidence/documents_diff.json",
      "sha256": "2e6a979b30e1391b9474475a1dc254186459c7b4f0add657d33126daae264a6e",
      "size": 5478
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/nightly/candidate/archive-daily/daily-summary.json",
+     "path": ".cache/archive-release/nightly/candidate/archive-daily/daily-summary.json",
      "sha256": "e02b3343a148e0e522ad569f4f87c188b9b6ab96b4edd100c7aa0c2dccb4f8ed",
      "size": 3108613
     }
@@ -1749,12 +1749,12 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/release5-causes-20261112/evidence/documents_diff.json",
+     "path": ".cache/archive-release/investigations/release5-causes-20261112/evidence/documents_diff.json",
      "sha256": "2e6a979b30e1391b9474475a1dc254186459c7b4f0add657d33126daae264a6e",
      "size": 5478
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/nightly/candidate/archive-daily/daily-summary.json",
+     "path": ".cache/archive-release/nightly/candidate/archive-daily/daily-summary.json",
      "sha256": "e02b3343a148e0e522ad569f4f87c188b9b6ab96b4edd100c7aa0c2dccb4f8ed",
      "size": 3108613
     }
@@ -1770,12 +1770,12 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/release5-causes-20261112/evidence/documents_diff.json",
+     "path": ".cache/archive-release/investigations/release5-causes-20261112/evidence/documents_diff.json",
      "sha256": "2e6a979b30e1391b9474475a1dc254186459c7b4f0add657d33126daae264a6e",
      "size": 5478
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/nightly/candidate/archive-daily/daily-summary.json",
+     "path": ".cache/archive-release/nightly/candidate/archive-daily/daily-summary.json",
      "sha256": "e02b3343a148e0e522ad569f4f87c188b9b6ab96b4edd100c7aa0c2dccb4f8ed",
      "size": 3108613
     }
@@ -1792,12 +1792,12 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/release5-causes-20261112/evidence/documents_diff.json",
+     "path": ".cache/archive-release/investigations/release5-causes-20261112/evidence/documents_diff.json",
      "sha256": "2e6a979b30e1391b9474475a1dc254186459c7b4f0add657d33126daae264a6e",
      "size": 5478
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/nightly/candidate/archive-daily/daily-summary.json",
+     "path": ".cache/archive-release/nightly/candidate/archive-daily/daily-summary.json",
      "sha256": "e02b3343a148e0e522ad569f4f87c188b9b6ab96b4edd100c7aa0c2dccb4f8ed",
      "size": 3108613
     }
@@ -1813,12 +1813,12 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/release5-causes-20261112/evidence/documents_diff.json",
+     "path": ".cache/archive-release/investigations/release5-causes-20261112/evidence/documents_diff.json",
      "sha256": "2e6a979b30e1391b9474475a1dc254186459c7b4f0add657d33126daae264a6e",
      "size": 5478
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/nightly/candidate/archive-daily/daily-summary.json",
+     "path": ".cache/archive-release/nightly/candidate/archive-daily/daily-summary.json",
      "sha256": "e02b3343a148e0e522ad569f4f87c188b9b6ab96b4edd100c7aa0c2dccb4f8ed",
      "size": 3108613
     }
@@ -1835,12 +1835,12 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/release5-causes-20261112/evidence/documents_diff.json",
+     "path": ".cache/archive-release/investigations/release5-causes-20261112/evidence/documents_diff.json",
      "sha256": "2e6a979b30e1391b9474475a1dc254186459c7b4f0add657d33126daae264a6e",
      "size": 5478
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/nightly/candidate/archive-daily/daily-summary.json",
+     "path": ".cache/archive-release/nightly/candidate/archive-daily/daily-summary.json",
      "sha256": "e02b3343a148e0e522ad569f4f87c188b9b6ab96b4edd100c7aa0c2dccb4f8ed",
      "size": 3108613
     }
@@ -1858,12 +1858,12 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/release5-causes-20261112/evidence/witnesses_videos_urls.json",
+     "path": ".cache/archive-release/investigations/release5-causes-20261112/evidence/witnesses_videos_urls.json",
      "sha256": "abcdf5fa7a8e6245782b4fa247f43fbd64a288f4afee841506f39835207cc18d",
      "size": 1088
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/nightly/candidate/archive-daily/daily-summary.json",
+     "path": ".cache/archive-release/nightly/candidate/archive-daily/daily-summary.json",
      "sha256": "e02b3343a148e0e522ad569f4f87c188b9b6ab96b4edd100c7aa0c2dccb4f8ed",
      "size": 3108613
     }
@@ -1881,12 +1881,12 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/release5-causes-20261112/evidence/witnesses_videos_urls.json",
+     "path": ".cache/archive-release/investigations/release5-causes-20261112/evidence/witnesses_videos_urls.json",
      "sha256": "abcdf5fa7a8e6245782b4fa247f43fbd64a288f4afee841506f39835207cc18d",
      "size": 1088
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/nightly/candidate/archive-daily/daily-summary.json",
+     "path": ".cache/archive-release/nightly/candidate/archive-daily/daily-summary.json",
      "sha256": "e02b3343a148e0e522ad569f4f87c188b9b6ab96b4edd100c7aa0c2dccb4f8ed",
      "size": 3108613
     }
@@ -1904,12 +1904,12 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/release5-causes-20261112/evidence/witnesses_videos_urls.json",
+     "path": ".cache/archive-release/investigations/release5-causes-20261112/evidence/witnesses_videos_urls.json",
      "sha256": "abcdf5fa7a8e6245782b4fa247f43fbd64a288f4afee841506f39835207cc18d",
      "size": 1088
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/nightly/candidate/archive-daily/daily-summary.json",
+     "path": ".cache/archive-release/nightly/candidate/archive-daily/daily-summary.json",
      "sha256": "e02b3343a148e0e522ad569f4f87c188b9b6ab96b4edd100c7aa0c2dccb4f8ed",
      "size": 3108613
     }
@@ -1927,12 +1927,12 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/release5-causes-20261112/evidence/witnesses_videos_urls.json",
+     "path": ".cache/archive-release/investigations/release5-causes-20261112/evidence/witnesses_videos_urls.json",
      "sha256": "abcdf5fa7a8e6245782b4fa247f43fbd64a288f4afee841506f39835207cc18d",
      "size": 1088
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/nightly/candidate/archive-daily/daily-summary.json",
+     "path": ".cache/archive-release/nightly/candidate/archive-daily/daily-summary.json",
      "sha256": "e02b3343a148e0e522ad569f4f87c188b9b6ab96b4edd100c7aa0c2dccb4f8ed",
      "size": 3108613
     }
@@ -1950,12 +1950,12 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/release5-causes-20261112/evidence/witnesses_videos_urls.json",
+     "path": ".cache/archive-release/investigations/release5-causes-20261112/evidence/witnesses_videos_urls.json",
      "sha256": "abcdf5fa7a8e6245782b4fa247f43fbd64a288f4afee841506f39835207cc18d",
      "size": 1088
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/nightly/candidate/archive-daily/daily-summary.json",
+     "path": ".cache/archive-release/nightly/candidate/archive-daily/daily-summary.json",
      "sha256": "e02b3343a148e0e522ad569f4f87c188b9b6ab96b4edd100c7aa0c2dccb4f8ed",
      "size": 3108613
     }
@@ -1973,12 +1973,12 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/release5-causes-20261112/evidence/witnesses_videos_urls.json",
+     "path": ".cache/archive-release/investigations/release5-causes-20261112/evidence/witnesses_videos_urls.json",
      "sha256": "abcdf5fa7a8e6245782b4fa247f43fbd64a288f4afee841506f39835207cc18d",
      "size": 1088
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/nightly/candidate/archive-daily/daily-summary.json",
+     "path": ".cache/archive-release/nightly/candidate/archive-daily/daily-summary.json",
      "sha256": "e02b3343a148e0e522ad569f4f87c188b9b6ab96b4edd100c7aa0c2dccb4f8ed",
      "size": 3108613
     }
@@ -1996,12 +1996,12 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/release5-causes-20261112/evidence/witnesses_videos_urls.json",
+     "path": ".cache/archive-release/investigations/release5-causes-20261112/evidence/witnesses_videos_urls.json",
      "sha256": "abcdf5fa7a8e6245782b4fa247f43fbd64a288f4afee841506f39835207cc18d",
      "size": 1088
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/nightly/candidate/archive-daily/daily-summary.json",
+     "path": ".cache/archive-release/nightly/candidate/archive-daily/daily-summary.json",
      "sha256": "e02b3343a148e0e522ad569f4f87c188b9b6ab96b4edd100c7aa0c2dccb4f8ed",
      "size": 3108613
     }
@@ -2019,12 +2019,12 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/release5-causes-20261112/evidence/witnesses_videos_urls.json",
+     "path": ".cache/archive-release/investigations/release5-causes-20261112/evidence/witnesses_videos_urls.json",
      "sha256": "abcdf5fa7a8e6245782b4fa247f43fbd64a288f4afee841506f39835207cc18d",
      "size": 1088
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/nightly/candidate/archive-daily/daily-summary.json",
+     "path": ".cache/archive-release/nightly/candidate/archive-daily/daily-summary.json",
      "sha256": "e02b3343a148e0e522ad569f4f87c188b9b6ab96b4edd100c7aa0c2dccb4f8ed",
      "size": 3108613
     }
@@ -2041,12 +2041,12 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/release5-causes-20261112/evidence/documents_diff.json",
+     "path": ".cache/archive-release/investigations/release5-causes-20261112/evidence/documents_diff.json",
      "sha256": "2e6a979b30e1391b9474475a1dc254186459c7b4f0add657d33126daae264a6e",
      "size": 5478
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/nightly/candidate/archive-daily/daily-summary.json",
+     "path": ".cache/archive-release/nightly/candidate/archive-daily/daily-summary.json",
      "sha256": "e02b3343a148e0e522ad569f4f87c188b9b6ab96b4edd100c7aa0c2dccb4f8ed",
      "size": 3108613
     }
@@ -2062,12 +2062,12 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/release5-causes-20261112/evidence/documents_diff.json",
+     "path": ".cache/archive-release/investigations/release5-causes-20261112/evidence/documents_diff.json",
      "sha256": "2e6a979b30e1391b9474475a1dc254186459c7b4f0add657d33126daae264a6e",
      "size": 5478
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/nightly/candidate/archive-daily/daily-summary.json",
+     "path": ".cache/archive-release/nightly/candidate/archive-daily/daily-summary.json",
      "sha256": "e02b3343a148e0e522ad569f4f87c188b9b6ab96b4edd100c7aa0c2dccb4f8ed",
      "size": 3108613
     }
@@ -2084,12 +2084,12 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/release5-causes-20261112/evidence/documents_diff.json",
+     "path": ".cache/archive-release/investigations/release5-causes-20261112/evidence/documents_diff.json",
      "sha256": "2e6a979b30e1391b9474475a1dc254186459c7b4f0add657d33126daae264a6e",
      "size": 5478
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/nightly/candidate/archive-daily/daily-summary.json",
+     "path": ".cache/archive-release/nightly/candidate/archive-daily/daily-summary.json",
      "sha256": "e02b3343a148e0e522ad569f4f87c188b9b6ab96b4edd100c7aa0c2dccb4f8ed",
      "size": 3108613
     }
@@ -2105,7 +2105,7 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/release5-causes-20261112/evidence/witnesses_videos_urls.json",
+     "path": ".cache/archive-release/investigations/release5-causes-20261112/evidence/witnesses_videos_urls.json",
      "sha256": "abcdf5fa7a8e6245782b4fa247f43fbd64a288f4afee841506f39835207cc18d",
      "size": 1088
     }
@@ -2121,7 +2121,7 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/release5-causes-20261112/evidence/witnesses_videos_urls.json",
+     "path": ".cache/archive-release/investigations/release5-causes-20261112/evidence/witnesses_videos_urls.json",
      "sha256": "abcdf5fa7a8e6245782b4fa247f43fbd64a288f4afee841506f39835207cc18d",
      "size": 1088
     }
@@ -2138,12 +2138,12 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/release5-causes-20261112/evidence/witnesses_videos_urls.json",
+     "path": ".cache/archive-release/investigations/release5-causes-20261112/evidence/witnesses_videos_urls.json",
      "sha256": "abcdf5fa7a8e6245782b4fa247f43fbd64a288f4afee841506f39835207cc18d",
      "size": 1088
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/wave3-lake-backfill-20261112/conservation-proof.json",
+     "path": ".cache/archive-release/investigations/wave3-lake-backfill-20261112/conservation-proof.json",
      "sha256": "d787142e3222143da47a3fa84e5b0885fb276ada535743cdf149ddbca8cac3e0",
      "size": 1031
     }
@@ -2159,7 +2159,7 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/release5-causes-20261112/evidence/witnesses_videos_urls.json",
+     "path": ".cache/archive-release/investigations/release5-causes-20261112/evidence/witnesses_videos_urls.json",
      "sha256": "abcdf5fa7a8e6245782b4fa247f43fbd64a288f4afee841506f39835207cc18d",
      "size": 1088
     }
@@ -2176,7 +2176,7 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/release5-causes-20261112/evidence/witnesses_videos_urls.json",
+     "path": ".cache/archive-release/investigations/release5-causes-20261112/evidence/witnesses_videos_urls.json",
      "sha256": "abcdf5fa7a8e6245782b4fa247f43fbd64a288f4afee841506f39835207cc18d",
      "size": 1088
     }
@@ -2193,12 +2193,12 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/release5-causes-20261112/evidence/witnesses_videos_urls.json",
+     "path": ".cache/archive-release/investigations/release5-causes-20261112/evidence/witnesses_videos_urls.json",
      "sha256": "abcdf5fa7a8e6245782b4fa247f43fbd64a288f4afee841506f39835207cc18d",
      "size": 1088
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/wave3-lake-backfill-20261112/conservation-proof.json",
+     "path": ".cache/archive-release/investigations/wave3-lake-backfill-20261112/conservation-proof.json",
      "sha256": "d787142e3222143da47a3fa84e5b0885fb276ada535743cdf149ddbca8cac3e0",
      "size": 1031
     }
@@ -2215,12 +2215,12 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/release5-causes-20261112/evidence/witnesses_videos_urls.json",
+     "path": ".cache/archive-release/investigations/release5-causes-20261112/evidence/witnesses_videos_urls.json",
      "sha256": "abcdf5fa7a8e6245782b4fa247f43fbd64a288f4afee841506f39835207cc18d",
      "size": 1088
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/wave3-lake-backfill-20261112/conservation-proof.json",
+     "path": ".cache/archive-release/investigations/wave3-lake-backfill-20261112/conservation-proof.json",
      "sha256": "d787142e3222143da47a3fa84e5b0885fb276ada535743cdf149ddbca8cac3e0",
      "size": 1031
     }
@@ -2239,12 +2239,12 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/release5-causes-20261112/evidence/witnesses_videos_urls.json",
+     "path": ".cache/archive-release/investigations/release5-causes-20261112/evidence/witnesses_videos_urls.json",
      "sha256": "abcdf5fa7a8e6245782b4fa247f43fbd64a288f4afee841506f39835207cc18d",
      "size": 1088
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/wave3-lake-backfill-20261112/conservation-proof.json",
+     "path": ".cache/archive-release/investigations/wave3-lake-backfill-20261112/conservation-proof.json",
      "sha256": "d787142e3222143da47a3fa84e5b0885fb276ada535743cdf149ddbca8cac3e0",
      "size": 1031
     }
@@ -2261,7 +2261,7 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/release5-causes-20261112/evidence/witnesses_videos_urls.json",
+     "path": ".cache/archive-release/investigations/release5-causes-20261112/evidence/witnesses_videos_urls.json",
      "sha256": "abcdf5fa7a8e6245782b4fa247f43fbd64a288f4afee841506f39835207cc18d",
      "size": 1088
     }
@@ -2278,12 +2278,12 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/release5-causes-20261112/evidence/witnesses_videos_urls.json",
+     "path": ".cache/archive-release/investigations/release5-causes-20261112/evidence/witnesses_videos_urls.json",
      "sha256": "abcdf5fa7a8e6245782b4fa247f43fbd64a288f4afee841506f39835207cc18d",
      "size": 1088
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/wave3-lake-backfill-20261112/conservation-proof.json",
+     "path": ".cache/archive-release/investigations/wave3-lake-backfill-20261112/conservation-proof.json",
      "sha256": "d787142e3222143da47a3fa84e5b0885fb276ada535743cdf149ddbca8cac3e0",
      "size": 1031
     }
@@ -2301,12 +2301,12 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/release5-causes-20261112/evidence/witnesses_videos_urls.json",
+     "path": ".cache/archive-release/investigations/release5-causes-20261112/evidence/witnesses_videos_urls.json",
      "sha256": "abcdf5fa7a8e6245782b4fa247f43fbd64a288f4afee841506f39835207cc18d",
      "size": 1088
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/wave3-lake-backfill-20261112/conservation-proof.json",
+     "path": ".cache/archive-release/investigations/wave3-lake-backfill-20261112/conservation-proof.json",
      "sha256": "d787142e3222143da47a3fa84e5b0885fb276ada535743cdf149ddbca8cac3e0",
      "size": 1031
     }
@@ -2324,12 +2324,12 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/release5-causes-20261112/evidence/witnesses_videos_urls.json",
+     "path": ".cache/archive-release/investigations/release5-causes-20261112/evidence/witnesses_videos_urls.json",
      "sha256": "abcdf5fa7a8e6245782b4fa247f43fbd64a288f4afee841506f39835207cc18d",
      "size": 1088
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/wave3-lake-backfill-20261112/conservation-proof.json",
+     "path": ".cache/archive-release/investigations/wave3-lake-backfill-20261112/conservation-proof.json",
      "sha256": "d787142e3222143da47a3fa84e5b0885fb276ada535743cdf149ddbca8cac3e0",
      "size": 1031
     }
@@ -2348,7 +2348,7 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/release5-causes-20261112/evidence/witnesses_videos_urls.json",
+     "path": ".cache/archive-release/investigations/release5-causes-20261112/evidence/witnesses_videos_urls.json",
      "sha256": "abcdf5fa7a8e6245782b4fa247f43fbd64a288f4afee841506f39835207cc18d",
      "size": 1088
     }
@@ -2365,12 +2365,12 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/release5-causes-20261112/evidence/witnesses_videos_urls.json",
+     "path": ".cache/archive-release/investigations/release5-causes-20261112/evidence/witnesses_videos_urls.json",
      "sha256": "abcdf5fa7a8e6245782b4fa247f43fbd64a288f4afee841506f39835207cc18d",
      "size": 1088
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/wave3-lake-backfill-20261112/conservation-proof.json",
+     "path": ".cache/archive-release/investigations/wave3-lake-backfill-20261112/conservation-proof.json",
      "sha256": "d787142e3222143da47a3fa84e5b0885fb276ada535743cdf149ddbca8cac3e0",
      "size": 1031
     }

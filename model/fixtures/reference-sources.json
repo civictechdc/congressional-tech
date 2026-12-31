@@ -23,7 +23,7 @@
       "line": 776340,
       "index": 0,
       "item": [
-        "/Users/mikewolfd/hearing-text/docs_house/100052.html",
+        "/path/to/hearing-text/docs_house/100052.html",
         "3f7b26d26c57910aa2fad35fccfcd08d0caf09dc7a9ac59e3e5078992cb4744f"
       ]
     },
@@ -31,7 +31,7 @@
       "line": 776340,
       "index": 1,
       "item": [
-        "/Users/mikewolfd/hearing-text/docs_house/100097.html",
+        "/path/to/hearing-text/docs_house/100097.html",
         "e4efa839d93ec5f454e44f73bf44ed48a77c1353048d862cce475ab546f49728"
       ]
     }

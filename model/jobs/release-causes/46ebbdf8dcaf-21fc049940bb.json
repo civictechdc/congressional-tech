@@ -13,27 +13,27 @@
       ],
       "evidence": [
         {
-          "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261112-pin/pin-footer-evidence.json",
+          "path": ".cache/archive-release/release-20261112-pin/pin-footer-evidence.json",
           "sha256": "f1679bb7ab6870e9d10952333b4dcb2ae762b739bf834aa44db32cfed93701f6",
           "size": 5900
         },
         {
-          "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/docspec-feedback-20261110/refactor/one-line/ol_expected_flag_changes.tsv",
+          "path": ".cache/archive-release/investigations/docspec-feedback-20261110/refactor/one-line/ol_expected_flag_changes.tsv",
           "sha256": "c8f29b20b8e84cacb2d0cb7864e7fa1dd2a4e8f75db6b34528ec718329d999ac",
           "size": 5410
         },
         {
-          "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/docspec-feedback-20261110/refactor/one-line/ol_pin_step5-2.json",
+          "path": ".cache/archive-release/investigations/docspec-feedback-20261110/refactor/one-line/ol_pin_step5-2.json",
           "sha256": "7f2f75ef9ec3a63c6214b2de697b6e3f74794085027086e51b777aade311a1c0",
           "size": 126020
         },
         {
-          "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/docspec-feedback-20261110/refactor/pin-move/sm-candidate-2.json",
+          "path": ".cache/archive-release/investigations/docspec-feedback-20261110/refactor/pin-move/sm-candidate-2.json",
           "sha256": "dab4c69677e9988c0faa113485c2bbf139df65b9d73c749fdc48413754d3c813",
           "size": 184492
         },
         {
-          "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/docspec-feedback-20261110/refactor/pin-move/real-lake-metadata-2/meeting_records.metadata.json",
+          "path": ".cache/archive-release/investigations/docspec-feedback-20261110/refactor/pin-move/real-lake-metadata-2/meeting_records.metadata.json",
           "sha256": "53f1553f809c34ccc0cbda76eeee3b6a2efa8d8ef337dcad4b3c23c00760951f",
           "size": 1806
         }
@@ -49,27 +49,27 @@
       ],
       "evidence": [
         {
-          "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261112-pin/pin-footer-evidence.json",
+          "path": ".cache/archive-release/release-20261112-pin/pin-footer-evidence.json",
           "sha256": "f1679bb7ab6870e9d10952333b4dcb2ae762b739bf834aa44db32cfed93701f6",
           "size": 5900
         },
         {
-          "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/docspec-feedback-20261110/refactor/one-line/ol_expected_flag_changes.tsv",
+          "path": ".cache/archive-release/investigations/docspec-feedback-20261110/refactor/one-line/ol_expected_flag_changes.tsv",
           "sha256": "c8f29b20b8e84cacb2d0cb7864e7fa1dd2a4e8f75db6b34528ec718329d999ac",
           "size": 5410
         },
         {
-          "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/docspec-feedback-20261110/refactor/one-line/ol_pin_step5-2.json",
+          "path": ".cache/archive-release/investigations/docspec-feedback-20261110/refactor/one-line/ol_pin_step5-2.json",
           "sha256": "7f2f75ef9ec3a63c6214b2de697b6e3f74794085027086e51b777aade311a1c0",
           "size": 126020
         },
         {
-          "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/docspec-feedback-20261110/refactor/pin-move/sm-candidate-2.json",
+          "path": ".cache/archive-release/investigations/docspec-feedback-20261110/refactor/pin-move/sm-candidate-2.json",
           "sha256": "dab4c69677e9988c0faa113485c2bbf139df65b9d73c749fdc48413754d3c813",
           "size": 184492
         },
         {
-          "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/docspec-feedback-20261110/refactor/pin-move/real-lake-metadata-2/meeting_records.metadata.json",
+          "path": ".cache/archive-release/investigations/docspec-feedback-20261110/refactor/pin-move/real-lake-metadata-2/meeting_records.metadata.json",
           "sha256": "53f1553f809c34ccc0cbda76eeee3b6a2efa8d8ef337dcad4b3c23c00760951f",
           "size": 1806
         }
@@ -85,27 +85,27 @@
       ],
       "evidence": [
         {
-          "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261112-pin/pin-footer-evidence.json",
+          "path": ".cache/archive-release/release-20261112-pin/pin-footer-evidence.json",
           "sha256": "f1679bb7ab6870e9d10952333b4dcb2ae762b739bf834aa44db32cfed93701f6",
           "size": 5900
         },
         {
-          "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/docspec-feedback-20261110/refactor/one-line/ol_expected_flag_changes.tsv",
+          "path": ".cache/archive-release/investigations/docspec-feedback-20261110/refactor/one-line/ol_expected_flag_changes.tsv",
           "sha256": "c8f29b20b8e84cacb2d0cb7864e7fa1dd2a4e8f75db6b34528ec718329d999ac",
           "size": 5410
         },
         {
-          "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/docspec-feedback-20261110/refactor/one-line/ol_pin_step5-2.json",
+          "path": ".cache/archive-release/investigations/docspec-feedback-20261110/refactor/one-line/ol_pin_step5-2.json",
           "sha256": "7f2f75ef9ec3a63c6214b2de697b6e3f74794085027086e51b777aade311a1c0",
           "size": 126020
         },
         {
-          "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/docspec-feedback-20261110/refactor/pin-move/sm-candidate-2.json",
+          "path": ".cache/archive-release/investigations/docspec-feedback-20261110/refactor/pin-move/sm-candidate-2.json",
           "sha256": "dab4c69677e9988c0faa113485c2bbf139df65b9d73c749fdc48413754d3c813",
           "size": 184492
         },
         {
-          "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/docspec-feedback-20261110/refactor/pin-move/real-lake-metadata-2/meeting_records.metadata.json",
+          "path": ".cache/archive-release/investigations/docspec-feedback-20261110/refactor/pin-move/real-lake-metadata-2/meeting_records.metadata.json",
           "sha256": "53f1553f809c34ccc0cbda76eeee3b6a2efa8d8ef337dcad4b3c23c00760951f",
           "size": 1806
         }
@@ -122,27 +122,27 @@
       ],
       "evidence": [
         {
-          "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261112-pin/pin-footer-evidence.json",
+          "path": ".cache/archive-release/release-20261112-pin/pin-footer-evidence.json",
           "sha256": "f1679bb7ab6870e9d10952333b4dcb2ae762b739bf834aa44db32cfed93701f6",
           "size": 5900
         },
         {
-          "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/docspec-feedback-20261110/refactor/one-line/ol_expected_flag_changes.tsv",
+          "path": ".cache/archive-release/investigations/docspec-feedback-20261110/refactor/one-line/ol_expected_flag_changes.tsv",
           "sha256": "c8f29b20b8e84cacb2d0cb7864e7fa1dd2a4e8f75db6b34528ec718329d999ac",
           "size": 5410
         },
         {
-          "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/docspec-feedback-20261110/refactor/one-line/ol_pin_step5-2.json",
+          "path": ".cache/archive-release/investigations/docspec-feedback-20261110/refactor/one-line/ol_pin_step5-2.json",
           "sha256": "7f2f75ef9ec3a63c6214b2de697b6e3f74794085027086e51b777aade311a1c0",
           "size": 126020
         },
         {
-          "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/docspec-feedback-20261110/refactor/pin-move/sm-candidate-2.json",
+          "path": ".cache/archive-release/investigations/docspec-feedback-20261110/refactor/pin-move/sm-candidate-2.json",
           "sha256": "dab4c69677e9988c0faa113485c2bbf139df65b9d73c749fdc48413754d3c813",
           "size": 184492
         },
         {
-          "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/docspec-feedback-20261110/refactor/pin-move/real-lake-metadata-2/meeting_records.metadata.json",
+          "path": ".cache/archive-release/investigations/docspec-feedback-20261110/refactor/pin-move/real-lake-metadata-2/meeting_records.metadata.json",
           "sha256": "53f1553f809c34ccc0cbda76eeee3b6a2efa8d8ef337dcad4b3c23c00760951f",
           "size": 1806
         }
@@ -158,27 +158,27 @@
       ],
       "evidence": [
         {
-          "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261112-pin/pin-footer-evidence.json",
+          "path": ".cache/archive-release/release-20261112-pin/pin-footer-evidence.json",
           "sha256": "f1679bb7ab6870e9d10952333b4dcb2ae762b739bf834aa44db32cfed93701f6",
           "size": 5900
         },
         {
-          "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/docspec-feedback-20261110/refactor/one-line/ol_expected_flag_changes.tsv",
+          "path": ".cache/archive-release/investigations/docspec-feedback-20261110/refactor/one-line/ol_expected_flag_changes.tsv",
           "sha256": "c8f29b20b8e84cacb2d0cb7864e7fa1dd2a4e8f75db6b34528ec718329d999ac",
           "size": 5410
         },
         {
-          "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/docspec-feedback-20261110/refactor/one-line/ol_pin_step5-2.json",
+          "path": ".cache/archive-release/investigations/docspec-feedback-20261110/refactor/one-line/ol_pin_step5-2.json",
           "sha256": "7f2f75ef9ec3a63c6214b2de697b6e3f74794085027086e51b777aade311a1c0",
           "size": 126020
         },
         {
-          "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/docspec-feedback-20261110/refactor/pin-move/sm-candidate-2.json",
+          "path": ".cache/archive-release/investigations/docspec-feedback-20261110/refactor/pin-move/sm-candidate-2.json",
           "sha256": "dab4c69677e9988c0faa113485c2bbf139df65b9d73c749fdc48413754d3c813",
           "size": 184492
         },
         {
-          "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/docspec-feedback-20261110/refactor/pin-move/real-lake-metadata-2/meeting_records.metadata.json",
+          "path": ".cache/archive-release/investigations/docspec-feedback-20261110/refactor/pin-move/real-lake-metadata-2/meeting_records.metadata.json",
           "sha256": "53f1553f809c34ccc0cbda76eeee3b6a2efa8d8ef337dcad4b3c23c00760951f",
           "size": 1806
         }
@@ -194,27 +194,27 @@
       ],
       "evidence": [
         {
-          "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261112-pin/pin-footer-evidence.json",
+          "path": ".cache/archive-release/release-20261112-pin/pin-footer-evidence.json",
           "sha256": "f1679bb7ab6870e9d10952333b4dcb2ae762b739bf834aa44db32cfed93701f6",
           "size": 5900
         },
         {
-          "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/docspec-feedback-20261110/refactor/one-line/ol_expected_flag_changes.tsv",
+          "path": ".cache/archive-release/investigations/docspec-feedback-20261110/refactor/one-line/ol_expected_flag_changes.tsv",
           "sha256": "c8f29b20b8e84cacb2d0cb7864e7fa1dd2a4e8f75db6b34528ec718329d999ac",
           "size": 5410
         },
         {
-          "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/docspec-feedback-20261110/refactor/one-line/ol_pin_step5-2.json",
+          "path": ".cache/archive-release/investigations/docspec-feedback-20261110/refactor/one-line/ol_pin_step5-2.json",
           "sha256": "7f2f75ef9ec3a63c6214b2de697b6e3f74794085027086e51b777aade311a1c0",
           "size": 126020
         },
         {
-          "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/docspec-feedback-20261110/refactor/pin-move/sm-candidate-2.json",
+          "path": ".cache/archive-release/investigations/docspec-feedback-20261110/refactor/pin-move/sm-candidate-2.json",
           "sha256": "dab4c69677e9988c0faa113485c2bbf139df65b9d73c749fdc48413754d3c813",
           "size": 184492
         },
         {
-          "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/docspec-feedback-20261110/refactor/pin-move/real-lake-metadata-2/meeting_records.metadata.json",
+          "path": ".cache/archive-release/investigations/docspec-feedback-20261110/refactor/pin-move/real-lake-metadata-2/meeting_records.metadata.json",
           "sha256": "53f1553f809c34ccc0cbda76eeee3b6a2efa8d8ef337dcad4b3c23c00760951f",
           "size": 1806
         }
@@ -230,27 +230,27 @@
       ],
       "evidence": [
         {
-          "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261112-pin/pin-footer-evidence.json",
+          "path": ".cache/archive-release/release-20261112-pin/pin-footer-evidence.json",
           "sha256": "f1679bb7ab6870e9d10952333b4dcb2ae762b739bf834aa44db32cfed93701f6",
           "size": 5900
         },
         {
-          "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/docspec-feedback-20261110/refactor/one-line/ol_expected_flag_changes.tsv",
+          "path": ".cache/archive-release/investigations/docspec-feedback-20261110/refactor/one-line/ol_expected_flag_changes.tsv",
           "sha256": "c8f29b20b8e84cacb2d0cb7864e7fa1dd2a4e8f75db6b34528ec718329d999ac",
           "size": 5410
         },
         {
-          "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/docspec-feedback-20261110/refactor/one-line/ol_pin_step5-2.json",
+          "path": ".cache/archive-release/investigations/docspec-feedback-20261110/refactor/one-line/ol_pin_step5-2.json",
           "sha256": "7f2f75ef9ec3a63c6214b2de697b6e3f74794085027086e51b777aade311a1c0",
           "size": 126020
         },
         {
-          "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/docspec-feedback-20261110/refactor/pin-move/sm-candidate-2.json",
+          "path": ".cache/archive-release/investigations/docspec-feedback-20261110/refactor/pin-move/sm-candidate-2.json",
           "sha256": "dab4c69677e9988c0faa113485c2bbf139df65b9d73c749fdc48413754d3c813",
           "size": 184492
         },
         {
-          "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/docspec-feedback-20261110/refactor/pin-move/real-lake-metadata-2/meeting_records.metadata.json",
+          "path": ".cache/archive-release/investigations/docspec-feedback-20261110/refactor/pin-move/real-lake-metadata-2/meeting_records.metadata.json",
           "sha256": "53f1553f809c34ccc0cbda76eeee3b6a2efa8d8ef337dcad4b3c23c00760951f",
           "size": 1806
         }
@@ -266,27 +266,27 @@
       ],
       "evidence": [
         {
-          "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261112-pin/pin-footer-evidence.json",
+          "path": ".cache/archive-release/release-20261112-pin/pin-footer-evidence.json",
           "sha256": "f1679bb7ab6870e9d10952333b4dcb2ae762b739bf834aa44db32cfed93701f6",
           "size": 5900
         },
         {
-          "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/docspec-feedback-20261110/refactor/one-line/ol_expected_flag_changes.tsv",
+          "path": ".cache/archive-release/investigations/docspec-feedback-20261110/refactor/one-line/ol_expected_flag_changes.tsv",
           "sha256": "c8f29b20b8e84cacb2d0cb7864e7fa1dd2a4e8f75db6b34528ec718329d999ac",
           "size": 5410
         },
         {
-          "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/docspec-feedback-20261110/refactor/one-line/ol_pin_step5-2.json",
+          "path": ".cache/archive-release/investigations/docspec-feedback-20261110/refactor/one-line/ol_pin_step5-2.json",
           "sha256": "7f2f75ef9ec3a63c6214b2de697b6e3f74794085027086e51b777aade311a1c0",
           "size": 126020
         },
         {
-          "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/docspec-feedback-20261110/refactor/pin-move/sm-candidate-2.json",
+          "path": ".cache/archive-release/investigations/docspec-feedback-20261110/refactor/pin-move/sm-candidate-2.json",
           "sha256": "dab4c69677e9988c0faa113485c2bbf139df65b9d73c749fdc48413754d3c813",
           "size": 184492
         },
         {
-          "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/docspec-feedback-20261110/refactor/pin-move/real-lake-metadata-2/meeting_records.metadata.json",
+          "path": ".cache/archive-release/investigations/docspec-feedback-20261110/refactor/pin-move/real-lake-metadata-2/meeting_records.metadata.json",
           "sha256": "53f1553f809c34ccc0cbda76eeee3b6a2efa8d8ef337dcad4b3c23c00760951f",
           "size": 1806
         }
@@ -303,27 +303,27 @@
       ],
       "evidence": [
         {
-          "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261112-pin/pin-footer-evidence.json",
+          "path": ".cache/archive-release/release-20261112-pin/pin-footer-evidence.json",
           "sha256": "f1679bb7ab6870e9d10952333b4dcb2ae762b739bf834aa44db32cfed93701f6",
           "size": 5900
         },
         {
-          "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/docspec-feedback-20261110/refactor/one-line/ol_expected_flag_changes.tsv",
+          "path": ".cache/archive-release/investigations/docspec-feedback-20261110/refactor/one-line/ol_expected_flag_changes.tsv",
           "sha256": "c8f29b20b8e84cacb2d0cb7864e7fa1dd2a4e8f75db6b34528ec718329d999ac",
           "size": 5410
         },
         {
-          "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/docspec-feedback-20261110/refactor/one-line/ol_pin_step5-2.json",
+          "path": ".cache/archive-release/investigations/docspec-feedback-20261110/refactor/one-line/ol_pin_step5-2.json",
           "sha256": "7f2f75ef9ec3a63c6214b2de697b6e3f74794085027086e51b777aade311a1c0",
           "size": 126020
         },
         {
-          "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/docspec-feedback-20261110/refactor/pin-move/sm-candidate-2.json",
+          "path": ".cache/archive-release/investigations/docspec-feedback-20261110/refactor/pin-move/sm-candidate-2.json",
           "sha256": "dab4c69677e9988c0faa113485c2bbf139df65b9d73c749fdc48413754d3c813",
           "size": 184492
         },
         {
-          "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/docspec-feedback-20261110/refactor/pin-move/real-lake-metadata-2/meeting_records.metadata.json",
+          "path": ".cache/archive-release/investigations/docspec-feedback-20261110/refactor/pin-move/real-lake-metadata-2/meeting_records.metadata.json",
           "sha256": "53f1553f809c34ccc0cbda76eeee3b6a2efa8d8ef337dcad4b3c23c00760951f",
           "size": 1806
         }
@@ -339,27 +339,27 @@
       ],
       "evidence": [
         {
-          "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261112-pin/pin-footer-evidence.json",
+          "path": ".cache/archive-release/release-20261112-pin/pin-footer-evidence.json",
           "sha256": "f1679bb7ab6870e9d10952333b4dcb2ae762b739bf834aa44db32cfed93701f6",
           "size": 5900
         },
         {
-          "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/docspec-feedback-20261110/refactor/one-line/ol_expected_flag_changes.tsv",
+          "path": ".cache/archive-release/investigations/docspec-feedback-20261110/refactor/one-line/ol_expected_flag_changes.tsv",
           "sha256": "c8f29b20b8e84cacb2d0cb7864e7fa1dd2a4e8f75db6b34528ec718329d999ac",
           "size": 5410
         },
         {
-          "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/docspec-feedback-20261110/refactor/one-line/ol_pin_step5-2.json",
+          "path": ".cache/archive-release/investigations/docspec-feedback-20261110/refactor/one-line/ol_pin_step5-2.json",
           "sha256": "7f2f75ef9ec3a63c6214b2de697b6e3f74794085027086e51b777aade311a1c0",
           "size": 126020
         },
         {
-          "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/docspec-feedback-20261110/refactor/pin-move/sm-candidate-2.json",
+          "path": ".cache/archive-release/investigations/docspec-feedback-20261110/refactor/pin-move/sm-candidate-2.json",
           "sha256": "dab4c69677e9988c0faa113485c2bbf139df65b9d73c749fdc48413754d3c813",
           "size": 184492
         },
         {
-          "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/docspec-feedback-20261110/refactor/pin-move/real-lake-metadata-2/meeting_records.metadata.json",
+          "path": ".cache/archive-release/investigations/docspec-feedback-20261110/refactor/pin-move/real-lake-metadata-2/meeting_records.metadata.json",
           "sha256": "53f1553f809c34ccc0cbda76eeee3b6a2efa8d8ef337dcad4b3c23c00760951f",
           "size": 1806
         }
@@ -376,27 +376,27 @@
       ],
       "evidence": [
         {
-          "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261112-pin/pin-footer-evidence.json",
+          "path": ".cache/archive-release/release-20261112-pin/pin-footer-evidence.json",
           "sha256": "f1679bb7ab6870e9d10952333b4dcb2ae762b739bf834aa44db32cfed93701f6",
           "size": 5900
         },
         {
-          "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/docspec-feedback-20261110/refactor/one-line/ol_expected_flag_changes.tsv",
+          "path": ".cache/archive-release/investigations/docspec-feedback-20261110/refactor/one-line/ol_expected_flag_changes.tsv",
           "sha256": "c8f29b20b8e84cacb2d0cb7864e7fa1dd2a4e8f75db6b34528ec718329d999ac",
           "size": 5410
         },
         {
-          "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/docspec-feedback-20261110/refactor/one-line/ol_pin_step5-2.json",
+          "path": ".cache/archive-release/investigations/docspec-feedback-20261110/refactor/one-line/ol_pin_step5-2.json",
           "sha256": "7f2f75ef9ec3a63c6214b2de697b6e3f74794085027086e51b777aade311a1c0",
           "size": 126020
         },
         {
-          "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/docspec-feedback-20261110/refactor/pin-move/sm-candidate-2.json",
+          "path": ".cache/archive-release/investigations/docspec-feedback-20261110/refactor/pin-move/sm-candidate-2.json",
           "sha256": "dab4c69677e9988c0faa113485c2bbf139df65b9d73c749fdc48413754d3c813",
           "size": 184492
         },
         {
-          "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/docspec-feedback-20261110/refactor/pin-move/real-lake-metadata-2/meeting_records.metadata.json",
+          "path": ".cache/archive-release/investigations/docspec-feedback-20261110/refactor/pin-move/real-lake-metadata-2/meeting_records.metadata.json",
           "sha256": "53f1553f809c34ccc0cbda76eeee3b6a2efa8d8ef337dcad4b3c23c00760951f",
           "size": 1806
         }

@@ -20,7 +20,7 @@
           "method": "GET",
           "package_id": "CHRG-118hhrg58134",
           "part": "summary",
-          "path": "/Users/mikewolfd/Work/corpora/fork-execution-2026-09-21/report-family/acquisition/raw/402e151c3e23471fd472872f7decad3a236a7ce0cba9f95295e0c4f5af5a55d9",
+          "path": "/path/to/corpora/fork-execution-2026-09-21/report-family/acquisition/raw/402e151c3e23471fd472872f7decad3a236a7ce0cba9f95295e0c4f5af5a55d9",
           "sha256": "sha256:402e151c3e23471fd472872f7decad3a236a7ce0cba9f95295e0c4f5af5a55d9",
           "bytes": 1292
         }
@@ -30,7 +30,7 @@
     "file_references": [
       {
         "reference_kind": "file",
-        "original_path": "/Users/mikewolfd/Work/corpora/fork-execution-2026-09-21/report-family/acquisition/raw/402e151c3e23471fd472872f7decad3a236a7ce0cba9f95295e0c4f5af5a55d9",
+        "original_path": "/path/to/corpora/fork-execution-2026-09-21/report-family/acquisition/raw/402e151c3e23471fd472872f7decad3a236a7ce0cba9f95295e0c4f5af5a55d9",
         "pointer_json": "[\"captures\",0,\"path\"]",
         "fidelity": "retained-file",
         "resolution": "digest_verified",

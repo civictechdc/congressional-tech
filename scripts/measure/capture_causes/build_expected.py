@@ -73,7 +73,7 @@ value = dict(
     causes=causes,
     model_effects=[
         dict(cause='m3u8 tracks', rows=2389, reason='Stated 200 Senate HLS playlists become good fetches (ct-bxqa); annex §2 track-m3u8. Recordings with any track 1,359 -> 3,743; 5 empty tracks drop.',
-             evidence=pin('/Users/mikewolfd/Work/congressional-tech/.cache/rounds/r1b/e1/staged/recordings-causes.json')),
+             evidence=pin(Path(__file__).resolve().parents[3] / '.cache/rounds/r1b/e1/staged/recordings-causes.json')),
         dict(cause='segments are media', reason='format other + video/audio or the registry segment pattern is role media, never a document or track (red-e1).'),
         dict(cause='Senate WAF block page', reason='A redirect is judged by both addresses and the waf.htm page is an error_response (red-e1b, documents 2026-09-29:9230).')],
     evidence=[pin(Path(evidence, name)) for name in
