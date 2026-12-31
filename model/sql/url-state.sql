@@ -7,7 +7,7 @@ WITH history AS (
  SELECT l.requested_url,cast(count(*) AS INT) AS attempts,
  max(CASE WHEN g.receipt_key IS NOT NULL THEN l.retrieved_at END) AS last_good_at
  FROM url_state_good_lines g RIGHT JOIN url_state_lines l USING(receipt_key,receipt_line,requested_url)
- WHERE l.requested_url IS NOT NULL GROUP BY l.requested_url
+ WHERE nullif(trim(l.requested_url),'') IS NOT NULL GROUP BY l.requested_url
 )
 SELECT arrow_cast(h.requested_url,'Utf8') AS requested_url,h.attempts,l.retrieved_at AS last_attempt,
  cast(l.http_status AS SMALLINT) AS last_status,arrow_cast(l.outcome,'Utf8') AS last_outcome,h.last_good_at,

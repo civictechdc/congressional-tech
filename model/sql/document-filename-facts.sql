@@ -21,7 +21,13 @@ WITH copies AS (
  ), judged AS (
  SELECT *,
   (first_fetched IS NULL OR filename_date<=cast(first_fetched AS DATE)+INTERVAL '30 days')
-  AND (congress IS NULL OR date_part('year',filename_date) BETWEEN 2*congress+1786 AND 2*congress+1790) AS date_plausible
+  AND (congress IS NULL OR date_part('year',filename_date) BETWEEN 2*congress+1786 AND 2*congress+1790) AS date_plausible,
+  (filename_date IS NOT NULL
+   AND (first_fetched IS NULL OR filename_date<=cast(first_fetched AS DATE)+INTERVAL '30 days')
+   AND date_part('year',filename_date) NOT BETWEEN 2*congress+1786 AND 2*congress+1790) AS congress_contradicted,
+  (filename_date IS NOT NULL
+   AND (first_fetched IS NULL OR filename_date<=cast(first_fetched AS DATE)+INTERVAL '30 days')
+   AND date_part('year',filename_date) BETWEEN 2*congress+1786 AND 2*congress+1790) AS congress_dated_plausible
  FROM named
 )
 SELECT component,
@@ -32,6 +38,6 @@ FROM (
   CASE WHEN filename_date IS NOT NULL THEN row_number() OVER(PARTITION BY component
    ORDER BY filename_date IS NULL,date_plausible DESC,date_convention DESC,filename_date,first_fetched NULLS LAST,source_url,filename,source_id) END AS date_choice,
   CASE WHEN congress IS NOT NULL THEN row_number() OVER(PARTITION BY component
-   ORDER BY congress IS NULL,congress_convention DESC,congress,first_fetched NULLS LAST,source_url,filename,source_id) END AS congress_choice
+   ORDER BY congress IS NULL,congress_contradicted ASC,congress_convention DESC,congress_dated_plausible DESC,congress,first_fetched NULLS LAST,source_url,filename,source_id) END AS congress_choice
  FROM judged
 ) GROUP BY component

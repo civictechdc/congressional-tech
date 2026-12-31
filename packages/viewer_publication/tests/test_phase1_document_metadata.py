@@ -228,6 +228,53 @@ def test_document_filename_facts_come_from_every_copy_of_the_saved_bytes(tmp_pat
                              dict(component='webster',filename_date='2012-04-25',congress=112)]
 
 
+def test_document_filename_facts_prefers_date_plausible_congress_over_lower_number(tmp_path):
+    """A mistagged congress=14 copy must not outrank congress=114 on a 2015 file, while real 84th survives."""
+    same = 'a' * 64
+    def copy(component, source, date, congress, valid=True):
+        return dict(
+            component=component, source_id=source, body_sha=same, saved_rank=1,
+            first_fetched='2026-10-01T12:00:00Z', source_url='https://x.test/' + source,
+            filename=source + '.pdf', filename_date=date, filename_date_valid=valid,
+            congress=congress, congress_valid=valid,
+        )
+    rows = [
+        copy('conflict', 'mistagged-14', '2015-03-01', 14),
+        copy('conflict', 'correct-114', '2015-03-01', 114),
+        copy('future-date', 'HHRG-114-future', '2070-09-06', 114, valid=True),
+        copy('future-date', 'misc-119', '2026-10-01', 119, valid=False),
+        copy('undated-14', 'HHRG-14-nodate', None, 14, valid=True),
+        copy('undated-14', 'HHRG-114-20150301', '2015-03-01', 114, valid=True),
+        copy('historical-84', 'chrg-84', '1956-03-01', 84),
+        copy('single-14', 'only-copy', '2015-03-01', 14),
+    ]
+    inputs = [json_input(
+        tmp_path, 'copies', rows, component='Utf8', source_id='Utf8', body_sha='Utf8',
+        saved_rank='Int64', first_fetched='Utf8', source_url='Utf8', filename='Utf8',
+        filename_date='Utf8', filename_date_valid='Boolean', congress='Int64', congress_valid='Boolean',
+    )]
+    result = run_job(
+        tmp_path, NativeDatasets.from_config(os.environ['DOCSPEC_JOB_CONFIG']), inputs=inputs,
+        steps=[
+            dict(name='saved_files', sql='SELECT component,source_id,body_sha,saved_rank,source_url,filename,cast(first_fetched AS TIMESTAMP WITH TIME ZONE) AS first_fetched FROM copies'),
+            dict(name='source_filename_readings', sql="""SELECT source_id,filename AS filename_date_name,filename AS congress_name,
+                cast(filename_date AS DATE) AS filename_date,filename_date_valid,true AS filename_date_eligible,
+                CASE WHEN filename_date IS NULL THEN 'missing' ELSE 'completed' END AS filename_date_status,
+                congress,congress_valid,CASE WHEN congress IS NULL THEN 'missing' ELSE 'completed' END AS congress_status FROM copies"""),
+            dict(name='document_filename_facts', sql=(ROOT / 'model/sql/document-filename-facts.sql').read_text(), materialize=True),
+        ],
+        outputs=[],
+        queries=[dict(name='facts', sql='SELECT component,congress FROM document_filename_facts ORDER BY component')],
+    )
+    assert result['facts'] == [
+        dict(component='conflict', congress=114),
+        dict(component='future-date', congress=114),
+        dict(component='historical-84', congress=84),
+        dict(component='single-14', congress=14),
+        dict(component='undated-14', congress=114),
+    ]
+
+
 def test_document_removals_use_each_pages_latest_timestamp_and_require_all_removed(tmp_path):
     from congress_api.retention.provenance import json_input, run_job
     from docspec_client.client import NativeDatasets
