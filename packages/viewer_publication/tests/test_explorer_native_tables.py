@@ -441,12 +441,35 @@ def test_entity_videos_trims_surrounding_whitespace_and_nulls_blank_text(tmp_pat
     engine = NativeDatasets.from_config(os.environ['DOCSPEC_JOB_CONFIG'])
     directory = channel_directory_rows()
     ag = next(row['channel_id'] for row in directory if row['handle'] == '@AgRepublicans')
-    from contact_examples import DOMAINS, MAILBOXES, OFFICIAL
+    from contact_examples import DOMAINS, MAILBOXES, MAIL_CASES, OFFICIAL
     from viewer_publication.archive_ddk_sidecar import _build_search_source_map
 
+    preserved = [
+        'Watch on Zoom: https://us02web.zoom.us/j/8123456789',
+        'Event: https://www.facebook.com/events/9876543210',
+        'Doc: https://docs.house.gov/meetings/IF/IF00/2025031801/HHRG.pdf',
+        'Link: https://committee.senate.gov/hearings?id=2025031801',
+        'Clip ID 12345678901',
+        'Veterans Crisis Line: 1-800-' + '273-8255 or 800-' + '273-8255',
+        'IRS Toll-Free: 1-800-' + '829-1040, Helpline: 1-888-' + '555-0199',
+        ' '.join(f'({area}) 555-0100' for area in (800, 888, 877, 866, 855, 844, 833)),
+        'Phone: 800' + '5550101 or tel:+1202' + '2250100',
+        'Archive ID 703-123-0123',
+    ]
+    cases = [(text, text) for text in preserved] + MAIL_CASES + [
+        ('Home: 1-800-' + '555-0100', 'Home: [phone redacted]'),
+        ('Cell: (888) ' + '555-0101', 'Cell: [phone redacted]'),
+        ('Personal phone: 833' + '5550102', 'Personal phone: [phone redacted]'),
+        ('Phone: 202' + '5550103', 'Phone: [phone redacted]'),
+        ('tel:+1703' + '5550104', 'tel:[phone redacted]'),
+        ('Contact (703)' + '5550105', 'Contact [phone redacted]'),
+        ('Contact 703\u00a0555‑0106', 'Contact [phone redacted]'),
+    ]
     phones = '202-' + '555-0100, +1 (703) ' + '555-0101 / 202.' + '227.0102'
     cache = json.dumps({
         'youtube_videos_@AgRepublicans': {
+            **{str(i + 5): dict(videoId=f'case{i}', description=text, channelId=ag)
+               for i, (text, _) in enumerate(cases)},
             '4': dict(videoId='v_contact', description=f'{MAILBOXES} {phones} {OFFICIAL}', channelId=ag),
             '1': dict(videoId='v_trail', title='  Hearing Title \n', description='  Body text  \t', channelId=ag),
             '2': dict(videoId='v_blank_one', title='   ', description=' ', channelId=ag),
@@ -478,6 +501,8 @@ def test_entity_videos_trims_surrounding_whitespace_and_nulls_blank_text(tmp_pat
     expected = ' '.join(['[email redacted]'] * len(DOMAINS))
     assert rows['youtube:v_contact'][fields[0]] == (
         f'{expected} [phone redacted], [phone redacted] / [phone redacted] {OFFICIAL}')
+    for i, (text, masked) in enumerate(cases):
+        assert rows[f'youtube:case{i}'][fields[0]] == masked, text
     assert rows['youtube:v_trail']['title'] == 'Hearing Title'
     assert rows['youtube:v_trail']['source_description'] == 'Body text'
     assert rows['youtube:v_blank_one']['title'] is None

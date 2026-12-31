@@ -204,6 +204,8 @@ def test_public_text_masks_personal_contacts_and_keeps_official_and_legislative_
 
 
 def test_public_contacts_mask_only_the_contact_fields(tmp_path):
+    from contact_examples import MAIL_CASES
+
     switchboard = '(202) ' + '224-3121'
     unchanged = [
         'In my 2024 meeting with Dr. Jones, we discussed Medicare.',
@@ -223,7 +225,7 @@ def test_public_contacts_mask_only_the_contact_fields(tmp_path):
     home = '(703) ' + '555-0142'
     cell = '(202) ' + '555-0199'
     first, second = ('(202) ' + digits for digits in ('555-0100', '555-0101'))
-    cases = [(text, text) for text in unchanged] + [
+    cases = [(text, text) for text in unchanged] + MAIL_CASES + [
         (f'Contact me at {jane}, Cell: {cell}.', 'Contact me at [email redacted], Cell: [phone redacted].'),
         ('123 Example\nStreet Apt.\n2', '[address redacted]\n\n'),
         (f'Home phone: {home} for callback.', 'Home phone: [phone redacted] for callback.'),

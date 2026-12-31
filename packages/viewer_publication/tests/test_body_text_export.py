@@ -86,12 +86,15 @@ def test_one_row_per_saved_body_at_the_declared_version_ordered_with_small_group
 
 
 def test_export_masks_contacts_before_truncation_hashes_and_page_offsets(tmp_path):
-    from contact_examples import DOMAINS, MAILBOXES, OFFICIAL
+    from contact_examples import DOMAINS, MAILBOXES, MAIL_CASES, OFFICIAL
 
     private = 'Home address: 123 Example\nLane, Phone: 202-' + '555-0101. Mobile: (703) ' + '555-0102'
     public = 'Home address: [address redacted]\n, Phone: [phone redacted]. Mobile: [phone redacted]'
     raw_pages = ['Café ✓\n' + MAILBOXES, private, OFFICIAL]
     safe_pages = ['Café ✓\n' + ' '.join(['[email redacted]'] * len(DOMAINS)), public, OFFICIAL]
+    for before, after in MAIL_CASES:
+        raw_pages[0] += '\n' + before
+        safe_pages[0] += '\n' + after
     original, masked = ('\n'.join(pages) for pages in (raw_pages, safe_pages))
 
     def offsets(pages):
