@@ -335,10 +335,9 @@ def test_cat2_8ai9_m3u8_captions_canonical_witness_keys_plausible_dates_soft404_
        are excluded from meetings.transcripts (so captions.archived=0 / advertised_not_archived),
        whereas m3u8 playlists WITH retained child VTT segments remain in meetings.transcripts.
     2. P1-5: list.parquet and detail.parquet witness_keys hold canonical (non-superseded) keys only.
-    3. P1-6: Plausible dates (content_date / meeting_date / mods_date) beat suspect filename_date
-       (future 2031-01-19 after capture; historical 1901-09-26 outside Congress 116), standalone
-       suspect filename_date still keeps its literal reading as 'suspect', and list.parquet publishes
-       document_date_status directly alongside document_date.
+    3. P1-6: Content and meeting dates beat suspect filename dates. A standalone date more
+       than 30 days after capture stays 'suspect' within the release horizon. A date beyond
+       the horizon remains in the filename reading only.
     4. P1-8: Soft-404 HTML error pages saved under .pdf names are marked hidden=True (while legitimate
        HTML transcripts under .pdf names stay hidden=False), and double-escaped HTML entities in
        detail.description (&ldquo;, &rdquo;, &ndash;, &#39;, &bull;) are decoded cleanly.
@@ -415,18 +414,19 @@ def test_cat2_8ai9_m3u8_captions_canonical_witness_keys_plausible_dates_soft404_
     vance_pdf = _store_body(raw, b'%PDF-1.4\n% Vance canonical witness statement\n%%EOF\n')
     vance_1901_pdf = _store_body(raw, b'%PDF-1.4\n% Vance 1901 typo filename statement\n%%EOF\n')
 
-    # 3a & 3c & 4c. P1-6 + P1-8:
-    #    - 2031-01-19-energy-hearing-notes.html: future filename_date > first_captured+30d, valid content_date 2025-03-25
-    #      AND double-escaped HTML entities in <meta name="description">!
-    #    - 2031-09-01-standalone-agenda.pdf: standalone suspect filename_date with no other date keeps 2031-09-01 ('suspect').
-    future_html = _store_body(raw, (
+    # Both years exceed the 30-day capture allowance. Only 2027 falls within the
+    # fixed release horizon. Give each file distinct bytes so copies cannot merge.
+    notes = (
         '<html><head><title>Energy Grid Oversight Notes</title>'
         '<meta property="article:published_time" content="2025-03-25"/>'
         '<meta name="description" content="Committee examines &amp;ldquo;Clean Grid&amp;rdquo; &amp;ndash; voters&amp;#39; priorities &amp;bull; Part 1"/></head>'
         '<body><main><h1>Energy Grid Oversight Notes</h1>'
         '<p>March 25, 2025</p><p>' + ('Detailed committee oversight hearing record. ' * 45) + '</p></main></body></html>'
-    ).encode())
-    standalone_future_pdf = _store_body(raw, b'%PDF-1.4\n% Standalone future agenda\n%%EOF\n')
+    ).encode()
+    suspect_html = _store_body(raw, notes.replace(b'Energy Grid', b'Power Grid'))
+    future_html = _store_body(raw, notes)
+    suspect_pdf = _store_body(raw, b'%PDF-1.4\n% Standalone agenda\n%%EOF\n')
+    future_pdf = _store_body(raw, b'%PDF-1.4\n% Standalone future agenda\n%%EOF\n')
 
     # 4a & 4b. P1-8: Soft-404 HTML error page under .pdf name vs legitimate HTML transcript under .pdf name.
     soft404_html = _store_body(raw, (
@@ -455,8 +455,10 @@ def test_cat2_8ai9_m3u8_captions_canonical_witness_keys_plausible_dates_soft404_
         _fetch_row('https://docs.house.gov/meetings/IF/IF00/20190926/109500/HHRG-116-IF00-20190926-SD002.xml', '2026-10-05T12:01:02Z', wit_109500_hxml, media_type='application/xml', sniffed_format='xml'),
         _fetch_row('https://docs.house.gov/meetings/IF/IF00/20190926/109500/HHRG-116-IF00-Wstate-VanceE-20190926.pdf', '2026-10-05T12:01:03Z', vance_pdf, media_type='application/pdf', sniffed_format='pdf'),
         _fetch_row('https://docs.house.gov/meetings/IF/IF00/20190926/109500/HHRG-116-IF00-Wstate-VanceE-19010926.pdf', '2026-10-05T12:01:04Z', vance_1901_pdf, media_type='application/pdf', sniffed_format='pdf'),
+        _fetch_row('https://www.energy.senate.gov/hearings/2027-01-19-energy-hearing-notes.html', '2025-03-26T12:00:00Z', suspect_html, media_type='text/html', sniffed_format='html'),
         _fetch_row('https://www.energy.senate.gov/hearings/2031-01-19-energy-hearing-notes.html', '2025-03-26T12:00:00Z', future_html, media_type='text/html', sniffed_format='html'),
-        _fetch_row('https://www.energy.senate.gov/imo/media/doc/2031-09-01-standalone-agenda.pdf', '2025-03-26T12:01:00Z', standalone_future_pdf, media_type='application/pdf', sniffed_format='pdf'),
+        _fetch_row('https://www.energy.senate.gov/imo/media/doc/2027-09-01-standalone-agenda.pdf', '2025-03-26T12:01:00Z', suspect_pdf, media_type='application/pdf', sniffed_format='pdf'),
+        _fetch_row('https://www.energy.senate.gov/imo/media/doc/2031-09-01-standalone-agenda.pdf', '2025-03-26T12:01:00Z', future_pdf, media_type='application/pdf', sniffed_format='pdf'),
         _recovered_row('https://naturalresources.house.gov/uploadedfiles/HR_5283_Westerman_ANS.pdf', '2026-10-14T12:02:00Z', soft404_html, media_type='text/html', sniffed_format='html'),
         _recovered_row('https://www.govinfo.gov/content/pkg/CHRG-116hhrg38900/html/Arsenault_Testimony.pdf', '2026-10-14T12:02:01Z', legit_html_pdf, media_type='text/html', sniffed_format='html'),
         _fetch_row('https://docs.house.gov/meetings/GO/GO00/20070315/100166/HHRG-110-GO00-20070315-SD001.pdf', '2026-10-05T12:03:00Z', shell_100166_pdf, media_type='application/pdf', sniffed_format='pdf'),
@@ -538,6 +540,7 @@ def test_cat2_8ai9_m3u8_captions_canonical_witness_keys_plausible_dates_soft404_
             captures=spec['captures']['path'],
             readings=all_readings,
             filename_readings=names['readings'],
+            as_of=date(2026, 12, 31),
             meeting_records=spec['meeting_records']['path'],
             appearance_records=spec['appearance_records']['path'],
             playlist_records=playlists,
@@ -572,19 +575,31 @@ def test_cat2_8ai9_m3u8_captions_canonical_witness_keys_plausible_dates_soft404_
     assert listed['HHRG-116-IF00-Wstate-VanceE-20190926.pdf']['witness_keys'] == canon_vance
     assert details['HHRG-116-IF00-Wstate-VanceE-20190926.pdf']['witness_keys'] == canon_vance
 
-    # 3. P1-6: Plausible dates beat suspect filename_date, and list.parquet carries document_date_status!
-    assert 'document_date_status' in listed['2031-01-19-energy-hearing-notes.html']
-    assert listed['2031-01-19-energy-hearing-notes.html']['document_date'] == date(2025, 3, 25)
-    assert listed['2031-01-19-energy-hearing-notes.html']['document_date_status'] == 'accepted'
-    assert details['2031-01-19-energy-hearing-notes.html']['document_date_source'] == 'content'
+    # 3. P1-6: Content wins both when the filename date is suspect and when it is out of range.
+    raw_dates = {row['filename']: row['filename_date'] for row in pq.read_table(
+        names['readings'], columns=['filename', 'filename_date']).to_pylist()}
+    for year in (2027, 2031):
+        name = f'{year}-01-19-energy-hearing-notes.html'
+        assert raw_dates[name] == date(year, 1, 19)
+        assert listed[name]['document_date'] == date(2025, 3, 25)
+        assert listed[name]['document_date_status'] == 'accepted'
+        assert details[name]['document_date_source'] == 'content'
 
     assert listed['HHRG-116-IF00-Wstate-VanceE-19010926.pdf']['document_date'] == date(2019, 9, 26)
     assert listed['HHRG-116-IF00-Wstate-VanceE-19010926.pdf']['document_date_status'] == 'accepted'
     assert details['HHRG-116-IF00-Wstate-VanceE-19010926.pdf']['document_date_source'] == 'meeting'
 
-    assert listed['2031-09-01-standalone-agenda.pdf']['document_date'] == date(2031, 9, 1)
-    assert listed['2031-09-01-standalone-agenda.pdf']['document_date_status'] == 'suspect'
-    assert details['2031-09-01-standalone-agenda.pdf']['document_date_source'] == 'filename'
+    suspect = '2027-09-01-standalone-agenda.pdf'
+    assert listed[suspect]['first_captured'] == date(2025, 3, 26)
+    assert listed[suspect]['document_date'] == date(2027, 9, 1)
+    assert listed[suspect]['document_date_status'] == 'suspect'
+    assert details[suspect]['document_date_source'] == 'filename'
+
+    rejected = '2031-09-01-standalone-agenda.pdf'
+    assert raw_dates[rejected] == date(2031, 9, 1)
+    assert listed[rejected]['document_date'] is None
+    assert listed[rejected]['document_date_status'] is None
+    assert details[rejected]['document_date_source'] is None
 
     # 4. P1-8: Soft-404 .pdf HTML impostor hidden=True; legitimate HTML .pdf hidden=False; entities decoded!
     assert listed['HR_5283_Westerman_ANS.pdf']['hidden'] is True
