@@ -851,16 +851,33 @@ _HOUSE_XML_EVENT_PATTERNS = (
 _YOUTUBE_CACHE_PATH = re.compile(r'/(youtube/youtube_[0-9]+[.]json)$')
 
 
-def _publisher_recording_reasons(base_dir, candidate_dir, lines, new_receipts, read_object):
+def _publisher_recording_reasons(base_dir, candidate_dir, lines, new_receipts, read_object, *,
+                                 check_added_recordings=True, check_added_matches=False):
     """Check each newly linked recording against the captured Congress.gov meeting that lists it."""
     from viewer_publication.recording_pages import captured_body, publisher_video_keys
-    from viewer_publication.release_comparison import Diff
+    from viewer_publication.release_comparison import Diff, publisher_video_sources
     d = Diff(Path(base_dir), Path(candidate_dir))
-    claims = d.rows("""WITH added AS (
-        SELECT video_key, unnest(event_ids) AS event_id FROM candidate_recordings
-        ANTI JOIN base_recordings USING(video_key))
-        SELECT a.event_id, list(DISTINCT a.video_key ORDER BY a.video_key), m.congress_gov_detail_observation.successful_read
-        FROM added a LEFT JOIN candidate_meetings m USING(event_id) GROUP BY ALL ORDER BY a.event_id""")
+    try:
+        additions = []
+        if check_added_recordings:
+            additions.append("""SELECT video_key, unnest(event_ids) AS event_id FROM candidate_recordings
+                ANTI JOIN base_recordings USING(video_key)""")
+        # A new publisher match may have no recording row. Check its original
+        # provider key against the raw listing, independently of recording additions.
+        if check_added_matches and 'recording_key' in d.columns('candidate', 'recording_matches'):
+            additions.append(f"""(WITH new_matches AS (
+                SELECT match_id,event_id FROM candidate_recording_matches
+                ANTI JOIN base_recording_matches USING(match_id) WHERE basis='publisher_link')
+                SELECT s.source_key AS video_key,s.event_id FROM ({publisher_video_sources('candidate', 'new_matches')}) s
+                JOIN new_matches USING(match_id,event_id) WHERE s.source_key IS NOT NULL)""")
+        if not additions:
+            return []
+        added = ' UNION ALL '.join(additions)
+        claims = d.rows(f"""WITH added AS ({added})
+            SELECT a.event_id, list(DISTINCT a.video_key ORDER BY a.video_key), m.congress_gov_detail_observation.successful_read
+            FROM added a LEFT JOIN candidate_meetings m USING(event_id) GROUP BY ALL ORDER BY a.event_id""")
+    finally:
+        d.con.close()
     reasons = []
     for event, videos, read in claims:
         listed = set()
@@ -877,7 +894,7 @@ def _publisher_recording_reasons(base_dir, candidate_dir, lines, new_receipts, r
 
 
 def cited_files_are_new(base_dir, candidate_dir, *, engine, captures, held, work, updated_events=(),
-                        candidate_receipt_keys=None, check_added_recordings=False, read_object=None):
+                        candidate_receipt_keys=None, check_added_recordings=False, check_added_matches=False, read_object=None):
     """Reasons a re-fetch-only change cannot pass without a person (ct-syp1, ct-uywf, ct-rhqw); empty when it can.
 
     The comparison shows only that the candidate is consistent with itself. Here every body the
@@ -923,7 +940,7 @@ def cited_files_are_new(base_dir, candidate_dir, *, engine, captures, held, work
               dict(name='cited_reads', kind='parquet', path=str(work / 'cited-reads.parquet'))]
     steps = []
     recording_fields = ''
-    if check_added_recordings:
+    if check_added_recordings or check_added_matches:
         has_suffix = captures.get('kind') != 'parquet' or 'stored_suffix' in pq.read_schema(captures['path']).names
         suffix = 'c.stored_suffix' if has_suffix else "'.gz'"
         recording_fields = (f", {suffix} AS stored_suffix, coalesce(c.url,c.requested_url) AS source_url, "
@@ -1030,8 +1047,10 @@ def cited_files_are_new(base_dir, candidate_dir, *, engine, captures, held, work
             if (ids_in_url & updated_set) or (not ids_in_url and non_senate_update):
                 reasons.append(
                     f"automatic causes: new House XML body {row['sha'][:16]} ({row['receipt_key']}) accompanies an updated meeting")
-    if check_added_recordings and not reasons:
-        reasons += _publisher_recording_reasons(base_dir, candidate_dir, lines, set(candidate_receipt_keys or ()) - held, read_object)
+    if (check_added_recordings or check_added_matches) and not reasons:
+        reasons += _publisher_recording_reasons(
+            base_dir, candidate_dir, lines, set(candidate_receipt_keys or ()) - held, read_object,
+            check_added_recordings=check_added_recordings, check_added_matches=check_added_matches)
     (work / 'citation-trace.json').write_text(json.dumps(dict(live_receipts=len(held), files=receipts, reads=found['reads']),
                                                           indent=1, default=str) + '\n')
     return reasons
@@ -1745,12 +1764,15 @@ def automatic_causes(report, base_dir, candidate_dir, *, engine, captures, live_
         return [], ['automatic causes: the live release has no receipt set to compare with']
     updated_events = report['files'].get('meetings.parquet', {}).get('congress_gov_updates') or []
     if len(every) > len(differences):
-        publisher_adds = any(g.get('refetch_only') and g['group'] == 'added keys'
-                             for g in report['files'].get('recordings.parquet', {}).get('groups', ()))
+        def publisher_adds(table):
+            return any(g.get('refetch_only') and g['group'] == 'added keys'
+                       for g in report['files'].get(table, {}).get('groups', ()))
+
         reasons = cited_files_are_new(base_dir, candidate_dir, engine=engine, captures=captures, held=held,
                                       work=Path(work) / 'cited', updated_events=updated_events,
                                       candidate_receipt_keys=candidate_receipt_keys,
-                                      check_added_recordings=publisher_adds, read_object=read_object)
+                                      check_added_recordings=publisher_adds('recordings.parquet'),
+                                      check_added_matches=publisher_adds('recording_matches.parquet'), read_object=read_object)
         if reasons or not differences:
             return [], reasons
     owns_diff = diff is None
