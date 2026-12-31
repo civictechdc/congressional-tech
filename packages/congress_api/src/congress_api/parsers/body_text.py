@@ -9,7 +9,7 @@ the bounded WordprocessingML main part. This module also supplies the PDF page r
 - **Page rule.** ``pdf_text`` takes a :class:`PageRule`: a spicy-docs ``PageStrategy``
   (``extract(page) -> PageContent``) and the reader that renders for it. The declared rule is
   :func:`page_rule`, spicy-docs' ``NativeOrOcr`` judging each page's native text as GPO
-  normalization leaves it: keep a sane native layer, else recognize the page whole. A page is
+  normalization leaves it for counting, preserving raw garble signals for OCR. A page is
   OCR'd when its content carries a ``native-text-replaced`` issue (or any observation but
   ``native``). :func:`apple_vision` is the declared engine; the default, :func:`native_only`,
   has none: a page the rule sends to OCR raises :class:`OcrRequired`, so a host without Vision
@@ -225,13 +225,18 @@ class NoEngine:
 
 
 def gpo_page(text):
-    """One page's native text as GPO normalization leaves it: what the rule counts and checks.
+    """Keep native garble evidence for OCR, otherwise count the GPO-normalized page.
 
     A GPO hearing page whose body is an inserted scan keeps only its ``VerDate`` footer, 50 or more
     characters raw, which normalization strips (plan §1: raw counts missed 78% of such pages).
     ``normalize_gpo_pages`` takes a document's pages, so one page goes in as a document of one.
     """
+    from spicy_docs.extraction import Observation, control_characters
     from spicy_docs.extraction.gpo_normalize import normalize_gpo_pages
+    # NativeOrOcr checks for garble after this callback. Derivation 009 would
+    # erase the controls that flag a broken font map before the check runs.
+    if control_characters(Observation('native', text, {}, None, ())):
+        return text
     return normalize_gpo_pages([text])[0][0]
 
 

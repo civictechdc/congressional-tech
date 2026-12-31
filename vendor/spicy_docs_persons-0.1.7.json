@@ -1,0 +1,22 @@
+{
+  "filename": "spicy_docs_persons-0.1.7-py3-none-any.whl",
+  "package": "spicy-docs-persons",
+  "version": "0.1.7",
+  "sha256": "d6fe74e68b5ebabcaeb3ee06e3a1fb92421e25754bc9e2dfde4c78e6906faf8d",
+  "byte_size": 80045,
+  "source_commit": "589d324358ca158334eb87df97159f9c8e574c3c",
+  "source_tree": "2a2a447e6ba9e3418de23e1f45cc4a8d178af681",
+  "built_at_commit": "589d324358ca158334eb87df97159f9c8e574c3c",
+  "source_state": "2026-12-31.4 release (mikewolfd/spicy-docs#138) with body-text derivation 009, House disclosure masking, judicial and vacancy labels, Federal Register citations and executive orders",
+  "build": "uv build --wheel (SOURCE_DATE_EPOCH=1700000000)",
+  "wheel_record_hashes_verified": true,
+  "source_package_files": {
+    "spicy_docs_persons/__init__.py": "bbd4e0ba6c43a988a9d9a307c6016bcdc64e200c14df4007822a1f036d3d93fd",
+    "spicy_docs_persons/_fold.py": "cb039841f1b095d9e15ab9682db3b3322bc6976cfc912beb170005869ea13f3a",
+    "spicy_docs_persons/nicknames.py": "472a18fcca43ed388124fc99e32ffbd463ee203285f7063ff48403a3fc3a7eae",
+    "spicy_docs_persons/normalize.py": "f8e85ad48ebb9ab3104f22aabee2eef4b7e55056a54a6c45a7788c1ede3c9783",
+    "spicy_docs_persons/person_nicknames.csv": "df959ccb7aac112d063d93c234fc7649f4c2e12e63097fd2d97e76e26a543e77",
+    "spicy_docs_persons/roster.py": "a5cf797bd56514c4163dc6c027db2c25a6787244d3eed8b964c022669794ea24",
+    "spicy_docs_persons/witnesses.py": "40af901a0325d8ea1304a446846bba78450d89db51b78b8e0716d2e34199a55f"
+  }
+}

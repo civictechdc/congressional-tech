@@ -61,10 +61,10 @@
   },
   "parser_versions": {
     "appearance_records": {
-      "house_xml": "house_xml:v2",
-      "congress_gov": "congress_gov:v2",
-      "senate_page": "senate_page:v2",
-      "mods": "mods:v6"
+      "house_xml": "house_xml:v3",
+      "congress_gov": "congress_gov:v3",
+      "senate_page": "senate_page:v3",
+      "mods": "mods:v7"
     },
     "committee_records": {
       "house_xml": "363820a4dd6795fc4bdfad7e341e9070d4f8cc4bc92d22bdb89ee3474438fecc"
