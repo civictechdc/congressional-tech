@@ -1,8 +1,18 @@
 # Development container
 
-The container uses Ubuntu 22.04, Python 3.12.13, Node 20, Git and the GitHub CLI.
-VS Code runs `.devcontainer/post-create.sh` to sync the locked Python workspace, install Poppler, check prerequisites
-and install npm workspaces. The website is Astro under `apps/site`.
+The container uses the Ubuntu 24.04 development base, Python 3.12.13, Node 22.23.5,
+npm 11.19.1, Git and the GitHub CLI. The Node and Python features match
+`.node-version` and `.python-version`; npm matches the site's `packageManager`.
+
+VS Code runs `.devcontainer/post-create.sh` to verify Node/npm, sync the frozen
+Python workspace, install the Poppler release pinned in `test-suites.toml`, run
+baseline preparation, inventory and the base `doctor` check, and install the
+site's frozen dependencies. Setup stops on any failure.
+
+The first Poppler build needs network access and a C++ toolchain; the image
+includes its build dependencies and compilation uses two parallel jobs. Later
+setup runs reuse the tools only when all three reported versions match the pin.
+Poppler lives under `~/.local/poppler`, which is on the VS Code remote PATH.
 
 Open the repository in VS Code and choose **Dev Containers: Reopen in Container**.
 After setup, `.venv/bin` contains the installed console scripts. From the
@@ -41,35 +51,57 @@ and inventory modules are console entry points, not module CLIs.
 ## Website and navigation
 
 ```bash
-cd apps/site
-npm run dev
+npm --prefix apps/site run dev
 # http://localhost:4321/congressional-tech/
 ```
 
 `ct-root`, `ct-site`, `ct-youtube`, and `ct-inflation` navigate to the repository,
 Astro site, committee YouTube app, and inflation app respectively.
 
-## Validation and CI
+Port 4321 is forwarded for Astro. Run `bash .devcontainer/post-create.sh` again
+after updating dependencies; rebuild the container when feature versions change.
+
+## Native validation
+
+Base setup does not install a DocSpec engine or qualify a native test lane. Obtain
+the approved Linux binary matching this checkout's
+[`model/docspec-runtime-pin.json`](../model/docspec-runtime-pin.json), then create
+a local-only runtime using the [development guide](../docs/development.md):
 
 ```bash
-uv sync --locked
-source .venv/bin/activate
-python scripts/dev.py doctor
-python scripts/dev.py prepare-baseline
-python scripts/dev.py test production-offline
-python scripts/dev.py test active-experiment-regression
+.venv/bin/python scripts/dev.py write-local-runtime \
+  --binary /path/to/pinned-linux/docspec \
+  --limits .github/docspec-local-limits.json \
+  --out .cache/local-runtime/runtime.json
+export DOCSPEC_JOB_CONFIG="$PWD/.cache/local-runtime/runtime.json"
+.venv/bin/python scripts/dev.py doctor --lane production-offline
 ```
 
-GitHub Actions installs Python directly; it does not run collection through this
-container. `update-data.yml` collects sources, `publish-explorer.yml` builds and
-verifies retained data, and `deploy-pages.yml` deploys the verified publication.
-See the [job and artifact inventory](../docs/congress-api-contracts.md#weekly-ci-and-publication).
+The helper checks the committed binary pin and adds approved bytes to the shared
+runtime store; it never overwrites an existing store entry. Do not use remote or
+credential-bearing pipeline configuration for local tests. A macOS host binary
+cannot serve as the container's Linux runtime.
+
+Run tests through `.venv/bin/python scripts/dev.py test <lane>`, with the
+[memory watchdog and headroom rules](../AGENTS.md#test-execution--local-runtime)
+for full lanes and other heavy work. A successful base `doctor` is not native-lane
+qualification.
+
+## CI and troubleshooting
+
+GitHub Actions installs its own prerequisites rather than running collection in
+this container. [update-data.yml](../.github/workflows/update-data.yml) collects
+committee data, [archive-jobs.yml](../.github/workflows/archive-jobs.yml) publishes
+and maintains retained archive releases, and
+[deploy-pages.yml](../.github/workflows/deploy-pages.yml) deploys the website.
 
 Container settings live in `devcontainer.json`, OS dependencies in `Dockerfile`,
 installation steps in `post-create.sh`, and navigation aliases in `bashrc`.
 Rebuild the container after changing its base or features. For missing commands,
-check setup output and `.venv/bin` on `PATH`; for empty reports, check retained
-inputs and acquisition receipts before refetching.
+check setup output and `.venv/bin` on `PATH`. For a Node/npm mismatch, update the
+feature pins and rebuild. For a missing native runtime, complete the explicit
+setup above. For empty reports, check retained inputs and acquisition receipts
+before refetching.
 
 See [development and validation](../docs/development.md) for the shared suite
 inventory and the separate native and frozen research lanes.

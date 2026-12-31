@@ -1,51 +1,54 @@
 #!/bin/bash
 
-set -e
+set -euo pipefail
 
 echo "🚀 Setting up Congressional Tech development environment..."
 
-# Resolve the repo root so this works no matter where the script is invoked
-# from (devcontainers/ci runs it from the workspace root).
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$REPO_ROOT"
 
-# The same lock and prerequisite checks used by CI. Poppler is an explicit
-# container dependency; the macOS doctor only prints its installation command.
-sudo apt-get update
-sudo apt-get install -y --no-install-recommends poppler-utils procps
+expected_node="$(tr -d '\r\n' < .node-version)"
+if [[ "$(node -p 'process.versions.node')" != "$expected_node" ]]; then
+    echo "Node $expected_node required; update the container feature and rebuild." >&2
+    exit 1
+fi
+npm_spec="$(node -p "require('./apps/site/package.json').packageManager")"
+if [[ ! "$npm_spec" =~ ^npm@[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+    echo 'The site packageManager must pin an exact npm version.' >&2
+    exit 1
+fi
+if [[ "$(npm --version)" != "${npm_spec#npm@}" ]]; then
+    echo "$npm_spec required; update the container feature and rebuild." >&2
+    exit 1
+fi
+
 if ! command -v uv >/dev/null 2>&1; then
     python3 -m pip install --user 'uv==0.11.21'
     export PATH="$HOME/.local/bin:$PATH"
 fi
-uv sync --locked
-. .venv/bin/activate
-python scripts/dev.py prepare-baseline
-python scripts/dev.py inventory
-python scripts/dev.py doctor
+uv sync --frozen
 
-# Node workspaces (Astro site, etc.) - best effort. The Python CLI jobs don't
-# need it, so a hiccup here must not fail container setup.
-if command -v npm >/dev/null 2>&1; then
-    echo "📦 Installing Node workspace dependencies (best effort)..."
-    npm install --no-audit --no-fund || echo "⚠️  npm install skipped/failed (non-fatal)"
+poppler_version="$(.venv/bin/python -c 'import tomllib; print(tomllib.load(open("test-suites.toml", "rb"))["environment"]["poppler"]["version"])')"
+poppler_prefix="$HOME/.local/poppler"
+poppler_ready=true
+for tool in pdfinfo pdftotext pdftoppm; do
+    if ! tool_version="$("$poppler_prefix/bin/$tool" -v 2>&1)" ||
+        [[ "${tool_version%%$'\n'*}" != "$tool version $poppler_version" ]]; then
+        poppler_ready=false
+        break
+    fi
+done
+if [[ "$poppler_ready" != true ]]; then
+    CMAKE_BUILD_PARALLEL_LEVEL=2 bash .github/scripts/install-poppler.sh "$poppler_prefix"
 fi
+export PATH="$poppler_prefix/bin:$PATH"
 
-# Set up git configuration if not already set
-if [ -z "$(git config --get user.name)" ]; then
-    echo "⚙️  Setting up git configuration..."
-    git config --global init.defaultBranch main
-    git config --global pull.rebase false
-    echo "ℹ️  Please set your git user.name and user.email:"
-    echo "    git config --global user.name 'Your Name'"
-    echo "    git config --global user.email 'your.email@example.com'"
-fi
+.venv/bin/python scripts/dev.py prepare-baseline
+.venv/bin/python scripts/dev.py inventory
+.venv/bin/python scripts/dev.py doctor
 
-echo "✅ Development environment setup complete!"
-echo ""
-echo "🔗 Available console scripts (run source .venv/bin/activate):"
-echo "  - youtube-fetch --help"
-echo "  - youtube-analyze --help"
-echo "  - congress-meetings --help"
-echo "  - congress-committees --help"
-echo "  - meeting-inventory --help"
-echo ""
+npm --prefix apps/site ci --workspaces=false --engine-strict --no-audit --no-fund
+
+echo "Base development environment ready. Activate Python with: source .venv/bin/activate"
+echo "Run the website with: npm --prefix apps/site run dev"
+echo "Native lake/model tests still require a pinned local DOCSPEC_JOB_CONFIG; see .devcontainer/README.md."
