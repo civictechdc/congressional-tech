@@ -5,7 +5,7 @@
  "lockfile_digest": "eecafb7ee62ca6d8c2aee8e9e4e0fe415b020ad8942769d770c7ced9a45c1768",
  "origin": {
   "pin": {
-   "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/maintenance/readings-move-20261112T0110Z/spec/readings-head-record.json",
+   "path": ".cache/archive-release/maintenance/readings-move-20261112T0110Z/spec/readings-head-record.json",
    "sha256": "e66d0a462f90c9e2b06b3c0b38506ddf777df5a3d87dff34d421bfcfd46c642a",
    "size": 1171
   },
@@ -47,7 +47,7 @@
   "table_uuid": "01a1cd80-8888-7632-9a00-2f51f88af451"
  },
  "source": {
-  "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/maintenance/readings-move-20261112T0110Z/export/readings.parquet",
+  "path": ".cache/archive-release/maintenance/readings-move-20261112T0110Z/export/readings.parquet",
   "sha256": "59bdfa95ab16554e5681ff31e06ead6cbd01f89fa4ccf435e0b3b86f63b69ad6",
   "size": 241726756
  },

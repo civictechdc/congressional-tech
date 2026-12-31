@@ -33,7 +33,8 @@ from urllib.parse import urljoin
 
 import lxml.html as lhtml
 import pyarrow as pa
-from spicy_docs_persons.witnesses import agency_witness, witness_label
+from spicy_docs_persons import non_person_reason
+from spicy_docs_persons.witnesses import agency_witness
 
 from ..models.congress import CommitteeMeeting
 from ..parsers.gpo import ModsDocument, parse_mods_document
@@ -146,7 +147,7 @@ _EXTRA_COLS = ("event_id", "package_id", "declared_base", "collection_state", "h
 
 # The table write shapes every staged row, so every source's version covers it (a column it dropped was written
 # null under unchanged versions, 3fb41ddd).
-_TABLE_SYMBOLS = ("_EXTRA_COLS", "_normalize_row_for_table", "table", "build_appearance_record_row")
+_TABLE_SYMBOLS = ("classify_witness", "_EXTRA_COLS", "_normalize_row_for_table", "table", "build_appearance_record_row")
 
 _SOURCE_SYMBOLS: dict[str, tuple[str, ...]] = {
     "house_xml": (
@@ -289,10 +290,10 @@ _SOURCE_SYMBOLS: dict[str, tuple[str, ...]] = {
 
 
 SOURCE_PARSER_VERSIONS: dict[str, str] = {
-    "house_xml": "5aa0b9831321290b62cb99cfc768336e6b3b9af615a953d3276a7914f93412f8",
-    "congress_gov": "619bf54e299b60434dfe48d2a4600bf670d82c0350d55d2e3270d4aaaa75d55a",
-    "senate_page": "d644b537b2a781b4c3ad4463c22249e1611e725a1dfcc9e07ef870df0348a567",
-    "mods": "mods:v5",
+    "house_xml": "house_xml:v2",
+    "congress_gov": "congress_gov:v2",
+    "senate_page": "senate_page:v2",
+    "mods": "mods:v6",
 }
 
 # Frozen historical congress_gov SHAs from model/sql/meeting-detail-evidence.sql:39-43
@@ -404,6 +405,17 @@ def _clean_links(links: Iterable[Any] | None) -> list[str]:
     return cleaned
 
 
+def classify_witness(name: str | None, kind: str | None) -> str | None:
+    """Keep explicit statements and retain other non-person entries as source evidence."""
+    if not isinstance(name, str) or not name.strip():
+        return kind
+    if kind in {"statement_for_record", "member_statement", "record_material"}:
+        return kind
+    if non_person_reason(name) or name.strip().casefold().rstrip(":") in {"memo", "memorandum"}:
+        return "record_material"
+    return kind
+
+
 def preserve_appearances(
     raw_appearances: Sequence[Mapping[str, Any]],
     *,
@@ -427,12 +439,7 @@ def preserve_appearances(
         if raw_links is None:
             raw_links = item.get("document_urls")
         doc_links = _clean_links(raw_links)
-        kind = _opt_str(item.get("witness_type"))
-        # The House and Congress.gov repeat unfilled slots as witness names. GovInfo
-        # also prints headings as people. Retain each occurrence and its evidence,
-        # but keep the same exclusion from person resolution as other record material.
-        if witness_label(name_val):
-            kind = "record_material"
+        kind = classify_witness(name_val, _opt_str(item.get("witness_type")))
         preserved.append(
             {
                 "source_locator": loc,

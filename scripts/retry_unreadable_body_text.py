@@ -20,8 +20,8 @@ from congress_api.retention.provenance import active_unreadable_rows, import_unr
 from congress_api.retention.provenance_inventory import unreadable_inventory
 from congress_api.retention.r2_edge_rules import PUBLIC_HOSTNAME
 
-DEFAULT_SLICE = Path('/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/body-text-slice-20261109')
-DEFAULT_CAPTURES = Path('/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/body-text-full-20261110/inputs/captures-all.parquet')
+DEFAULT_SLICE = Path(__file__).resolve().parents[1] / '.cache/archive-release/body-text-slice-20261109'
+DEFAULT_CAPTURES = Path(__file__).resolve().parents[1] / '.cache/archive-release/body-text-full-20261110/inputs/captures-all.parquet'
 DEFAULT_STRATEGY = 'congress_api.parsers.body_text:apple_vision'
 LIVE_WRITERS_PATTERN = r'bt_full_driver\.py|congress_api\.cli\.body_text|nightly_publish\.py'
 

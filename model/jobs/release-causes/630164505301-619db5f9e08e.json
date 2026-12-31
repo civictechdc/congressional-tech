@@ -14,27 +14,27 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/video/recount-vs-gate.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/video/recount-vs-gate.json",
      "sha256": "95bb3c88cefc7de022f061a1215fdf1175436dbed85aca3ff433569d86c6ccd8",
      "size": 6103
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/video/channels-record-sha.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/video/channels-record-sha.json",
      "sha256": "954aa4da33b456fb1c45a0c23cbece39b1508f5356d1450ceb2a3621b42f740a",
      "size": 59832
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/video/youtube-cache-body-selection.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/video/youtube-cache-body-selection.json",
      "sha256": "1976daba9b8ad1068d0991f06a216ec938eebca733c5cc93fdc1d34b9c8a22ba",
      "size": 41265
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/video/review-videos-columns-and-fetch-days.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/video/review-videos-columns-and-fetch-days.json",
      "sha256": "d6d65f39d55529d4892f2bd8953f77ace2ee12de9d7e7869a0bf3341e2169377",
      "size": 1365
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/video/review-plants.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/video/review-plants.json",
      "sha256": "161eb75d6835018a23f070516d37dcfb4c6325098c837be361c15016880b3a78",
      "size": 2603
     }
@@ -50,12 +50,12 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/reference/committees-added.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/reference/committees-added.json",
      "sha256": "6b89b6520265b408b1c5f8cbf1f24381a0ba7e90cd2c68a7850a921d7631f699",
      "size": 1513
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/reference/candidate-1-vs-2.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/reference/candidate-1-vs-2.json",
      "sha256": "0e155e16a8ab54f07cbf7b7c3f1d65001770e9f8b11bf1b7fb1528c9259b8c11",
      "size": 7210
     }
@@ -77,42 +77,42 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/capture-address/cb_ev_added_documents.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/capture-address/cb_ev_added_documents.json",
      "sha256": "83af69883327f25bdcc568f0e8bce55198342431cb3df38a09c8767141aba340",
      "size": 22618
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/capture-address/cb_ev_added_documents_all.csv",
+     "path": ".cache/archive-release/release-20261110/causes-2/capture-address/cb_ev_added_documents_all.csv",
      "sha256": "c50cf10365f70852e00ae75587f07eae0b114629a395cc16f5de08116976a693",
      "size": 440654
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/capture-address/cb_ev_recoveries.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/capture-address/cb_ev_recoveries.json",
      "sha256": "b5e3ce8ba1874ebee8cb4c7adb10829404aa737ba5c42f05507812221260abaf",
      "size": 22751
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/capture-address/cb_01_counts.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/capture-address/cb_01_counts.json",
      "sha256": "caae4d61ac6d3108ac5e4576b66090a14c6db839a8bdc33dec19f06376f88e05",
      "size": 5105
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/capture-address/cb_02_new_receipts_and_attempts.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/capture-address/cb_02_new_receipts_and_attempts.json",
      "sha256": "4e2643198231550f48032aae185278baf6fdb08c3317341054f4a8fd51afc20b",
      "size": 17815
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/capture-address/cb_02_new_receipt_keys.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/capture-address/cb_02_new_receipt_keys.json",
      "sha256": "f13eb7ed7262fd75bf412ca44088c4028e00ebf4411e24fa65f83796c748f4a0",
      "size": 723524
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/capture-address/cb_ev_what_the_fixes_changed.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/capture-address/cb_ev_what_the_fixes_changed.json",
      "sha256": "f19f9c21da8793870cb5c803eb2e4be25624e1cefbfc21f976df97f6b1303abb",
      "size": 4432
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/capture-address/cb_ev_review_corrections.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/capture-address/cb_ev_review_corrections.json",
      "sha256": "ffcdb46156ff9a78bb2d5377b0070fce7774b2ac217fe84dcade46f4d77c8a65",
      "size": 17692
     }
@@ -129,17 +129,17 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/document-fields/00-summary.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/document-fields/00-summary.json",
      "sha256": "bbd2648c5f22412aa347c94fc6194f8950744de8fbab4c6f88f75308be1be06f",
      "size": 45377
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/document-fields/02-sub-cause-by-field.csv",
+     "path": ".cache/archive-release/release-20261110/causes-2/document-fields/02-sub-cause-by-field.csv",
      "sha256": "f190710d6e3c9e7d893b5c544c41a43b713f3e52bf92b60fadc3aeac7a6e527e",
      "size": 2493
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/document-fields/60-document-dates-and-meeting-links.csv",
+     "path": ".cache/archive-release/release-20261110/causes-2/document-fields/60-document-dates-and-meeting-links.csv",
      "sha256": "f5ec8e2c20df0d6b35f5b2f63605f110ae2c10c1fb138c5a40cc18aa17fb6001",
      "size": 9512
     }
@@ -156,17 +156,17 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/document-fields/00-summary.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/document-fields/00-summary.json",
      "sha256": "bbd2648c5f22412aa347c94fc6194f8950744de8fbab4c6f88f75308be1be06f",
      "size": 45377
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/document-fields/02-sub-cause-by-field.csv",
+     "path": ".cache/archive-release/release-20261110/causes-2/document-fields/02-sub-cause-by-field.csv",
      "sha256": "f190710d6e3c9e7d893b5c544c41a43b713f3e52bf92b60fadc3aeac7a6e527e",
      "size": 2493
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/document-fields/60-document-dates-and-meeting-links.csv",
+     "path": ".cache/archive-release/release-20261110/causes-2/document-fields/60-document-dates-and-meeting-links.csv",
      "sha256": "f5ec8e2c20df0d6b35f5b2f63605f110ae2c10c1fb138c5a40cc18aa17fb6001",
      "size": 9512
     }
@@ -182,17 +182,17 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/document-fields/00-summary.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/document-fields/00-summary.json",
      "sha256": "bbd2648c5f22412aa347c94fc6194f8950744de8fbab4c6f88f75308be1be06f",
      "size": 45377
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/document-fields/02-sub-cause-by-field.csv",
+     "path": ".cache/archive-release/release-20261110/causes-2/document-fields/02-sub-cause-by-field.csv",
      "sha256": "f190710d6e3c9e7d893b5c544c41a43b713f3e52bf92b60fadc3aeac7a6e527e",
      "size": 2493
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/document-fields/10-recovery-to-original-199.csv",
+     "path": ".cache/archive-release/release-20261110/causes-2/document-fields/10-recovery-to-original-199.csv",
      "sha256": "3b0253304f2981bd83f6b7bbaba2ce552cdf97055460c7502beaad6b992661b9",
      "size": 127549
     }
@@ -210,22 +210,22 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/document-fields/00-summary.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/document-fields/00-summary.json",
      "sha256": "bbd2648c5f22412aa347c94fc6194f8950744de8fbab4c6f88f75308be1be06f",
      "size": 45377
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/document-fields/02-sub-cause-by-field.csv",
+     "path": ".cache/archive-release/release-20261110/causes-2/document-fields/02-sub-cause-by-field.csv",
      "sha256": "f190710d6e3c9e7d893b5c544c41a43b713f3e52bf92b60fadc3aeac7a6e527e",
      "size": 2493
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/document-fields/60-document-dates-and-meeting-links.csv",
+     "path": ".cache/archive-release/release-20261110/causes-2/document-fields/60-document-dates-and-meeting-links.csv",
      "sha256": "f5ec8e2c20df0d6b35f5b2f63605f110ae2c10c1fb138c5a40cc18aa17fb6001",
      "size": 9512
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/document-fields/80-new-addresses-and-their-documents.csv",
+     "path": ".cache/archive-release/release-20261110/causes-2/document-fields/80-new-addresses-and-their-documents.csv",
      "sha256": "3507f94261a4753b7eb903c5608e402b535597364e7239b0acc598a69afb4f1a",
      "size": 208772
     }
@@ -243,22 +243,22 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/document-fields/00-summary.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/document-fields/00-summary.json",
      "sha256": "bbd2648c5f22412aa347c94fc6194f8950744de8fbab4c6f88f75308be1be06f",
      "size": 45377
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/document-fields/02-sub-cause-by-field.csv",
+     "path": ".cache/archive-release/release-20261110/causes-2/document-fields/02-sub-cause-by-field.csv",
      "sha256": "f190710d6e3c9e7d893b5c544c41a43b713f3e52bf92b60fadc3aeac7a6e527e",
      "size": 2493
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/document-fields/60-document-dates-and-meeting-links.csv",
+     "path": ".cache/archive-release/release-20261110/causes-2/document-fields/60-document-dates-and-meeting-links.csv",
      "sha256": "f5ec8e2c20df0d6b35f5b2f63605f110ae2c10c1fb138c5a40cc18aa17fb6001",
      "size": 9512
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/document-fields/80-new-addresses-and-their-documents.csv",
+     "path": ".cache/archive-release/release-20261110/causes-2/document-fields/80-new-addresses-and-their-documents.csv",
      "sha256": "3507f94261a4753b7eb903c5608e402b535597364e7239b0acc598a69afb4f1a",
      "size": 208772
     }
@@ -276,22 +276,22 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/document-fields/00-summary.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/document-fields/00-summary.json",
      "sha256": "bbd2648c5f22412aa347c94fc6194f8950744de8fbab4c6f88f75308be1be06f",
      "size": 45377
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/document-fields/02-sub-cause-by-field.csv",
+     "path": ".cache/archive-release/release-20261110/causes-2/document-fields/02-sub-cause-by-field.csv",
      "sha256": "f190710d6e3c9e7d893b5c544c41a43b713f3e52bf92b60fadc3aeac7a6e527e",
      "size": 2493
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/document-fields/60-document-dates-and-meeting-links.csv",
+     "path": ".cache/archive-release/release-20261110/causes-2/document-fields/60-document-dates-and-meeting-links.csv",
      "sha256": "f5ec8e2c20df0d6b35f5b2f63605f110ae2c10c1fb138c5a40cc18aa17fb6001",
      "size": 9512
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/document-fields/80-new-addresses-and-their-documents.csv",
+     "path": ".cache/archive-release/release-20261110/causes-2/document-fields/80-new-addresses-and-their-documents.csv",
      "sha256": "3507f94261a4753b7eb903c5608e402b535597364e7239b0acc598a69afb4f1a",
      "size": 208772
     }
@@ -309,27 +309,27 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/document-fields/00-summary.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/document-fields/00-summary.json",
      "sha256": "bbd2648c5f22412aa347c94fc6194f8950744de8fbab4c6f88f75308be1be06f",
      "size": 45377
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/document-fields/02-sub-cause-by-field.csv",
+     "path": ".cache/archive-release/release-20261110/causes-2/document-fields/02-sub-cause-by-field.csv",
      "sha256": "f190710d6e3c9e7d893b5c544c41a43b713f3e52bf92b60fadc3aeac7a6e527e",
      "size": 2493
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/document-fields/20-saved-name-return.csv",
+     "path": ".cache/archive-release/release-20261110/causes-2/document-fields/20-saved-name-return.csv",
      "sha256": "51c25ed1b73bb2e9c7e4eac25841cdbfa5a7adc686bc60a39d4f2d7906c7d061",
      "size": 990702
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/document-fields/22-losses.csv",
+     "path": ".cache/archive-release/release-20261110/causes-2/document-fields/22-losses.csv",
      "sha256": "3fc8877e81489e2837d525812c96c29a03e16c59aa14648cb981090d0dbb77b6",
      "size": 37168
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/document-fields/10-recovery-to-original-199.csv",
+     "path": ".cache/archive-release/release-20261110/causes-2/document-fields/10-recovery-to-original-199.csv",
      "sha256": "3b0253304f2981bd83f6b7bbaba2ce552cdf97055460c7502beaad6b992661b9",
      "size": 127549
     }
@@ -349,37 +349,37 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/document-fields/00-summary.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/document-fields/00-summary.json",
      "sha256": "bbd2648c5f22412aa347c94fc6194f8950744de8fbab4c6f88f75308be1be06f",
      "size": 45377
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/document-fields/02-sub-cause-by-field.csv",
+     "path": ".cache/archive-release/release-20261110/causes-2/document-fields/02-sub-cause-by-field.csv",
      "sha256": "f190710d6e3c9e7d893b5c544c41a43b713f3e52bf92b60fadc3aeac7a6e527e",
      "size": 2493
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/document-fields/20-saved-name-return.csv",
+     "path": ".cache/archive-release/release-20261110/causes-2/document-fields/20-saved-name-return.csv",
      "sha256": "51c25ed1b73bb2e9c7e4eac25841cdbfa5a7adc686bc60a39d4f2d7906c7d061",
      "size": 990702
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/document-fields/22-losses.csv",
+     "path": ".cache/archive-release/release-20261110/causes-2/document-fields/22-losses.csv",
      "sha256": "3fc8877e81489e2837d525812c96c29a03e16c59aa14648cb981090d0dbb77b6",
      "size": 37168
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/document-fields/41-review-kind-overrides.csv",
+     "path": ".cache/archive-release/release-20261110/causes-2/document-fields/41-review-kind-overrides.csv",
      "sha256": "fec042805527577a8afa3065dca5b6aaf4a675c1fa8759e11a9cc80d115c746d",
      "size": 21640
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/document-fields/30-titles.csv",
+     "path": ".cache/archive-release/release-20261110/causes-2/document-fields/30-titles.csv",
      "sha256": "2c59ba56aa46a5c60bb91a351c3f2da2842f04ef130f3e8043352cadbbe3cf5a",
      "size": 612190
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/document-fields/10-recovery-to-original-199.csv",
+     "path": ".cache/archive-release/release-20261110/causes-2/document-fields/10-recovery-to-original-199.csv",
      "sha256": "3b0253304f2981bd83f6b7bbaba2ce552cdf97055460c7502beaad6b992661b9",
      "size": 127549
     }
@@ -396,27 +396,27 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/document-fields/00-summary.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/document-fields/00-summary.json",
      "sha256": "bbd2648c5f22412aa347c94fc6194f8950744de8fbab4c6f88f75308be1be06f",
      "size": 45377
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/document-fields/02-sub-cause-by-field.csv",
+     "path": ".cache/archive-release/release-20261110/causes-2/document-fields/02-sub-cause-by-field.csv",
      "sha256": "f190710d6e3c9e7d893b5c544c41a43b713f3e52bf92b60fadc3aeac7a6e527e",
      "size": 2493
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/document-fields/20-saved-name-return.csv",
+     "path": ".cache/archive-release/release-20261110/causes-2/document-fields/20-saved-name-return.csv",
      "sha256": "51c25ed1b73bb2e9c7e4eac25841cdbfa5a7adc686bc60a39d4f2d7906c7d061",
      "size": 990702
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/document-fields/22-losses.csv",
+     "path": ".cache/archive-release/release-20261110/causes-2/document-fields/22-losses.csv",
      "sha256": "3fc8877e81489e2837d525812c96c29a03e16c59aa14648cb981090d0dbb77b6",
      "size": 37168
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/document-fields/10-recovery-to-original-199.csv",
+     "path": ".cache/archive-release/release-20261110/causes-2/document-fields/10-recovery-to-original-199.csv",
      "sha256": "3b0253304f2981bd83f6b7bbaba2ce552cdf97055460c7502beaad6b992661b9",
      "size": 127549
     }
@@ -433,32 +433,32 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/document-fields/00-summary.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/document-fields/00-summary.json",
      "sha256": "bbd2648c5f22412aa347c94fc6194f8950744de8fbab4c6f88f75308be1be06f",
      "size": 45377
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/document-fields/02-sub-cause-by-field.csv",
+     "path": ".cache/archive-release/release-20261110/causes-2/document-fields/02-sub-cause-by-field.csv",
      "sha256": "f190710d6e3c9e7d893b5c544c41a43b713f3e52bf92b60fadc3aeac7a6e527e",
      "size": 2493
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/document-fields/20-saved-name-return.csv",
+     "path": ".cache/archive-release/release-20261110/causes-2/document-fields/20-saved-name-return.csv",
      "sha256": "51c25ed1b73bb2e9c7e4eac25841cdbfa5a7adc686bc60a39d4f2d7906c7d061",
      "size": 990702
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/document-fields/22-losses.csv",
+     "path": ".cache/archive-release/release-20261110/causes-2/document-fields/22-losses.csv",
      "sha256": "3fc8877e81489e2837d525812c96c29a03e16c59aa14648cb981090d0dbb77b6",
      "size": 37168
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/document-fields/06-old-swap-621-against-live.csv",
+     "path": ".cache/archive-release/release-20261110/causes-2/document-fields/06-old-swap-621-against-live.csv",
      "sha256": "062c8d7d7ec306d284bd92b1cfd38c02157ac8f85072cc31ec51bb64389e2165",
      "size": 120043
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/document-fields/10-recovery-to-original-199.csv",
+     "path": ".cache/archive-release/release-20261110/causes-2/document-fields/10-recovery-to-original-199.csv",
      "sha256": "3b0253304f2981bd83f6b7bbaba2ce552cdf97055460c7502beaad6b992661b9",
      "size": 127549
     }
@@ -474,17 +474,17 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/document-fields/00-summary.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/document-fields/00-summary.json",
      "sha256": "bbd2648c5f22412aa347c94fc6194f8950744de8fbab4c6f88f75308be1be06f",
      "size": 45377
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/document-fields/02-sub-cause-by-field.csv",
+     "path": ".cache/archive-release/release-20261110/causes-2/document-fields/02-sub-cause-by-field.csv",
      "sha256": "f190710d6e3c9e7d893b5c544c41a43b713f3e52bf92b60fadc3aeac7a6e527e",
      "size": 2493
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/document-fields/10-recovery-to-original-199.csv",
+     "path": ".cache/archive-release/release-20261110/causes-2/document-fields/10-recovery-to-original-199.csv",
      "sha256": "3b0253304f2981bd83f6b7bbaba2ce552cdf97055460c7502beaad6b992661b9",
      "size": 127549
     }
@@ -500,17 +500,17 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/document-fields/00-summary.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/document-fields/00-summary.json",
      "sha256": "bbd2648c5f22412aa347c94fc6194f8950744de8fbab4c6f88f75308be1be06f",
      "size": 45377
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/document-fields/02-sub-cause-by-field.csv",
+     "path": ".cache/archive-release/release-20261110/causes-2/document-fields/02-sub-cause-by-field.csv",
      "sha256": "f190710d6e3c9e7d893b5c544c41a43b713f3e52bf92b60fadc3aeac7a6e527e",
      "size": 2493
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/document-fields/10-recovery-to-original-199.csv",
+     "path": ".cache/archive-release/release-20261110/causes-2/document-fields/10-recovery-to-original-199.csv",
      "sha256": "3b0253304f2981bd83f6b7bbaba2ce552cdf97055460c7502beaad6b992661b9",
      "size": 127549
     }
@@ -526,17 +526,17 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/document-fields/00-summary.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/document-fields/00-summary.json",
      "sha256": "bbd2648c5f22412aa347c94fc6194f8950744de8fbab4c6f88f75308be1be06f",
      "size": 45377
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/document-fields/02-sub-cause-by-field.csv",
+     "path": ".cache/archive-release/release-20261110/causes-2/document-fields/02-sub-cause-by-field.csv",
      "sha256": "f190710d6e3c9e7d893b5c544c41a43b713f3e52bf92b60fadc3aeac7a6e527e",
      "size": 2493
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/document-fields/10-recovery-to-original-199.csv",
+     "path": ".cache/archive-release/release-20261110/causes-2/document-fields/10-recovery-to-original-199.csv",
      "sha256": "3b0253304f2981bd83f6b7bbaba2ce552cdf97055460c7502beaad6b992661b9",
      "size": 127549
     }
@@ -553,17 +553,17 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/document-fields/00-summary.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/document-fields/00-summary.json",
      "sha256": "bbd2648c5f22412aa347c94fc6194f8950744de8fbab4c6f88f75308be1be06f",
      "size": 45377
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/document-fields/02-sub-cause-by-field.csv",
+     "path": ".cache/archive-release/release-20261110/causes-2/document-fields/02-sub-cause-by-field.csv",
      "sha256": "f190710d6e3c9e7d893b5c544c41a43b713f3e52bf92b60fadc3aeac7a6e527e",
      "size": 2493
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/document-fields/60-document-dates-and-meeting-links.csv",
+     "path": ".cache/archive-release/release-20261110/causes-2/document-fields/60-document-dates-and-meeting-links.csv",
      "sha256": "f5ec8e2c20df0d6b35f5b2f63605f110ae2c10c1fb138c5a40cc18aa17fb6001",
      "size": 9512
     }
@@ -579,32 +579,32 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/document-fields/00-summary.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/document-fields/00-summary.json",
      "sha256": "bbd2648c5f22412aa347c94fc6194f8950744de8fbab4c6f88f75308be1be06f",
      "size": 45377
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/document-fields/02-sub-cause-by-field.csv",
+     "path": ".cache/archive-release/release-20261110/causes-2/document-fields/02-sub-cause-by-field.csv",
      "sha256": "f190710d6e3c9e7d893b5c544c41a43b713f3e52bf92b60fadc3aeac7a6e527e",
      "size": 2493
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/document-fields/10-recovery-to-original-199.csv",
+     "path": ".cache/archive-release/release-20261110/causes-2/document-fields/10-recovery-to-original-199.csv",
      "sha256": "3b0253304f2981bd83f6b7bbaba2ce552cdf97055460c7502beaad6b992661b9",
      "size": 127549
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/document-fields/12-multi-body-recovery-documents.csv",
+     "path": ".cache/archive-release/release-20261110/causes-2/document-fields/12-multi-body-recovery-documents.csv",
      "sha256": "9e06e61b5f4494fee39212ed8b677373bb5fe7a6421891826beee587931525b3",
      "size": 101349
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/document-fields/05-fix-checks.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/document-fields/05-fix-checks.json",
      "sha256": "18ae34b39b959cbbd1f931be12c15331ba8ac8de0b986f6a0428943bd111346f",
      "size": 61893
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/orchestrator-checks/all-live-link-keys.md",
+     "path": ".cache/archive-release/release-20261110/causes-2/orchestrator-checks/all-live-link-keys.md",
      "sha256": "ad99ed6766f3b270e2cd085838652651b5759a9a99da8f4afc0465ca33d7c1d9",
      "size": 2415
     }
@@ -620,32 +620,32 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/document-fields/00-summary.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/document-fields/00-summary.json",
      "sha256": "bbd2648c5f22412aa347c94fc6194f8950744de8fbab4c6f88f75308be1be06f",
      "size": 45377
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/document-fields/02-sub-cause-by-field.csv",
+     "path": ".cache/archive-release/release-20261110/causes-2/document-fields/02-sub-cause-by-field.csv",
      "sha256": "f190710d6e3c9e7d893b5c544c41a43b713f3e52bf92b60fadc3aeac7a6e527e",
      "size": 2493
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/document-fields/10-recovery-to-original-199.csv",
+     "path": ".cache/archive-release/release-20261110/causes-2/document-fields/10-recovery-to-original-199.csv",
      "sha256": "3b0253304f2981bd83f6b7bbaba2ce552cdf97055460c7502beaad6b992661b9",
      "size": 127549
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/document-fields/12-multi-body-recovery-documents.csv",
+     "path": ".cache/archive-release/release-20261110/causes-2/document-fields/12-multi-body-recovery-documents.csv",
      "sha256": "9e06e61b5f4494fee39212ed8b677373bb5fe7a6421891826beee587931525b3",
      "size": 101349
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/document-fields/05-fix-checks.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/document-fields/05-fix-checks.json",
      "sha256": "18ae34b39b959cbbd1f931be12c15331ba8ac8de0b986f6a0428943bd111346f",
      "size": 61893
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/orchestrator-checks/all-live-link-keys.md",
+     "path": ".cache/archive-release/release-20261110/causes-2/orchestrator-checks/all-live-link-keys.md",
      "sha256": "ad99ed6766f3b270e2cd085838652651b5759a9a99da8f4afc0465ca33d7c1d9",
      "size": 2415
     }
@@ -661,17 +661,17 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/document-fields/00-summary.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/document-fields/00-summary.json",
      "sha256": "bbd2648c5f22412aa347c94fc6194f8950744de8fbab4c6f88f75308be1be06f",
      "size": 45377
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/document-fields/02-sub-cause-by-field.csv",
+     "path": ".cache/archive-release/release-20261110/causes-2/document-fields/02-sub-cause-by-field.csv",
      "sha256": "f190710d6e3c9e7d893b5c544c41a43b713f3e52bf92b60fadc3aeac7a6e527e",
      "size": 2493
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/document-fields/10-recovery-to-original-199.csv",
+     "path": ".cache/archive-release/release-20261110/causes-2/document-fields/10-recovery-to-original-199.csv",
      "sha256": "3b0253304f2981bd83f6b7bbaba2ce552cdf97055460c7502beaad6b992661b9",
      "size": 127549
     }
@@ -688,22 +688,22 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/document-fields/00-summary.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/document-fields/00-summary.json",
      "sha256": "bbd2648c5f22412aa347c94fc6194f8950744de8fbab4c6f88f75308be1be06f",
      "size": 45377
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/document-fields/02-sub-cause-by-field.csv",
+     "path": ".cache/archive-release/release-20261110/causes-2/document-fields/02-sub-cause-by-field.csv",
      "sha256": "f190710d6e3c9e7d893b5c544c41a43b713f3e52bf92b60fadc3aeac7a6e527e",
      "size": 2493
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/document-fields/80-new-addresses-and-their-documents.csv",
+     "path": ".cache/archive-release/release-20261110/causes-2/document-fields/80-new-addresses-and-their-documents.csv",
      "sha256": "3507f94261a4753b7eb903c5608e402b535597364e7239b0acc598a69afb4f1a",
      "size": 208772
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/document-fields/10-recovery-to-original-199.csv",
+     "path": ".cache/archive-release/release-20261110/causes-2/document-fields/10-recovery-to-original-199.csv",
      "sha256": "3b0253304f2981bd83f6b7bbaba2ce552cdf97055460c7502beaad6b992661b9",
      "size": 127549
     }
@@ -720,17 +720,17 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/document-fields/00-summary.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/document-fields/00-summary.json",
      "sha256": "bbd2648c5f22412aa347c94fc6194f8950744de8fbab4c6f88f75308be1be06f",
      "size": 45377
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/document-fields/02-sub-cause-by-field.csv",
+     "path": ".cache/archive-release/release-20261110/causes-2/document-fields/02-sub-cause-by-field.csv",
      "sha256": "f190710d6e3c9e7d893b5c544c41a43b713f3e52bf92b60fadc3aeac7a6e527e",
      "size": 2493
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/document-fields/30-titles.csv",
+     "path": ".cache/archive-release/release-20261110/causes-2/document-fields/30-titles.csv",
      "sha256": "2c59ba56aa46a5c60bb91a351c3f2da2842f04ef130f3e8043352cadbbe3cf5a",
      "size": 612190
     }
@@ -746,22 +746,22 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/witness/00-identical-to-first-candidate.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/witness/00-identical-to-first-candidate.json",
      "sha256": "c2acc8a958798ef7f54bfd181d4b00118a5cc9c08b12ac6dd3c1a21a84b43eca",
      "size": 5677
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/witness/01-counts-rederived.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/witness/01-counts-rederived.json",
      "sha256": "179889d7b531b803094c880917dc8415259c2827569794355dde1db0ff863b08",
      "size": 3439
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/witness/12-documents-witness-keys.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/witness/12-documents-witness-keys.json",
      "sha256": "5519aaa9397ef19f42731d011e176ab4573a9c49b7cb892bb60dfd2df847b9a8",
      "size": 27709
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/witness/10-witness-superseded-by.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/witness/10-witness-superseded-by.json",
      "sha256": "010fdf022089c7769302a29410b4ca83640c8486c0fcbfb46a35f644befaf48c",
      "size": 18870
     }
@@ -778,22 +778,22 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/document-fields/00-summary.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/document-fields/00-summary.json",
      "sha256": "bbd2648c5f22412aa347c94fc6194f8950744de8fbab4c6f88f75308be1be06f",
      "size": 45377
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/document-fields/02-sub-cause-by-field.csv",
+     "path": ".cache/archive-release/release-20261110/causes-2/document-fields/02-sub-cause-by-field.csv",
      "sha256": "f190710d6e3c9e7d893b5c544c41a43b713f3e52bf92b60fadc3aeac7a6e527e",
      "size": 2493
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/document-fields/90-split-and-merged-rows.csv",
+     "path": ".cache/archive-release/release-20261110/causes-2/document-fields/90-split-and-merged-rows.csv",
      "sha256": "782e5eb487cb0a2f48319c70588de7f0c5aa935dd9a1baf6c805a3c425d092f1",
      "size": 7614
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/document-fields/05-fix-checks.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/document-fields/05-fix-checks.json",
      "sha256": "18ae34b39b959cbbd1f931be12c15331ba8ac8de0b986f6a0428943bd111346f",
      "size": 61893
     }
@@ -810,22 +810,22 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/document-fields/00-summary.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/document-fields/00-summary.json",
      "sha256": "bbd2648c5f22412aa347c94fc6194f8950744de8fbab4c6f88f75308be1be06f",
      "size": 45377
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/document-fields/02-sub-cause-by-field.csv",
+     "path": ".cache/archive-release/release-20261110/causes-2/document-fields/02-sub-cause-by-field.csv",
      "sha256": "f190710d6e3c9e7d893b5c544c41a43b713f3e52bf92b60fadc3aeac7a6e527e",
      "size": 2493
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/document-fields/90-split-and-merged-rows.csv",
+     "path": ".cache/archive-release/release-20261110/causes-2/document-fields/90-split-and-merged-rows.csv",
      "sha256": "782e5eb487cb0a2f48319c70588de7f0c5aa935dd9a1baf6c805a3c425d092f1",
      "size": 7614
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/document-fields/05-fix-checks.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/document-fields/05-fix-checks.json",
      "sha256": "18ae34b39b959cbbd1f931be12c15331ba8ac8de0b986f6a0428943bd111346f",
      "size": 61893
     }
@@ -844,42 +844,42 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/capture-address/cb_ev_links_added_keys.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/capture-address/cb_ev_links_added_keys.json",
      "sha256": "d0129559d0218c67678e71ed262ee73425550f5b458e41783fadc3d360d6a473",
      "size": 3669
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/capture-address/cb_ev_added_documents.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/capture-address/cb_ev_added_documents.json",
      "sha256": "83af69883327f25bdcc568f0e8bce55198342431cb3df38a09c8767141aba340",
      "size": 22618
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/capture-address/cb_ev_recoveries.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/capture-address/cb_ev_recoveries.json",
      "sha256": "b5e3ce8ba1874ebee8cb4c7adb10829404aa737ba5c42f05507812221260abaf",
      "size": 22751
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/capture-address/cb_01_counts.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/capture-address/cb_01_counts.json",
      "sha256": "caae4d61ac6d3108ac5e4576b66090a14c6db839a8bdc33dec19f06376f88e05",
      "size": 5105
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/capture-address/cb_02_new_receipts_and_attempts.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/capture-address/cb_02_new_receipts_and_attempts.json",
      "sha256": "4e2643198231550f48032aae185278baf6fdb08c3317341054f4a8fd51afc20b",
      "size": 17815
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/capture-address/cb_02_new_receipt_keys.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/capture-address/cb_02_new_receipt_keys.json",
      "sha256": "f13eb7ed7262fd75bf412ca44088c4028e00ebf4411e24fa65f83796c748f4a0",
      "size": 723524
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/capture-address/cb_ev_live_keys_answer_their_own_file.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/capture-address/cb_ev_live_keys_answer_their_own_file.json",
      "sha256": "c1b46dabae8b1beba13d45d0da8a68f0cf6d15d4d5a772e41abc9782b870dd6e",
      "size": 31524
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/capture-address/cb_ev_what_the_fixes_changed.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/capture-address/cb_ev_what_the_fixes_changed.json",
      "sha256": "f19f9c21da8793870cb5c803eb2e4be25624e1cefbfc21f976df97f6b1303abb",
      "size": 4432
     }
@@ -901,42 +901,42 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/capture-address/cb_ev_added_documents.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/capture-address/cb_ev_added_documents.json",
      "sha256": "83af69883327f25bdcc568f0e8bce55198342431cb3df38a09c8767141aba340",
      "size": 22618
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/capture-address/cb_ev_added_documents_all.csv",
+     "path": ".cache/archive-release/release-20261110/causes-2/capture-address/cb_ev_added_documents_all.csv",
      "sha256": "c50cf10365f70852e00ae75587f07eae0b114629a395cc16f5de08116976a693",
      "size": 440654
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/capture-address/cb_ev_recoveries.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/capture-address/cb_ev_recoveries.json",
      "sha256": "b5e3ce8ba1874ebee8cb4c7adb10829404aa737ba5c42f05507812221260abaf",
      "size": 22751
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/capture-address/cb_01_counts.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/capture-address/cb_01_counts.json",
      "sha256": "caae4d61ac6d3108ac5e4576b66090a14c6db839a8bdc33dec19f06376f88e05",
      "size": 5105
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/capture-address/cb_02_new_receipts_and_attempts.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/capture-address/cb_02_new_receipts_and_attempts.json",
      "sha256": "4e2643198231550f48032aae185278baf6fdb08c3317341054f4a8fd51afc20b",
      "size": 17815
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/capture-address/cb_02_new_receipt_keys.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/capture-address/cb_02_new_receipt_keys.json",
      "sha256": "f13eb7ed7262fd75bf412ca44088c4028e00ebf4411e24fa65f83796c748f4a0",
      "size": 723524
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/capture-address/cb_ev_what_the_fixes_changed.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/capture-address/cb_ev_what_the_fixes_changed.json",
      "sha256": "f19f9c21da8793870cb5c803eb2e4be25624e1cefbfc21f976df97f6b1303abb",
      "size": 4432
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/capture-address/cb_ev_review_corrections.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/capture-address/cb_ev_review_corrections.json",
      "sha256": "ffcdb46156ff9a78bb2d5377b0070fce7774b2ac217fe84dcade46f4d77c8a65",
      "size": 17692
     }
@@ -953,17 +953,17 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/document-fields/00-summary.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/document-fields/00-summary.json",
      "sha256": "bbd2648c5f22412aa347c94fc6194f8950744de8fbab4c6f88f75308be1be06f",
      "size": 45377
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/document-fields/02-sub-cause-by-field.csv",
+     "path": ".cache/archive-release/release-20261110/causes-2/document-fields/02-sub-cause-by-field.csv",
      "sha256": "f190710d6e3c9e7d893b5c544c41a43b713f3e52bf92b60fadc3aeac7a6e527e",
      "size": 2493
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/document-fields/60-document-dates-and-meeting-links.csv",
+     "path": ".cache/archive-release/release-20261110/causes-2/document-fields/60-document-dates-and-meeting-links.csv",
      "sha256": "f5ec8e2c20df0d6b35f5b2f63605f110ae2c10c1fb138c5a40cc18aa17fb6001",
      "size": 9512
     }
@@ -980,17 +980,17 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/document-fields/00-summary.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/document-fields/00-summary.json",
      "sha256": "bbd2648c5f22412aa347c94fc6194f8950744de8fbab4c6f88f75308be1be06f",
      "size": 45377
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/document-fields/02-sub-cause-by-field.csv",
+     "path": ".cache/archive-release/release-20261110/causes-2/document-fields/02-sub-cause-by-field.csv",
      "sha256": "f190710d6e3c9e7d893b5c544c41a43b713f3e52bf92b60fadc3aeac7a6e527e",
      "size": 2493
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/document-fields/60-document-dates-and-meeting-links.csv",
+     "path": ".cache/archive-release/release-20261110/causes-2/document-fields/60-document-dates-and-meeting-links.csv",
      "sha256": "f5ec8e2c20df0d6b35f5b2f63605f110ae2c10c1fb138c5a40cc18aa17fb6001",
      "size": 9512
     }
@@ -1006,17 +1006,17 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/document-fields/00-summary.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/document-fields/00-summary.json",
      "sha256": "bbd2648c5f22412aa347c94fc6194f8950744de8fbab4c6f88f75308be1be06f",
      "size": 45377
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/document-fields/02-sub-cause-by-field.csv",
+     "path": ".cache/archive-release/release-20261110/causes-2/document-fields/02-sub-cause-by-field.csv",
      "sha256": "f190710d6e3c9e7d893b5c544c41a43b713f3e52bf92b60fadc3aeac7a6e527e",
      "size": 2493
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/document-fields/10-recovery-to-original-199.csv",
+     "path": ".cache/archive-release/release-20261110/causes-2/document-fields/10-recovery-to-original-199.csv",
      "sha256": "3b0253304f2981bd83f6b7bbaba2ce552cdf97055460c7502beaad6b992661b9",
      "size": 127549
     }
@@ -1034,22 +1034,22 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/document-fields/00-summary.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/document-fields/00-summary.json",
      "sha256": "bbd2648c5f22412aa347c94fc6194f8950744de8fbab4c6f88f75308be1be06f",
      "size": 45377
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/document-fields/02-sub-cause-by-field.csv",
+     "path": ".cache/archive-release/release-20261110/causes-2/document-fields/02-sub-cause-by-field.csv",
      "sha256": "f190710d6e3c9e7d893b5c544c41a43b713f3e52bf92b60fadc3aeac7a6e527e",
      "size": 2493
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/document-fields/60-document-dates-and-meeting-links.csv",
+     "path": ".cache/archive-release/release-20261110/causes-2/document-fields/60-document-dates-and-meeting-links.csv",
      "sha256": "f5ec8e2c20df0d6b35f5b2f63605f110ae2c10c1fb138c5a40cc18aa17fb6001",
      "size": 9512
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/document-fields/80-new-addresses-and-their-documents.csv",
+     "path": ".cache/archive-release/release-20261110/causes-2/document-fields/80-new-addresses-and-their-documents.csv",
      "sha256": "3507f94261a4753b7eb903c5608e402b535597364e7239b0acc598a69afb4f1a",
      "size": 208772
     }
@@ -1067,27 +1067,27 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/document-fields/00-summary.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/document-fields/00-summary.json",
      "sha256": "bbd2648c5f22412aa347c94fc6194f8950744de8fbab4c6f88f75308be1be06f",
      "size": 45377
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/document-fields/02-sub-cause-by-field.csv",
+     "path": ".cache/archive-release/release-20261110/causes-2/document-fields/02-sub-cause-by-field.csv",
      "sha256": "f190710d6e3c9e7d893b5c544c41a43b713f3e52bf92b60fadc3aeac7a6e527e",
      "size": 2493
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/document-fields/20-saved-name-return.csv",
+     "path": ".cache/archive-release/release-20261110/causes-2/document-fields/20-saved-name-return.csv",
      "sha256": "51c25ed1b73bb2e9c7e4eac25841cdbfa5a7adc686bc60a39d4f2d7906c7d061",
      "size": 990702
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/document-fields/22-losses.csv",
+     "path": ".cache/archive-release/release-20261110/causes-2/document-fields/22-losses.csv",
      "sha256": "3fc8877e81489e2837d525812c96c29a03e16c59aa14648cb981090d0dbb77b6",
      "size": 37168
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/document-fields/10-recovery-to-original-199.csv",
+     "path": ".cache/archive-release/release-20261110/causes-2/document-fields/10-recovery-to-original-199.csv",
      "sha256": "3b0253304f2981bd83f6b7bbaba2ce552cdf97055460c7502beaad6b992661b9",
      "size": 127549
     }
@@ -1107,37 +1107,37 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/document-fields/00-summary.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/document-fields/00-summary.json",
      "sha256": "bbd2648c5f22412aa347c94fc6194f8950744de8fbab4c6f88f75308be1be06f",
      "size": 45377
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/document-fields/02-sub-cause-by-field.csv",
+     "path": ".cache/archive-release/release-20261110/causes-2/document-fields/02-sub-cause-by-field.csv",
      "sha256": "f190710d6e3c9e7d893b5c544c41a43b713f3e52bf92b60fadc3aeac7a6e527e",
      "size": 2493
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/document-fields/20-saved-name-return.csv",
+     "path": ".cache/archive-release/release-20261110/causes-2/document-fields/20-saved-name-return.csv",
      "sha256": "51c25ed1b73bb2e9c7e4eac25841cdbfa5a7adc686bc60a39d4f2d7906c7d061",
      "size": 990702
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/document-fields/22-losses.csv",
+     "path": ".cache/archive-release/release-20261110/causes-2/document-fields/22-losses.csv",
      "sha256": "3fc8877e81489e2837d525812c96c29a03e16c59aa14648cb981090d0dbb77b6",
      "size": 37168
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/document-fields/41-review-kind-overrides.csv",
+     "path": ".cache/archive-release/release-20261110/causes-2/document-fields/41-review-kind-overrides.csv",
      "sha256": "fec042805527577a8afa3065dca5b6aaf4a675c1fa8759e11a9cc80d115c746d",
      "size": 21640
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/document-fields/30-titles.csv",
+     "path": ".cache/archive-release/release-20261110/causes-2/document-fields/30-titles.csv",
      "sha256": "2c59ba56aa46a5c60bb91a351c3f2da2842f04ef130f3e8043352cadbbe3cf5a",
      "size": 612190
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/document-fields/10-recovery-to-original-199.csv",
+     "path": ".cache/archive-release/release-20261110/causes-2/document-fields/10-recovery-to-original-199.csv",
      "sha256": "3b0253304f2981bd83f6b7bbaba2ce552cdf97055460c7502beaad6b992661b9",
      "size": 127549
     }
@@ -1154,32 +1154,32 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/document-fields/00-summary.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/document-fields/00-summary.json",
      "sha256": "bbd2648c5f22412aa347c94fc6194f8950744de8fbab4c6f88f75308be1be06f",
      "size": 45377
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/document-fields/02-sub-cause-by-field.csv",
+     "path": ".cache/archive-release/release-20261110/causes-2/document-fields/02-sub-cause-by-field.csv",
      "sha256": "f190710d6e3c9e7d893b5c544c41a43b713f3e52bf92b60fadc3aeac7a6e527e",
      "size": 2493
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/document-fields/20-saved-name-return.csv",
+     "path": ".cache/archive-release/release-20261110/causes-2/document-fields/20-saved-name-return.csv",
      "sha256": "51c25ed1b73bb2e9c7e4eac25841cdbfa5a7adc686bc60a39d4f2d7906c7d061",
      "size": 990702
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/document-fields/22-losses.csv",
+     "path": ".cache/archive-release/release-20261110/causes-2/document-fields/22-losses.csv",
      "sha256": "3fc8877e81489e2837d525812c96c29a03e16c59aa14648cb981090d0dbb77b6",
      "size": 37168
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/document-fields/06-old-swap-621-against-live.csv",
+     "path": ".cache/archive-release/release-20261110/causes-2/document-fields/06-old-swap-621-against-live.csv",
      "sha256": "062c8d7d7ec306d284bd92b1cfd38c02157ac8f85072cc31ec51bb64389e2165",
      "size": 120043
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/document-fields/10-recovery-to-original-199.csv",
+     "path": ".cache/archive-release/release-20261110/causes-2/document-fields/10-recovery-to-original-199.csv",
      "sha256": "3b0253304f2981bd83f6b7bbaba2ce552cdf97055460c7502beaad6b992661b9",
      "size": 127549
     }
@@ -1195,17 +1195,17 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/document-fields/00-summary.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/document-fields/00-summary.json",
      "sha256": "bbd2648c5f22412aa347c94fc6194f8950744de8fbab4c6f88f75308be1be06f",
      "size": 45377
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/document-fields/02-sub-cause-by-field.csv",
+     "path": ".cache/archive-release/release-20261110/causes-2/document-fields/02-sub-cause-by-field.csv",
      "sha256": "f190710d6e3c9e7d893b5c544c41a43b713f3e52bf92b60fadc3aeac7a6e527e",
      "size": 2493
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/document-fields/10-recovery-to-original-199.csv",
+     "path": ".cache/archive-release/release-20261110/causes-2/document-fields/10-recovery-to-original-199.csv",
      "sha256": "3b0253304f2981bd83f6b7bbaba2ce552cdf97055460c7502beaad6b992661b9",
      "size": 127549
     }
@@ -1222,17 +1222,17 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/document-fields/00-summary.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/document-fields/00-summary.json",
      "sha256": "bbd2648c5f22412aa347c94fc6194f8950744de8fbab4c6f88f75308be1be06f",
      "size": 45377
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/document-fields/02-sub-cause-by-field.csv",
+     "path": ".cache/archive-release/release-20261110/causes-2/document-fields/02-sub-cause-by-field.csv",
      "sha256": "f190710d6e3c9e7d893b5c544c41a43b713f3e52bf92b60fadc3aeac7a6e527e",
      "size": 2493
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/document-fields/60-document-dates-and-meeting-links.csv",
+     "path": ".cache/archive-release/release-20261110/causes-2/document-fields/60-document-dates-and-meeting-links.csv",
      "sha256": "f5ec8e2c20df0d6b35f5b2f63605f110ae2c10c1fb138c5a40cc18aa17fb6001",
      "size": 9512
     }
@@ -1248,17 +1248,17 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/document-fields/00-summary.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/document-fields/00-summary.json",
      "sha256": "bbd2648c5f22412aa347c94fc6194f8950744de8fbab4c6f88f75308be1be06f",
      "size": 45377
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/document-fields/02-sub-cause-by-field.csv",
+     "path": ".cache/archive-release/release-20261110/causes-2/document-fields/02-sub-cause-by-field.csv",
      "sha256": "f190710d6e3c9e7d893b5c544c41a43b713f3e52bf92b60fadc3aeac7a6e527e",
      "size": 2493
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/document-fields/10-recovery-to-original-199.csv",
+     "path": ".cache/archive-release/release-20261110/causes-2/document-fields/10-recovery-to-original-199.csv",
      "sha256": "3b0253304f2981bd83f6b7bbaba2ce552cdf97055460c7502beaad6b992661b9",
      "size": 127549
     }
@@ -1275,17 +1275,17 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/document-fields/00-summary.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/document-fields/00-summary.json",
      "sha256": "bbd2648c5f22412aa347c94fc6194f8950744de8fbab4c6f88f75308be1be06f",
      "size": 45377
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/document-fields/02-sub-cause-by-field.csv",
+     "path": ".cache/archive-release/release-20261110/causes-2/document-fields/02-sub-cause-by-field.csv",
      "sha256": "f190710d6e3c9e7d893b5c544c41a43b713f3e52bf92b60fadc3aeac7a6e527e",
      "size": 2493
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/document-fields/30-titles.csv",
+     "path": ".cache/archive-release/release-20261110/causes-2/document-fields/30-titles.csv",
      "sha256": "2c59ba56aa46a5c60bb91a351c3f2da2842f04ef130f3e8043352cadbbe3cf5a",
      "size": 612190
     }
@@ -1301,22 +1301,22 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/witness/00-identical-to-first-candidate.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/witness/00-identical-to-first-candidate.json",
      "sha256": "c2acc8a958798ef7f54bfd181d4b00118a5cc9c08b12ac6dd3c1a21a84b43eca",
      "size": 5677
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/witness/01-counts-rederived.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/witness/01-counts-rederived.json",
      "sha256": "179889d7b531b803094c880917dc8415259c2827569794355dde1db0ff863b08",
      "size": 3439
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/witness/12-documents-witness-keys.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/witness/12-documents-witness-keys.json",
      "sha256": "5519aaa9397ef19f42731d011e176ab4573a9c49b7cb892bb60dfd2df847b9a8",
      "size": 27709
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/witness/10-witness-superseded-by.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/witness/10-witness-superseded-by.json",
      "sha256": "010fdf022089c7769302a29410b4ca83640c8486c0fcbfb46a35f644befaf48c",
      "size": 18870
     }
@@ -1333,22 +1333,22 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/document-fields/00-summary.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/document-fields/00-summary.json",
      "sha256": "bbd2648c5f22412aa347c94fc6194f8950744de8fbab4c6f88f75308be1be06f",
      "size": 45377
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/document-fields/02-sub-cause-by-field.csv",
+     "path": ".cache/archive-release/release-20261110/causes-2/document-fields/02-sub-cause-by-field.csv",
      "sha256": "f190710d6e3c9e7d893b5c544c41a43b713f3e52bf92b60fadc3aeac7a6e527e",
      "size": 2493
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/document-fields/90-split-and-merged-rows.csv",
+     "path": ".cache/archive-release/release-20261110/causes-2/document-fields/90-split-and-merged-rows.csv",
      "sha256": "782e5eb487cb0a2f48319c70588de7f0c5aa935dd9a1baf6c805a3c425d092f1",
      "size": 7614
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/document-fields/05-fix-checks.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/document-fields/05-fix-checks.json",
      "sha256": "18ae34b39b959cbbd1f931be12c15331ba8ac8de0b986f6a0428943bd111346f",
      "size": 61893
     }
@@ -1365,22 +1365,22 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/document-fields/00-summary.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/document-fields/00-summary.json",
      "sha256": "bbd2648c5f22412aa347c94fc6194f8950744de8fbab4c6f88f75308be1be06f",
      "size": 45377
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/document-fields/02-sub-cause-by-field.csv",
+     "path": ".cache/archive-release/release-20261110/causes-2/document-fields/02-sub-cause-by-field.csv",
      "sha256": "f190710d6e3c9e7d893b5c544c41a43b713f3e52bf92b60fadc3aeac7a6e527e",
      "size": 2493
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/document-fields/90-split-and-merged-rows.csv",
+     "path": ".cache/archive-release/release-20261110/causes-2/document-fields/90-split-and-merged-rows.csv",
      "sha256": "782e5eb487cb0a2f48319c70588de7f0c5aa935dd9a1baf6c805a3c425d092f1",
      "size": 7614
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/document-fields/05-fix-checks.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/document-fields/05-fix-checks.json",
      "sha256": "18ae34b39b959cbbd1f931be12c15331ba8ac8de0b986f6a0428943bd111346f",
      "size": 61893
     }
@@ -1396,22 +1396,22 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/video/recount-vs-gate.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/video/recount-vs-gate.json",
      "sha256": "95bb3c88cefc7de022f061a1215fdf1175436dbed85aca3ff433569d86c6ccd8",
      "size": 6103
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/video/meeting-coverage-attribution.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/video/meeting-coverage-attribution.json",
      "sha256": "f570ebe691090a9c5eedcad4c444bb6bc7be52c02207d54cd1c934377ac422b5",
      "size": 41171
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/video/new-meetings-receipts.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/video/new-meetings-receipts.json",
      "sha256": "2be4fb4926c126098a8a716d4d7f02008168b69e694aa9b0e5f404497ef80a9e",
      "size": 11946
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/video/recording-matches-added.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/video/recording-matches-added.json",
      "sha256": "e03be880403d87fcfcc0d840ef0a3b867b50ce200fe29948861d28de243946b4",
      "size": 17406
     }
@@ -1421,58 +1421,58 @@
    "id": "meeting_coverage.parquet|changed count|value differs on matched key",
    "count": 152,
    "disposition": "accepted_defect",
-   "cause": "None of these 152 rows is video-driven: no recording or captions row changed on any meeting present in both releases. The defect: 81 of the 106 document-count rises come from one page that should not be a document at all, the House Committee Repository's Help page (https://docs.house.gov/committee/Help.aspx), captured through the 'Help' link of a meeting page and published as a document of 81 meetings (ct-aoxp). It adds one false document to each; all 81 already had documents, so no state changed, and the live release has no such row. Recommended to accept for this release and fix under the ticket. The rest is sound. Documents: 106 rows go up, 112 documents in all: the 81, 25 newly captured documents, 5 live printed hearings newly linked to their meeting, and 1 from a live document now published as two (live row 305452, Testimony_O'Malley 03.20.24.pdf, on event 335544; the join fix, named in /Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/document-fields/05-fix-checks.json). Witnesses: 28 rows go down, 31 witnesses in all (most on event 102621, 9 to 6); none falls to zero and the number of witness rows per meeting is unchanged on all 28. Of the 31, 26 are now marked as replaced by a better-sourced row of the same person (ct-rg34) and 5 are organization-only lines, such as a trade group's letter, that no longer carry a person's name; event 102621 is of this kind. Transcripts: 18 rows go up: 17 gain a printed hearing and 1 (event 119557) gains a committee transcript. Against the first candidate, which had 150 rows, the two new rows are the documents row of event 335544 and the transcript row of event 119557; nothing else in this cluster's five tables differs. Every one of the 152 rows is attributed from the releases themselves; none remains. Checked both ways: old and new count equal a recount from the list, witnesses and meetings tables on all 152 rows, no recount moved without appearing here, and a planted wrong recording count is flagged. The witness and transcript causes are shown in the sibling clusters' evidence for this candidate: /Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/witness/10-witness-superseded-by.json and /Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/witness/13-meeting-coverage-effect.json (26 superseded rows and 5 emptied names over 28 meetings), and /Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/reference/meetings-transcripts.csv with /Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/reference/meetings-transcript-18th.json (the 18 gained transcripts).",
+   "cause": "None of these 152 rows is video-driven: no recording or captions row changed on any meeting present in both releases. The defect: 81 of the 106 document-count rises come from one page that should not be a document at all, the House Committee Repository's Help page (https://docs.house.gov/committee/Help.aspx), captured through the 'Help' link of a meeting page and published as a document of 81 meetings (ct-aoxp). It adds one false document to each; all 81 already had documents, so no state changed, and the live release has no such row. Recommended to accept for this release and fix under the ticket. The rest is sound. Documents: 106 rows go up, 112 documents in all: the 81, 25 newly captured documents, 5 live printed hearings newly linked to their meeting, and 1 from a live document now published as two (live row 305452, Testimony_O'Malley 03.20.24.pdf, on event 335544; the join fix, named in .cache/archive-release/release-20261110/causes-2/document-fields/05-fix-checks.json). Witnesses: 28 rows go down, 31 witnesses in all (most on event 102621, 9 to 6); none falls to zero and the number of witness rows per meeting is unchanged on all 28. Of the 31, 26 are now marked as replaced by a better-sourced row of the same person (ct-rg34) and 5 are organization-only lines, such as a trade group's letter, that no longer carry a person's name; event 102621 is of this kind. Transcripts: 18 rows go up: 17 gain a printed hearing and 1 (event 119557) gains a committee transcript. Against the first candidate, which had 150 rows, the two new rows are the documents row of event 335544 and the transcript row of event 119557; nothing else in this cluster's five tables differs. Every one of the 152 rows is attributed from the releases themselves; none remains. Checked both ways: old and new count equal a recount from the list, witnesses and meetings tables on all 152 rows, no recount moved without appearing here, and a planted wrong recording count is flagged. The witness and transcript causes are shown in the sibling clusters' evidence for this candidate: .cache/archive-release/release-20261110/causes-2/witness/10-witness-superseded-by.json and .cache/archive-release/release-20261110/causes-2/witness/13-meeting-coverage-effect.json (26 superseded rows and 5 emptied names over 28 meetings), and .cache/archive-release/release-20261110/causes-2/reference/meetings-transcripts.csv with .cache/archive-release/release-20261110/causes-2/reference/meetings-transcript-18th.json (the 18 gained transcripts).",
    "tickets": [
     "ct-aoxp"
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/video/recount-vs-gate.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/video/recount-vs-gate.json",
      "sha256": "95bb3c88cefc7de022f061a1215fdf1175436dbed85aca3ff433569d86c6ccd8",
      "size": 6103
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/video/meeting-coverage-attribution.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/video/meeting-coverage-attribution.json",
      "sha256": "f570ebe691090a9c5eedcad4c444bb6bc7be52c02207d54cd1c934377ac422b5",
      "size": 41171
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/video/review-coverage-sibling-keys.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/video/review-coverage-sibling-keys.json",
      "sha256": "0d47ad255a15ba75102bba9048318ee1c82cecedf0c6931635a0b32e827a295a",
      "size": 80351
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/video/candidate-1-vs-2.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/video/candidate-1-vs-2.json",
      "sha256": "97f2793189bac95850c658e883572bbff02245e729a653ea5f3b091886aa16f0",
      "size": 2305
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/video/sibling-evidence-state.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/video/sibling-evidence-state.json",
      "sha256": "fe33ea644523d927d52c6b036a0d6a3e878f08181fd3e9653ff94cdc92d86905",
      "size": 974
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/video/review-plants.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/video/review-plants.json",
      "sha256": "161eb75d6835018a23f070516d37dcfb4c6325098c837be361c15016880b3a78",
      "size": 2603
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/witness/10-witness-superseded-by.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/witness/10-witness-superseded-by.json",
      "sha256": "010fdf022089c7769302a29410b4ca83640c8486c0fcbfb46a35f644befaf48c",
      "size": 18870
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/witness/13-meeting-coverage-effect.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/witness/13-meeting-coverage-effect.json",
      "sha256": "25e60a8b68a1662b1e90ab1f87d052029a30d982920ecc3c3992e4302f877be4",
      "size": 7849
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/reference/meetings-transcripts.csv",
+     "path": ".cache/archive-release/release-20261110/causes-2/reference/meetings-transcripts.csv",
      "sha256": "b9d31deb370350adda771fd3dd3d9df75b8cadd8a19c6429d25677203de79c42",
      "size": 6357
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/reference/meetings-transcript-18th.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/reference/meetings-transcript-18th.json",
      "sha256": "7d6f821ece94a5f8361c829ca8e8cfc1344785735d16c79eadfa0a406cb56f0d",
      "size": 7350
     }
@@ -1482,41 +1482,41 @@
    "id": "meeting_coverage.parquet|changed reason|value differs on matched key",
    "count": 17,
    "disposition": "explained",
-   "cause": "None of these 17 rows is video-driven. All are transcript rows whose list of transcript sources grew: 'captions' became 'captions,printed_hearing' on 8, an empty reason became 'printed_hearing' on 7, one committee transcript gained a printed hearing, and one printed hearing gained a committee transcript (event 119557). That last row is the one the first candidate did not have (16 there). Every one of the 17 sits on a row whose transcript count also rose, and each gained transcript is named from meetings.transcripts of the two releases. Checked: the count on each row equals a recount from meetings.transcripts in both releases. Why each transcript was newly linked is shown in the meetings cluster's evidence (/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/reference/meetings-transcripts.csv and /Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/reference/meetings-transcript-18th.json): 13 printed hearings from GovInfo pages captured on 2026-10-31 and 2026-11-08, 4 prints already live that now link through the witness-name fix (ct-rg34), and event 119557, where the saved-name rule (ct-f7hp) now names one transcript PDF by its House name, so the meeting lists it as both print and committee transcript.",
+   "cause": "None of these 17 rows is video-driven. All are transcript rows whose list of transcript sources grew: 'captions' became 'captions,printed_hearing' on 8, an empty reason became 'printed_hearing' on 7, one committee transcript gained a printed hearing, and one printed hearing gained a committee transcript (event 119557). That last row is the one the first candidate did not have (16 there). Every one of the 17 sits on a row whose transcript count also rose, and each gained transcript is named from meetings.transcripts of the two releases. Checked: the count on each row equals a recount from meetings.transcripts in both releases. Why each transcript was newly linked is shown in the meetings cluster's evidence (.cache/archive-release/release-20261110/causes-2/reference/meetings-transcripts.csv and .cache/archive-release/release-20261110/causes-2/reference/meetings-transcript-18th.json): 13 printed hearings from GovInfo pages captured on 2026-10-31 and 2026-11-08, 4 prints already live that now link through the witness-name fix (ct-rg34), and event 119557, where the saved-name rule (ct-f7hp) now names one transcript PDF by its House name, so the meeting lists it as both print and committee transcript.",
    "tickets": [],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/video/recount-vs-gate.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/video/recount-vs-gate.json",
      "sha256": "95bb3c88cefc7de022f061a1215fdf1175436dbed85aca3ff433569d86c6ccd8",
      "size": 6103
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/video/meeting-coverage-attribution.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/video/meeting-coverage-attribution.json",
      "sha256": "f570ebe691090a9c5eedcad4c444bb6bc7be52c02207d54cd1c934377ac422b5",
      "size": 41171
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/video/review-coverage-sibling-keys.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/video/review-coverage-sibling-keys.json",
      "sha256": "0d47ad255a15ba75102bba9048318ee1c82cecedf0c6931635a0b32e827a295a",
      "size": 80351
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/video/candidate-1-vs-2.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/video/candidate-1-vs-2.json",
      "sha256": "97f2793189bac95850c658e883572bbff02245e729a653ea5f3b091886aa16f0",
      "size": 2305
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/video/sibling-evidence-state.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/video/sibling-evidence-state.json",
      "sha256": "fe33ea644523d927d52c6b036a0d6a3e878f08181fd3e9653ff94cdc92d86905",
      "size": 974
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/reference/meetings-transcripts.csv",
+     "path": ".cache/archive-release/release-20261110/causes-2/reference/meetings-transcripts.csv",
      "sha256": "b9d31deb370350adda771fd3dd3d9df75b8cadd8a19c6429d25677203de79c42",
      "size": 6357
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/reference/meetings-transcript-18th.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/reference/meetings-transcript-18th.json",
      "sha256": "7d6f821ece94a5f8361c829ca8e8cfc1344785735d16c79eadfa0a406cb56f0d",
      "size": 7350
     }
@@ -1526,41 +1526,41 @@
    "id": "meeting_coverage.parquet|changed state|value differs on matched key",
    "count": 18,
    "disposition": "explained",
-   "cause": "None of these 18 rows is video-driven: 11 are transcript rows and 7 are documents rows, the same 18 as in the first candidate. The 7 documents rows are meetings that gained their first document: 6 from a newly captured document and 1 from a live printed hearing newly linked; none comes from the Help page named under the count group. Seven transcript rows are meetings that gained their first transcript. The other 4 transcript rows moved from not_stated to unresolved with no count change (events 118200, 118908, 119260, 119305). Each of those meetings has a new Congress.gov record read on 2026-11-08, and the rule marks a transcript unresolved when the record names a printed hearing the archive does not hold. That last step is inferred for those 4 rows: the named printed hearing is not a published column. The transcripts each meeting gained are listed in the meetings cluster's evidence (/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/reference/meetings-transcripts.csv).",
+   "cause": "None of these 18 rows is video-driven: 11 are transcript rows and 7 are documents rows, the same 18 as in the first candidate. The 7 documents rows are meetings that gained their first document: 6 from a newly captured document and 1 from a live printed hearing newly linked; none comes from the Help page named under the count group. Seven transcript rows are meetings that gained their first transcript. The other 4 transcript rows moved from not_stated to unresolved with no count change (events 118200, 118908, 119260, 119305). Each of those meetings has a new Congress.gov record read on 2026-11-08, and the rule marks a transcript unresolved when the record names a printed hearing the archive does not hold. That last step is inferred for those 4 rows: the named printed hearing is not a published column. The transcripts each meeting gained are listed in the meetings cluster's evidence (.cache/archive-release/release-20261110/causes-2/reference/meetings-transcripts.csv).",
    "tickets": [],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/video/recount-vs-gate.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/video/recount-vs-gate.json",
      "sha256": "95bb3c88cefc7de022f061a1215fdf1175436dbed85aca3ff433569d86c6ccd8",
      "size": 6103
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/video/meeting-coverage-attribution.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/video/meeting-coverage-attribution.json",
      "sha256": "f570ebe691090a9c5eedcad4c444bb6bc7be52c02207d54cd1c934377ac422b5",
      "size": 41171
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/video/meeting-coverage-transcript-state-four.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/video/meeting-coverage-transcript-state-four.json",
      "sha256": "2084a026be49bc87b93f477470f31546488c2cc09d444c6a0213fb0e70864065",
      "size": 18981
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/video/review-coverage-sibling-keys.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/video/review-coverage-sibling-keys.json",
      "sha256": "0d47ad255a15ba75102bba9048318ee1c82cecedf0c6931635a0b32e827a295a",
      "size": 80351
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/video/sibling-evidence-state.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/video/sibling-evidence-state.json",
      "sha256": "fe33ea644523d927d52c6b036a0d6a3e878f08181fd3e9653ff94cdc92d86905",
      "size": 974
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/reference/meetings-transcripts.csv",
+     "path": ".cache/archive-release/release-20261110/causes-2/reference/meetings-transcripts.csv",
      "sha256": "b9d31deb370350adda771fd3dd3d9df75b8cadd8a19c6429d25677203de79c42",
      "size": 6357
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/reference/meetings-transcript-18th.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/reference/meetings-transcript-18th.json",
      "sha256": "7d6f821ece94a5f8361c829ca8e8cfc1344785735d16c79eadfa0a406cb56f0d",
      "size": 7350
     }
@@ -1576,17 +1576,17 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/reference/meetings-counts.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/reference/meetings-counts.json",
      "sha256": "96278017819a4ca76ea16044f7974709abe4aab16a1829c0d8af9f0ba9d53dd1",
      "size": 7851
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/reference/meetings-added.csv",
+     "path": ".cache/archive-release/release-20261110/causes-2/reference/meetings-added.csv",
      "sha256": "a08869273d01e38d257d21cbc604e1a6d74cdb314745932a433ae4c21acf986b",
      "size": 5060
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/reference/candidate-1-vs-2.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/reference/candidate-1-vs-2.json",
      "sha256": "0e155e16a8ab54f07cbf7b7c3f1d65001770e9f8b11bf1b7fb1528c9259b8c11",
      "size": 7210
     }
@@ -1602,17 +1602,17 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/reference/meetings-counts.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/reference/meetings-counts.json",
      "sha256": "96278017819a4ca76ea16044f7974709abe4aab16a1829c0d8af9f0ba9d53dd1",
      "size": 7851
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/reference/meetings-refetched.csv",
+     "path": ".cache/archive-release/release-20261110/causes-2/reference/meetings-refetched.csv",
      "sha256": "88b97e72643373e89cb3446daa98a6999a7ae6aff995fd37324cf6774dd755ee",
      "size": 7893
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/reference/candidate-1-vs-2.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/reference/candidate-1-vs-2.json",
      "sha256": "0e155e16a8ab54f07cbf7b7c3f1d65001770e9f8b11bf1b7fb1528c9259b8c11",
      "size": 7210
     }
@@ -1628,17 +1628,17 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/reference/meetings-counts.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/reference/meetings-counts.json",
      "sha256": "96278017819a4ca76ea16044f7974709abe4aab16a1829c0d8af9f0ba9d53dd1",
      "size": 7851
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/reference/meetings-refetched.csv",
+     "path": ".cache/archive-release/release-20261110/causes-2/reference/meetings-refetched.csv",
      "sha256": "88b97e72643373e89cb3446daa98a6999a7ae6aff995fd37324cf6774dd755ee",
      "size": 7893
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/reference/candidate-1-vs-2.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/reference/candidate-1-vs-2.json",
      "sha256": "0e155e16a8ab54f07cbf7b7c3f1d65001770e9f8b11bf1b7fb1528c9259b8c11",
      "size": 7210
     }
@@ -1654,22 +1654,22 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/reference/meetings-counts.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/reference/meetings-counts.json",
      "sha256": "96278017819a4ca76ea16044f7974709abe4aab16a1829c0d8af9f0ba9d53dd1",
      "size": 7851
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/reference/meetings-refetched.csv",
+     "path": ".cache/archive-release/release-20261110/causes-2/reference/meetings-refetched.csv",
      "sha256": "88b97e72643373e89cb3446daa98a6999a7ae6aff995fd37324cf6774dd755ee",
      "size": 7893
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/reference/meetings-help-aspx.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/reference/meetings-help-aspx.json",
      "sha256": "5c43c7ffc09d7cc52521831f6177387a3bdf75dc3cc4af06b93ca1ee159695a6",
      "size": 3135
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/reference/candidate-1-vs-2.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/reference/candidate-1-vs-2.json",
      "sha256": "0e155e16a8ab54f07cbf7b7c3f1d65001770e9f8b11bf1b7fb1528c9259b8c11",
      "size": 7210
     }
@@ -1686,17 +1686,17 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/reference/meetings-counts.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/reference/meetings-counts.json",
      "sha256": "96278017819a4ca76ea16044f7974709abe4aab16a1829c0d8af9f0ba9d53dd1",
      "size": 7851
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/reference/meetings-outcome-print-witnesses.csv",
+     "path": ".cache/archive-release/release-20261110/causes-2/reference/meetings-outcome-print-witnesses.csv",
      "sha256": "b744e52f44b52c17cf6a8583121219981474071fa15eee1087d0fa5d6e7e27c2",
      "size": 8087
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/reference/candidate-1-vs-2.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/reference/candidate-1-vs-2.json",
      "sha256": "0e155e16a8ab54f07cbf7b7c3f1d65001770e9f8b11bf1b7fb1528c9259b8c11",
      "size": 7210
     }
@@ -1713,17 +1713,17 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/reference/meetings-counts.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/reference/meetings-counts.json",
      "sha256": "96278017819a4ca76ea16044f7974709abe4aab16a1829c0d8af9f0ba9d53dd1",
      "size": 7851
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/reference/meetings-outcome-print-witnesses.csv",
+     "path": ".cache/archive-release/release-20261110/causes-2/reference/meetings-outcome-print-witnesses.csv",
      "sha256": "b744e52f44b52c17cf6a8583121219981474071fa15eee1087d0fa5d6e7e27c2",
      "size": 8087
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/reference/candidate-1-vs-2.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/reference/candidate-1-vs-2.json",
      "sha256": "0e155e16a8ab54f07cbf7b7c3f1d65001770e9f8b11bf1b7fb1528c9259b8c11",
      "size": 7210
     }
@@ -1740,17 +1740,17 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/reference/meetings-counts.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/reference/meetings-counts.json",
      "sha256": "96278017819a4ca76ea16044f7974709abe4aab16a1829c0d8af9f0ba9d53dd1",
      "size": 7851
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/reference/meetings-outcome-source-reference.csv",
+     "path": ".cache/archive-release/release-20261110/causes-2/reference/meetings-outcome-source-reference.csv",
      "sha256": "e4624421ba5f8051969167667fa6b189e982a2ad763684c2663babf3f22121e5",
      "size": 114850
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/reference/candidate-1-vs-2.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/reference/candidate-1-vs-2.json",
      "sha256": "0e155e16a8ab54f07cbf7b7c3f1d65001770e9f8b11bf1b7fb1528c9259b8c11",
      "size": 7210
     }
@@ -1767,22 +1767,22 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/reference/meetings-counts.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/reference/meetings-counts.json",
      "sha256": "96278017819a4ca76ea16044f7974709abe4aab16a1829c0d8af9f0ba9d53dd1",
      "size": 7851
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/reference/meetings-transcripts.csv",
+     "path": ".cache/archive-release/release-20261110/causes-2/reference/meetings-transcripts.csv",
      "sha256": "b9d31deb370350adda771fd3dd3d9df75b8cadd8a19c6429d25677203de79c42",
      "size": 6357
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/reference/meetings-outcome-print-witnesses.csv",
+     "path": ".cache/archive-release/release-20261110/causes-2/reference/meetings-outcome-print-witnesses.csv",
      "sha256": "b744e52f44b52c17cf6a8583121219981474071fa15eee1087d0fa5d6e7e27c2",
      "size": 8087
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/reference/candidate-1-vs-2.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/reference/candidate-1-vs-2.json",
      "sha256": "0e155e16a8ab54f07cbf7b7c3f1d65001770e9f8b11bf1b7fb1528c9259b8c11",
      "size": 7210
     }
@@ -1798,22 +1798,22 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/reference/meetings-counts.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/reference/meetings-counts.json",
      "sha256": "96278017819a4ca76ea16044f7974709abe4aab16a1829c0d8af9f0ba9d53dd1",
      "size": 7851
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/reference/meetings-status-observations.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/reference/meetings-status-observations.json",
      "sha256": "bb550ca1f28f55fa7553b3e8dcb1fe5a66f46358546680b2e96fb1791eaffb2a",
      "size": 8281
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/reference/meetings-refetched.csv",
+     "path": ".cache/archive-release/release-20261110/causes-2/reference/meetings-refetched.csv",
      "sha256": "88b97e72643373e89cb3446daa98a6999a7ae6aff995fd37324cf6774dd755ee",
      "size": 7893
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/reference/candidate-1-vs-2.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/reference/candidate-1-vs-2.json",
      "sha256": "0e155e16a8ab54f07cbf7b7c3f1d65001770e9f8b11bf1b7fb1528c9259b8c11",
      "size": 7210
     }
@@ -1833,27 +1833,27 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/reference/meetings-counts.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/reference/meetings-counts.json",
      "sha256": "96278017819a4ca76ea16044f7974709abe4aab16a1829c0d8af9f0ba9d53dd1",
      "size": 7851
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/reference/meetings-transcripts.csv",
+     "path": ".cache/archive-release/release-20261110/causes-2/reference/meetings-transcripts.csv",
      "sha256": "b9d31deb370350adda771fd3dd3d9df75b8cadd8a19c6429d25677203de79c42",
      "size": 6357
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/reference/meetings-transcript-18th.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/reference/meetings-transcript-18th.json",
      "sha256": "7d6f821ece94a5f8361c829ca8e8cfc1344785735d16c79eadfa0a406cb56f0d",
      "size": 7350
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/reference/meetings-outcome-print-witnesses.csv",
+     "path": ".cache/archive-release/release-20261110/causes-2/reference/meetings-outcome-print-witnesses.csv",
      "sha256": "b744e52f44b52c17cf6a8583121219981474071fa15eee1087d0fa5d6e7e27c2",
      "size": 8087
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/reference/candidate-1-vs-2.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/reference/candidate-1-vs-2.json",
      "sha256": "0e155e16a8ab54f07cbf7b7c3f1d65001770e9f8b11bf1b7fb1528c9259b8c11",
      "size": 7210
     }
@@ -1869,12 +1869,12 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/reference/nominations-added.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/reference/nominations-added.json",
      "sha256": "3a8f550b93a2d4827b4c5328b390f8cb3590827c335319788d08900b218808fa",
      "size": 6475
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/reference/candidate-1-vs-2.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/reference/candidate-1-vs-2.json",
      "sha256": "0e155e16a8ab54f07cbf7b7c3f1d65001770e9f8b11bf1b7fb1528c9259b8c11",
      "size": 7210
     }
@@ -1890,17 +1890,17 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/video/recount-vs-gate.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/video/recount-vs-gate.json",
      "sha256": "95bb3c88cefc7de022f061a1215fdf1175436dbed85aca3ff433569d86c6ccd8",
      "size": 6103
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/video/recording-matches-added.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/video/recording-matches-added.json",
      "sha256": "e03be880403d87fcfcc0d840ef0a3b867b50ce200fe29948861d28de243946b4",
      "size": 17406
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/video/new-meetings-receipts.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/video/new-meetings-receipts.json",
      "sha256": "2be4fb4926c126098a8a716d4d7f02008168b69e694aa9b0e5f404497ef80a9e",
      "size": 11946
     }
@@ -1917,22 +1917,22 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/video/recount-vs-gate.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/video/recount-vs-gate.json",
      "sha256": "95bb3c88cefc7de022f061a1215fdf1175436dbed85aca3ff433569d86c6ccd8",
      "size": 6103
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/video/recording-matches-source-ref.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/video/recording-matches-source-ref.json",
      "sha256": "638f39d5bf05a27cfcf8c86adacf762fcbeea92c10c090971c3c62ce7b9bb033",
      "size": 14167
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/video/videos-record-sha.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/video/videos-record-sha.json",
      "sha256": "70241c7dedebffd7126e6431c6af8ecba51b66f3e01462d086e4651cf286ae32",
      "size": 56338
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/video/review-plants.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/video/review-plants.json",
      "sha256": "161eb75d6835018a23f070516d37dcfb4c6325098c837be361c15016880b3a78",
      "size": 2603
     }
@@ -1952,62 +1952,62 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/video/recount-vs-gate.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/video/recount-vs-gate.json",
      "sha256": "95bb3c88cefc7de022f061a1215fdf1175436dbed85aca3ff433569d86c6ccd8",
      "size": 6103
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/video/recordings-added-empty-events.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/video/recordings-added-empty-events.json",
      "sha256": "dee8bc8e27d49d5fbdef62542cae8089b799326e5350473f523a6ac75bd46131",
      "size": 23286
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/video/recordings-284-traced.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/video/recordings-284-traced.json",
      "sha256": "0226e5157ee34a5046e9fb937c375f46bbf71e488afd820caaa7eb15cd32c019",
      "size": 385416
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/video/recordings-284-reverse.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/video/recordings-284-reverse.json",
      "sha256": "1bc59a93243074b202d4857cd541b58359d24f847f9683eb947f9e03f3ab5ab9",
      "size": 919
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/video/recordings-284-sample20.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/video/recordings-284-sample20.json",
      "sha256": "1840839b19631d410a46d12161bd0c64e998cdd050e557ed8e54e1b1e57b53dd",
      "size": 15168
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/video/recordings-284-judgement.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/video/recordings-284-judgement.json",
      "sha256": "a29351f3138cce13b6f6917d12c2d7f46232a1be3561d46e78708c27a946a827",
      "size": 29012
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes/video/lake/plan.json",
+     "path": ".cache/archive-release/release-20261110/causes/video/lake/plan.json",
      "sha256": "42e32c66200aa4b4c836cc8cf9085c6df446ceae0e597b9fd17d99a1b4bf8efb",
      "size": 427497
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/video/lake-pin-check.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/video/lake-pin-check.json",
      "sha256": "4a0675e7e42791f9908653dcfbe135e5e9f4d54858295a6fc92a839592c06e93",
      "size": 3762
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/video/review-284-matches-and-shape.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/video/review-284-matches-and-shape.json",
      "sha256": "a2158eb090fc5c01b76040e5defe51b3cd930ee2b24758a6bd3b31d562ce3b90",
      "size": 12400
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/video/review-receipt-lag.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/video/review-receipt-lag.json",
      "sha256": "9b2931ce1a78648d064985ce3f6ab94549f270ede4332708de62b434c4938319",
      "size": 7419
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/video/review-loose-embeds.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/video/review-loose-embeds.json",
      "sha256": "de7ec7dae7b9079093642ce536621683b1aa73e296e08f85385707a75b059a85",
      "size": 7720
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/video/review-plants.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/video/review-plants.json",
      "sha256": "161eb75d6835018a23f070516d37dcfb4c6325098c837be361c15016880b3a78",
      "size": 2603
     }
@@ -2023,17 +2023,17 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/video/recount-vs-gate.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/video/recount-vs-gate.json",
      "sha256": "95bb3c88cefc7de022f061a1215fdf1175436dbed85aca3ff433569d86c6ccd8",
      "size": 6103
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/video/recordings-added-with-events.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/video/recordings-added-with-events.json",
      "sha256": "23b2453472db28910b47e42fa7c8f447f788ed5f1870fef6059607d537198586",
      "size": 5511
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/video/new-meetings-receipts.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/video/new-meetings-receipts.json",
      "sha256": "2be4fb4926c126098a8a716d4d7f02008168b69e694aa9b0e5f404497ef80a9e",
      "size": 11946
     }
@@ -2050,27 +2050,27 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/capture-address/cb_ev_recoveries.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/capture-address/cb_ev_recoveries.json",
      "sha256": "b5e3ce8ba1874ebee8cb4c7adb10829404aa737ba5c42f05507812221260abaf",
      "size": 22751
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/capture-address/cb_01_counts.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/capture-address/cb_01_counts.json",
      "sha256": "caae4d61ac6d3108ac5e4576b66090a14c6db839a8bdc33dec19f06376f88e05",
      "size": 5105
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/capture-address/cb_02_new_receipts_and_attempts.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/capture-address/cb_02_new_receipts_and_attempts.json",
      "sha256": "4e2643198231550f48032aae185278baf6fdb08c3317341054f4a8fd51afc20b",
      "size": 17815
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/capture-address/cb_02_new_receipt_keys.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/capture-address/cb_02_new_receipt_keys.json",
      "sha256": "f13eb7ed7262fd75bf412ca44088c4028e00ebf4411e24fa65f83796c748f4a0",
      "size": 723524
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/capture-address/cb_ev_what_the_fixes_changed.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/capture-address/cb_ev_what_the_fixes_changed.json",
      "sha256": "f19f9c21da8793870cb5c803eb2e4be25624e1cefbfc21f976df97f6b1303abb",
      "size": 4432
     }
@@ -2087,32 +2087,32 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/capture-address/cb_ev_shared_keys_split_documents.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/capture-address/cb_ev_shared_keys_split_documents.json",
      "sha256": "7c2fea24cca8c083931c4913d4830412048eed5855452006ed089ea82378ad44",
      "size": 20758
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/capture-address/cb_01_counts.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/capture-address/cb_01_counts.json",
      "sha256": "caae4d61ac6d3108ac5e4576b66090a14c6db839a8bdc33dec19f06376f88e05",
      "size": 5105
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/capture-address/cb_02_new_receipts_and_attempts.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/capture-address/cb_02_new_receipts_and_attempts.json",
      "sha256": "4e2643198231550f48032aae185278baf6fdb08c3317341054f4a8fd51afc20b",
      "size": 17815
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/capture-address/cb_02_new_receipt_keys.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/capture-address/cb_02_new_receipt_keys.json",
      "sha256": "f13eb7ed7262fd75bf412ca44088c4028e00ebf4411e24fa65f83796c748f4a0",
      "size": 723524
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/capture-address/cb_ev_live_keys_answer_their_own_file.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/capture-address/cb_ev_live_keys_answer_their_own_file.json",
      "sha256": "c1b46dabae8b1beba13d45d0da8a68f0cf6d15d4d5a772e41abc9782b870dd6e",
      "size": 31524
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/capture-address/cb_ev_planted_checks.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/capture-address/cb_ev_planted_checks.json",
      "sha256": "56a587560581214138185e9dd505fbf567dd833f399f50f29301871f33c2a339",
      "size": 4564
     }
@@ -2129,42 +2129,42 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/reference/rosters-counts.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/reference/rosters-counts.json",
      "sha256": "71a97c2da54802a32d2ee5a72bd6215eb2fc0d9eaf6ed1ade243986c03e5969e",
      "size": 20145
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/reference/rosters-rank-and-118th.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/reference/rosters-rank-and-118th.json",
      "sha256": "6c5ba82001a5a9c69c21180856c7e1466ae5fd7a1721ac6f53967944e4b729a7",
      "size": 4818
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/reference/rosters-example-departed-members.csv",
+     "path": ".cache/archive-release/release-20261110/causes-2/reference/rosters-example-departed-members.csv",
      "sha256": "8065dabe2966301d7a187894288181fe62def63bb419ef5d07febd5904fd3599",
      "size": 2632
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/reference/rosters-example-synthesized-rank.csv",
+     "path": ".cache/archive-release/release-20261110/causes-2/reference/rosters-example-synthesized-rank.csv",
      "sha256": "96a6ed78de3f4897ee67bec72470fb4634f7d2f4fc9429b8d63a198d28f5d1cf",
      "size": 17025
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/reference/rosters-example-duplicate-ranks.csv",
+     "path": ".cache/archive-release/release-20261110/causes-2/reference/rosters-example-duplicate-ranks.csv",
      "sha256": "13efa0dad6e58b213b24f9e4c2f61db189c85321036da9453597c21d58312035",
      "size": 4023
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/reference/rosters-example-labeled-entries.csv",
+     "path": ".cache/archive-release/release-20261110/causes-2/reference/rosters-example-labeled-entries.csv",
      "sha256": "4542ee901e1ea845f20be6f29edb524ec0d0c22259986197b6375366a54b1604",
      "size": 6285
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/reference/rosters-example-two-chairs.csv",
+     "path": ".cache/archive-release/release-20261110/causes-2/reference/rosters-example-two-chairs.csv",
      "sha256": "3702e26ca7ff4b8f6323b0f7a6d9f0541139e167571517d3a276f57917224ee3",
      "size": 1035
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/reference/candidate-1-vs-2.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/reference/candidate-1-vs-2.json",
      "sha256": "0e155e16a8ab54f07cbf7b7c3f1d65001770e9f8b11bf1b7fb1528c9259b8c11",
      "size": 7210
     }
@@ -2180,12 +2180,12 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/reference/schema-diff.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/reference/schema-diff.json",
      "sha256": "b00ceafa916a5e0c0957c5ae57463688efa9fa07b6531f67ef74365de76fee94",
      "size": 7009
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/reference/candidate-1-vs-2.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/reference/candidate-1-vs-2.json",
      "sha256": "0e155e16a8ab54f07cbf7b7c3f1d65001770e9f8b11bf1b7fb1528c9259b8c11",
      "size": 7210
     }
@@ -2202,42 +2202,42 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/capture-address/cb_ev_sources_is_saved.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/capture-address/cb_ev_sources_is_saved.json",
      "sha256": "095bb732f42469d698957319ab344a1c609d7eaed366338f231b9b9eddbd3e75",
      "size": 24232
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/capture-address/cb_ev_sources_is_saved_all.csv",
+     "path": ".cache/archive-release/release-20261110/causes-2/capture-address/cb_ev_sources_is_saved_all.csv",
      "sha256": "b30e3f766458a9fae684b91f1d2427f30ba18753164c9a4cc73480a242390723",
      "size": 884690
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/capture-address/cb_01_counts.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/capture-address/cb_01_counts.json",
      "sha256": "caae4d61ac6d3108ac5e4576b66090a14c6db839a8bdc33dec19f06376f88e05",
      "size": 5105
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/capture-address/cb_02_new_receipts_and_attempts.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/capture-address/cb_02_new_receipts_and_attempts.json",
      "sha256": "4e2643198231550f48032aae185278baf6fdb08c3317341054f4a8fd51afc20b",
      "size": 17815
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/capture-address/cb_02_new_receipt_keys.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/capture-address/cb_02_new_receipt_keys.json",
      "sha256": "f13eb7ed7262fd75bf412ca44088c4028e00ebf4411e24fa65f83796c748f4a0",
      "size": 723524
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/capture-address/cb_ev_what_the_fixes_changed.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/capture-address/cb_ev_what_the_fixes_changed.json",
      "sha256": "f19f9c21da8793870cb5c803eb2e4be25624e1cefbfc21f976df97f6b1303abb",
      "size": 4432
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/capture-address/cb_ev_live_keys_answer_their_own_file.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/capture-address/cb_ev_live_keys_answer_their_own_file.json",
      "sha256": "c1b46dabae8b1beba13d45d0da8a68f0cf6d15d4d5a772e41abc9782b870dd6e",
      "size": 31524
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/capture-address/cb_ev_planted_checks.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/capture-address/cb_ev_planted_checks.json",
      "sha256": "56a587560581214138185e9dd505fbf567dd833f399f50f29301871f33c2a339",
      "size": 4564
     }
@@ -2255,32 +2255,32 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/capture-address/cb_ev_sources_labels.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/capture-address/cb_ev_sources_labels.json",
      "sha256": "cdf718223d740b61abfcdd199541da1ca9a6356cdecb9214d00511112ba53cc7",
      "size": 15253
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/capture-address/cb_01_counts.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/capture-address/cb_01_counts.json",
      "sha256": "caae4d61ac6d3108ac5e4576b66090a14c6db839a8bdc33dec19f06376f88e05",
      "size": 5105
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/capture-address/cb_02_new_receipts_and_attempts.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/capture-address/cb_02_new_receipts_and_attempts.json",
      "sha256": "4e2643198231550f48032aae185278baf6fdb08c3317341054f4a8fd51afc20b",
      "size": 17815
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/capture-address/cb_02_new_receipt_keys.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/capture-address/cb_02_new_receipt_keys.json",
      "sha256": "f13eb7ed7262fd75bf412ca44088c4028e00ebf4411e24fa65f83796c748f4a0",
      "size": 723524
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/capture-address/cb_ev_review_corrections.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/capture-address/cb_ev_review_corrections.json",
      "sha256": "ffcdb46156ff9a78bb2d5377b0070fce7774b2ac217fe84dcade46f4d77c8a65",
      "size": 17692
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/capture-address/cb_ev_what_the_fixes_changed.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/capture-address/cb_ev_what_the_fixes_changed.json",
      "sha256": "f19f9c21da8793870cb5c803eb2e4be25624e1cefbfc21f976df97f6b1303abb",
      "size": 4432
     }
@@ -2298,32 +2298,32 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/capture-address/cb_ev_sources_labels.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/capture-address/cb_ev_sources_labels.json",
      "sha256": "cdf718223d740b61abfcdd199541da1ca9a6356cdecb9214d00511112ba53cc7",
      "size": 15253
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/capture-address/cb_01_counts.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/capture-address/cb_01_counts.json",
      "sha256": "caae4d61ac6d3108ac5e4576b66090a14c6db839a8bdc33dec19f06376f88e05",
      "size": 5105
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/capture-address/cb_02_new_receipts_and_attempts.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/capture-address/cb_02_new_receipts_and_attempts.json",
      "sha256": "4e2643198231550f48032aae185278baf6fdb08c3317341054f4a8fd51afc20b",
      "size": 17815
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/capture-address/cb_02_new_receipt_keys.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/capture-address/cb_02_new_receipt_keys.json",
      "sha256": "f13eb7ed7262fd75bf412ca44088c4028e00ebf4411e24fa65f83796c748f4a0",
      "size": 723524
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/capture-address/cb_ev_review_corrections.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/capture-address/cb_ev_review_corrections.json",
      "sha256": "ffcdb46156ff9a78bb2d5377b0070fce7774b2ac217fe84dcade46f4d77c8a65",
      "size": 17692
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/capture-address/cb_ev_what_the_fixes_changed.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/capture-address/cb_ev_what_the_fixes_changed.json",
      "sha256": "f19f9c21da8793870cb5c803eb2e4be25624e1cefbfc21f976df97f6b1303abb",
      "size": 4432
     }
@@ -2340,32 +2340,32 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/capture-address/cb_ev_shared_keys_split_documents.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/capture-address/cb_ev_shared_keys_split_documents.json",
      "sha256": "7c2fea24cca8c083931c4913d4830412048eed5855452006ed089ea82378ad44",
      "size": 20758
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/capture-address/cb_01_counts.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/capture-address/cb_01_counts.json",
      "sha256": "caae4d61ac6d3108ac5e4576b66090a14c6db839a8bdc33dec19f06376f88e05",
      "size": 5105
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/capture-address/cb_02_new_receipts_and_attempts.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/capture-address/cb_02_new_receipts_and_attempts.json",
      "sha256": "4e2643198231550f48032aae185278baf6fdb08c3317341054f4a8fd51afc20b",
      "size": 17815
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/capture-address/cb_02_new_receipt_keys.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/capture-address/cb_02_new_receipt_keys.json",
      "sha256": "f13eb7ed7262fd75bf412ca44088c4028e00ebf4411e24fa65f83796c748f4a0",
      "size": 723524
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/capture-address/cb_ev_live_keys_answer_their_own_file.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/capture-address/cb_ev_live_keys_answer_their_own_file.json",
      "sha256": "c1b46dabae8b1beba13d45d0da8a68f0cf6d15d4d5a772e41abc9782b870dd6e",
      "size": 31524
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/capture-address/cb_ev_planted_checks.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/capture-address/cb_ev_planted_checks.json",
      "sha256": "56a587560581214138185e9dd505fbf567dd833f399f50f29301871f33c2a339",
      "size": 4564
     }
@@ -2384,32 +2384,32 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/capture-address/cb_ev_sources_new_urls.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/capture-address/cb_ev_sources_new_urls.json",
      "sha256": "32510684274aeb2097a81f4b792574090830a02d445b5ed497ef07a5ddb9759e",
      "size": 20840
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/capture-address/cb_ev_added_documents.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/capture-address/cb_ev_added_documents.json",
      "sha256": "83af69883327f25bdcc568f0e8bce55198342431cb3df38a09c8767141aba340",
      "size": 22618
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/capture-address/cb_01_counts.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/capture-address/cb_01_counts.json",
      "sha256": "caae4d61ac6d3108ac5e4576b66090a14c6db839a8bdc33dec19f06376f88e05",
      "size": 5105
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/capture-address/cb_02_new_receipts_and_attempts.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/capture-address/cb_02_new_receipts_and_attempts.json",
      "sha256": "4e2643198231550f48032aae185278baf6fdb08c3317341054f4a8fd51afc20b",
      "size": 17815
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/capture-address/cb_02_new_receipt_keys.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/capture-address/cb_02_new_receipt_keys.json",
      "sha256": "f13eb7ed7262fd75bf412ca44088c4028e00ebf4411e24fa65f83796c748f4a0",
      "size": 723524
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/capture-address/cb_ev_what_the_fixes_changed.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/capture-address/cb_ev_what_the_fixes_changed.json",
      "sha256": "f19f9c21da8793870cb5c803eb2e4be25624e1cefbfc21f976df97f6b1303abb",
      "size": 4432
     }
@@ -2429,27 +2429,27 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/capture-address/cb_ev_url_state.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/capture-address/cb_ev_url_state.json",
      "sha256": "0acdd42a0ab403aab18f84b8cfcd36d4f62f2430fc91dd99bf282f6f114dd875",
      "size": 25833
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/capture-address/cb_01_counts.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/capture-address/cb_01_counts.json",
      "sha256": "caae4d61ac6d3108ac5e4576b66090a14c6db839a8bdc33dec19f06376f88e05",
      "size": 5105
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/capture-address/cb_02_new_receipts_and_attempts.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/capture-address/cb_02_new_receipts_and_attempts.json",
      "sha256": "4e2643198231550f48032aae185278baf6fdb08c3317341054f4a8fd51afc20b",
      "size": 17815
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/capture-address/cb_02_new_receipt_keys.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/capture-address/cb_02_new_receipt_keys.json",
      "sha256": "f13eb7ed7262fd75bf412ca44088c4028e00ebf4411e24fa65f83796c748f4a0",
      "size": 723524
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/capture-address/cb_ev_review_corrections.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/capture-address/cb_ev_review_corrections.json",
      "sha256": "ffcdb46156ff9a78bb2d5377b0070fce7774b2ac217fe84dcade46f4d77c8a65",
      "size": 17692
     }
@@ -2466,22 +2466,22 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/capture-address/cb_ev_url_state.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/capture-address/cb_ev_url_state.json",
      "sha256": "0acdd42a0ab403aab18f84b8cfcd36d4f62f2430fc91dd99bf282f6f114dd875",
      "size": 25833
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/capture-address/cb_01_counts.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/capture-address/cb_01_counts.json",
      "sha256": "caae4d61ac6d3108ac5e4576b66090a14c6db839a8bdc33dec19f06376f88e05",
      "size": 5105
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/capture-address/cb_02_new_receipts_and_attempts.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/capture-address/cb_02_new_receipts_and_attempts.json",
      "sha256": "4e2643198231550f48032aae185278baf6fdb08c3317341054f4a8fd51afc20b",
      "size": 17815
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/capture-address/cb_02_new_receipt_keys.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/capture-address/cb_02_new_receipt_keys.json",
      "sha256": "f13eb7ed7262fd75bf412ca44088c4028e00ebf4411e24fa65f83796c748f4a0",
      "size": 723524
     }
@@ -2499,22 +2499,22 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/capture-address/cb_ev_url_state.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/capture-address/cb_ev_url_state.json",
      "sha256": "0acdd42a0ab403aab18f84b8cfcd36d4f62f2430fc91dd99bf282f6f114dd875",
      "size": 25833
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/capture-address/cb_01_counts.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/capture-address/cb_01_counts.json",
      "sha256": "caae4d61ac6d3108ac5e4576b66090a14c6db839a8bdc33dec19f06376f88e05",
      "size": 5105
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/capture-address/cb_02_new_receipts_and_attempts.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/capture-address/cb_02_new_receipts_and_attempts.json",
      "sha256": "4e2643198231550f48032aae185278baf6fdb08c3317341054f4a8fd51afc20b",
      "size": 17815
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/capture-address/cb_02_new_receipt_keys.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/capture-address/cb_02_new_receipt_keys.json",
      "sha256": "f13eb7ed7262fd75bf412ca44088c4028e00ebf4411e24fa65f83796c748f4a0",
      "size": 723524
     }
@@ -2532,22 +2532,22 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/capture-address/cb_ev_url_state.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/capture-address/cb_ev_url_state.json",
      "sha256": "0acdd42a0ab403aab18f84b8cfcd36d4f62f2430fc91dd99bf282f6f114dd875",
      "size": 25833
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/capture-address/cb_01_counts.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/capture-address/cb_01_counts.json",
      "sha256": "caae4d61ac6d3108ac5e4576b66090a14c6db839a8bdc33dec19f06376f88e05",
      "size": 5105
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/capture-address/cb_02_new_receipts_and_attempts.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/capture-address/cb_02_new_receipts_and_attempts.json",
      "sha256": "4e2643198231550f48032aae185278baf6fdb08c3317341054f4a8fd51afc20b",
      "size": 17815
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/capture-address/cb_02_new_receipt_keys.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/capture-address/cb_02_new_receipt_keys.json",
      "sha256": "f13eb7ed7262fd75bf412ca44088c4028e00ebf4411e24fa65f83796c748f4a0",
      "size": 723524
     }
@@ -2566,27 +2566,27 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/capture-address/cb_ev_url_state.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/capture-address/cb_ev_url_state.json",
      "sha256": "0acdd42a0ab403aab18f84b8cfcd36d4f62f2430fc91dd99bf282f6f114dd875",
      "size": 25833
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/capture-address/cb_01_counts.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/capture-address/cb_01_counts.json",
      "sha256": "caae4d61ac6d3108ac5e4576b66090a14c6db839a8bdc33dec19f06376f88e05",
      "size": 5105
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/capture-address/cb_02_new_receipts_and_attempts.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/capture-address/cb_02_new_receipts_and_attempts.json",
      "sha256": "4e2643198231550f48032aae185278baf6fdb08c3317341054f4a8fd51afc20b",
      "size": 17815
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/capture-address/cb_02_new_receipt_keys.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/capture-address/cb_02_new_receipt_keys.json",
      "sha256": "f13eb7ed7262fd75bf412ca44088c4028e00ebf4411e24fa65f83796c748f4a0",
      "size": 723524
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/capture-address/cb_ev_review_corrections.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/capture-address/cb_ev_review_corrections.json",
      "sha256": "ffcdb46156ff9a78bb2d5377b0070fce7774b2ac217fe84dcade46f4d77c8a65",
      "size": 17692
     }
@@ -2605,27 +2605,27 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/capture-address/cb_ev_url_state.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/capture-address/cb_ev_url_state.json",
      "sha256": "0acdd42a0ab403aab18f84b8cfcd36d4f62f2430fc91dd99bf282f6f114dd875",
      "size": 25833
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/capture-address/cb_01_counts.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/capture-address/cb_01_counts.json",
      "sha256": "caae4d61ac6d3108ac5e4576b66090a14c6db839a8bdc33dec19f06376f88e05",
      "size": 5105
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/capture-address/cb_02_new_receipts_and_attempts.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/capture-address/cb_02_new_receipts_and_attempts.json",
      "sha256": "4e2643198231550f48032aae185278baf6fdb08c3317341054f4a8fd51afc20b",
      "size": 17815
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/capture-address/cb_02_new_receipt_keys.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/capture-address/cb_02_new_receipt_keys.json",
      "sha256": "f13eb7ed7262fd75bf412ca44088c4028e00ebf4411e24fa65f83796c748f4a0",
      "size": 723524
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/capture-address/cb_ev_review_corrections.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/capture-address/cb_ev_review_corrections.json",
      "sha256": "ffcdb46156ff9a78bb2d5377b0070fce7774b2ac217fe84dcade46f4d77c8a65",
      "size": 17692
     }
@@ -2644,27 +2644,27 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/capture-address/cb_ev_url_state.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/capture-address/cb_ev_url_state.json",
      "sha256": "0acdd42a0ab403aab18f84b8cfcd36d4f62f2430fc91dd99bf282f6f114dd875",
      "size": 25833
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/capture-address/cb_01_counts.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/capture-address/cb_01_counts.json",
      "sha256": "caae4d61ac6d3108ac5e4576b66090a14c6db839a8bdc33dec19f06376f88e05",
      "size": 5105
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/capture-address/cb_02_new_receipts_and_attempts.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/capture-address/cb_02_new_receipts_and_attempts.json",
      "sha256": "4e2643198231550f48032aae185278baf6fdb08c3317341054f4a8fd51afc20b",
      "size": 17815
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/capture-address/cb_02_new_receipt_keys.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/capture-address/cb_02_new_receipt_keys.json",
      "sha256": "f13eb7ed7262fd75bf412ca44088c4028e00ebf4411e24fa65f83796c748f4a0",
      "size": 723524
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/capture-address/cb_ev_review_corrections.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/capture-address/cb_ev_review_corrections.json",
      "sha256": "ffcdb46156ff9a78bb2d5377b0070fce7774b2ac217fe84dcade46f4d77c8a65",
      "size": 17692
     }
@@ -2683,27 +2683,27 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/capture-address/cb_ev_url_state.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/capture-address/cb_ev_url_state.json",
      "sha256": "0acdd42a0ab403aab18f84b8cfcd36d4f62f2430fc91dd99bf282f6f114dd875",
      "size": 25833
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/capture-address/cb_01_counts.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/capture-address/cb_01_counts.json",
      "sha256": "caae4d61ac6d3108ac5e4576b66090a14c6db839a8bdc33dec19f06376f88e05",
      "size": 5105
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/capture-address/cb_02_new_receipts_and_attempts.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/capture-address/cb_02_new_receipts_and_attempts.json",
      "sha256": "4e2643198231550f48032aae185278baf6fdb08c3317341054f4a8fd51afc20b",
      "size": 17815
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/capture-address/cb_02_new_receipt_keys.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/capture-address/cb_02_new_receipt_keys.json",
      "sha256": "f13eb7ed7262fd75bf412ca44088c4028e00ebf4411e24fa65f83796c748f4a0",
      "size": 723524
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/capture-address/cb_ev_what_the_fixes_changed.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/capture-address/cb_ev_what_the_fixes_changed.json",
      "sha256": "f19f9c21da8793870cb5c803eb2e4be25624e1cefbfc21f976df97f6b1303abb",
      "size": 4432
     }
@@ -2719,22 +2719,22 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/capture-address/cb_ev_url_state.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/capture-address/cb_ev_url_state.json",
      "sha256": "0acdd42a0ab403aab18f84b8cfcd36d4f62f2430fc91dd99bf282f6f114dd875",
      "size": 25833
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/capture-address/cb_01_counts.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/capture-address/cb_01_counts.json",
      "sha256": "caae4d61ac6d3108ac5e4576b66090a14c6db839a8bdc33dec19f06376f88e05",
      "size": 5105
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/capture-address/cb_02_new_receipts_and_attempts.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/capture-address/cb_02_new_receipts_and_attempts.json",
      "sha256": "4e2643198231550f48032aae185278baf6fdb08c3317341054f4a8fd51afc20b",
      "size": 17815
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/capture-address/cb_02_new_receipt_keys.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/capture-address/cb_02_new_receipt_keys.json",
      "sha256": "f13eb7ed7262fd75bf412ca44088c4028e00ebf4411e24fa65f83796c748f4a0",
      "size": 723524
     }
@@ -2751,32 +2751,32 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/capture-address/cb_ev_shared_keys_split_documents.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/capture-address/cb_ev_shared_keys_split_documents.json",
      "sha256": "7c2fea24cca8c083931c4913d4830412048eed5855452006ed089ea82378ad44",
      "size": 20758
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/capture-address/cb_01_counts.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/capture-address/cb_01_counts.json",
      "sha256": "caae4d61ac6d3108ac5e4576b66090a14c6db839a8bdc33dec19f06376f88e05",
      "size": 5105
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/capture-address/cb_02_new_receipts_and_attempts.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/capture-address/cb_02_new_receipts_and_attempts.json",
      "sha256": "4e2643198231550f48032aae185278baf6fdb08c3317341054f4a8fd51afc20b",
      "size": 17815
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/capture-address/cb_02_new_receipt_keys.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/capture-address/cb_02_new_receipt_keys.json",
      "sha256": "f13eb7ed7262fd75bf412ca44088c4028e00ebf4411e24fa65f83796c748f4a0",
      "size": 723524
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/capture-address/cb_ev_live_keys_answer_their_own_file.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/capture-address/cb_ev_live_keys_answer_their_own_file.json",
      "sha256": "c1b46dabae8b1beba13d45d0da8a68f0cf6d15d4d5a772e41abc9782b870dd6e",
      "size": 31524
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/capture-address/cb_ev_planted_checks.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/capture-address/cb_ev_planted_checks.json",
      "sha256": "56a587560581214138185e9dd505fbf567dd833f399f50f29301871f33c2a339",
      "size": 4564
     }
@@ -2795,32 +2795,32 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/capture-address/cb_ev_urls_new_keys.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/capture-address/cb_ev_urls_new_keys.json",
      "sha256": "ae219c4b5d7460c54363cf069e1420201729417fb606a1ee8fb2412e67d2ef40",
      "size": 2781
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/capture-address/cb_ev_sources_new_urls.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/capture-address/cb_ev_sources_new_urls.json",
      "sha256": "32510684274aeb2097a81f4b792574090830a02d445b5ed497ef07a5ddb9759e",
      "size": 20840
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/capture-address/cb_01_counts.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/capture-address/cb_01_counts.json",
      "sha256": "caae4d61ac6d3108ac5e4576b66090a14c6db839a8bdc33dec19f06376f88e05",
      "size": 5105
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/capture-address/cb_02_new_receipts_and_attempts.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/capture-address/cb_02_new_receipts_and_attempts.json",
      "sha256": "4e2643198231550f48032aae185278baf6fdb08c3317341054f4a8fd51afc20b",
      "size": 17815
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/capture-address/cb_02_new_receipt_keys.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/capture-address/cb_02_new_receipt_keys.json",
      "sha256": "f13eb7ed7262fd75bf412ca44088c4028e00ebf4411e24fa65f83796c748f4a0",
      "size": 723524
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/capture-address/cb_ev_live_keys_answer_their_own_file.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/capture-address/cb_ev_live_keys_answer_their_own_file.json",
      "sha256": "c1b46dabae8b1beba13d45d0da8a68f0cf6d15d4d5a772e41abc9782b870dd6e",
      "size": 31524
     }
@@ -2836,37 +2836,37 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/video/recount-vs-gate.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/video/recount-vs-gate.json",
      "sha256": "95bb3c88cefc7de022f061a1215fdf1175436dbed85aca3ff433569d86c6ccd8",
      "size": 6103
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/video/videos-added.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/video/videos-added.json",
      "sha256": "fb96932f345c8a9abc02cdee1756d36c14ee718a9ec60e5f2bf8cef9240dd120",
      "size": 14457
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/video/videos-raw-agreement.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/video/videos-raw-agreement.json",
      "sha256": "7e69e6f4911c3470ad94cc76b3ee2f0ea4c4547f822b950206f69c918e5959fc",
      "size": 885
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/video/videos-groups-both-directions.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/video/videos-groups-both-directions.json",
      "sha256": "e3e1a4795fa49847a23e260002f308688176b0043de8c1cba3d540698e868672",
      "size": 3688
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/video/plant-check.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/video/plant-check.json",
      "sha256": "fa12cc0853b5d6a908c9e47a31f2fb257b1d14c07aa769945569aedac53afcf1",
      "size": 1560
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/video/youtube-cache-body-selection.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/video/youtube-cache-body-selection.json",
      "sha256": "1976daba9b8ad1068d0991f06a216ec938eebca733c5cc93fdc1d34b9c8a22ba",
      "size": 41265
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/video/review-videos-columns-and-fetch-days.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/video/review-videos-columns-and-fetch-days.json",
      "sha256": "d6d65f39d55529d4892f2bd8953f77ace2ee12de9d7e7869a0bf3341e2169377",
      "size": 1365
     }
@@ -2883,27 +2883,27 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/video/recount-vs-gate.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/video/recount-vs-gate.json",
      "sha256": "95bb3c88cefc7de022f061a1215fdf1175436dbed85aca3ff433569d86c6ccd8",
      "size": 6103
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/video/videos-details-checked-at.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/video/videos-details-checked-at.json",
      "sha256": "d54345d150cdee2ef9e018b5ca5fb3adb9a137d4c0b6587918658b49b5285e17",
      "size": 6522
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/video/videos-raw-agreement.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/video/videos-raw-agreement.json",
      "sha256": "7e69e6f4911c3470ad94cc76b3ee2f0ea4c4547f822b950206f69c918e5959fc",
      "size": 885
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/video/videos-groups-both-directions.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/video/videos-groups-both-directions.json",
      "sha256": "e3e1a4795fa49847a23e260002f308688176b0043de8c1cba3d540698e868672",
      "size": 3688
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/video/plant-check.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/video/plant-check.json",
      "sha256": "fa12cc0853b5d6a908c9e47a31f2fb257b1d14c07aa769945569aedac53afcf1",
      "size": 1560
     }
@@ -2919,32 +2919,32 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/video/recount-vs-gate.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/video/recount-vs-gate.json",
      "sha256": "95bb3c88cefc7de022f061a1215fdf1175436dbed85aca3ff433569d86c6ccd8",
      "size": 6103
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/video/videos-user-visible-changes.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/video/videos-user-visible-changes.json",
      "sha256": "fec0448b24ed3126c51cb0e80657754b0caf2121d5d031b699a724afee59ce77",
      "size": 23668
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/video/videos-user-visible-upstream-trace.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/video/videos-user-visible-upstream-trace.json",
      "sha256": "f7d196e1ca04481280e7c3e36c5dc1522d151720d78d0d743b7c1b66fa5d2631",
      "size": 47563
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/video/videos-raw-agreement.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/video/videos-raw-agreement.json",
      "sha256": "7e69e6f4911c3470ad94cc76b3ee2f0ea4c4547f822b950206f69c918e5959fc",
      "size": 885
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/video/videos-groups-both-directions.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/video/videos-groups-both-directions.json",
      "sha256": "e3e1a4795fa49847a23e260002f308688176b0043de8c1cba3d540698e868672",
      "size": 3688
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/video/plant-check.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/video/plant-check.json",
      "sha256": "fa12cc0853b5d6a908c9e47a31f2fb257b1d14c07aa769945569aedac53afcf1",
      "size": 1560
     }
@@ -2961,37 +2961,37 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/video/recount-vs-gate.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/video/recount-vs-gate.json",
      "sha256": "95bb3c88cefc7de022f061a1215fdf1175436dbed85aca3ff433569d86c6ccd8",
      "size": 6103
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/video/videos-record-sha.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/video/videos-record-sha.json",
      "sha256": "70241c7dedebffd7126e6431c6af8ecba51b66f3e01462d086e4651cf286ae32",
      "size": 56338
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/video/youtube-cache-body-selection.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/video/youtube-cache-body-selection.json",
      "sha256": "1976daba9b8ad1068d0991f06a216ec938eebca733c5cc93fdc1d34b9c8a22ba",
      "size": 41265
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/video/videos-raw-agreement.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/video/videos-raw-agreement.json",
      "sha256": "7e69e6f4911c3470ad94cc76b3ee2f0ea4c4547f822b950206f69c918e5959fc",
      "size": 885
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/video/videos-groups-both-directions.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/video/videos-groups-both-directions.json",
      "sha256": "e3e1a4795fa49847a23e260002f308688176b0043de8c1cba3d540698e868672",
      "size": 3688
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/video/plant-check.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/video/plant-check.json",
      "sha256": "fa12cc0853b5d6a908c9e47a31f2fb257b1d14c07aa769945569aedac53afcf1",
      "size": 1560
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/video/review-videos-columns-and-fetch-days.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/video/review-videos-columns-and-fetch-days.json",
      "sha256": "d6d65f39d55529d4892f2bd8953f77ace2ee12de9d7e7869a0bf3341e2169377",
      "size": 1365
     }
@@ -3008,42 +3008,42 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/video/recount-vs-gate.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/video/recount-vs-gate.json",
      "sha256": "95bb3c88cefc7de022f061a1215fdf1175436dbed85aca3ff433569d86c6ccd8",
      "size": 6103
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/video/videos-user-visible-changes.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/video/videos-user-visible-changes.json",
      "sha256": "fec0448b24ed3126c51cb0e80657754b0caf2121d5d031b699a724afee59ce77",
      "size": 23668
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/video/videos-user-visible-upstream-trace.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/video/videos-user-visible-upstream-trace.json",
      "sha256": "f7d196e1ca04481280e7c3e36c5dc1522d151720d78d0d743b7c1b66fa5d2631",
      "size": 47563
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/video/videos-whitespace-population.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/video/videos-whitespace-population.json",
      "sha256": "487d63f7abfb92f2df81aa02b4e120a4fb448fb699dfb8aac5b905f14915c6e5",
      "size": 583
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/video/videos-raw-agreement.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/video/videos-raw-agreement.json",
      "sha256": "7e69e6f4911c3470ad94cc76b3ee2f0ea4c4547f822b950206f69c918e5959fc",
      "size": 885
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/video/videos-groups-both-directions.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/video/videos-groups-both-directions.json",
      "sha256": "e3e1a4795fa49847a23e260002f308688176b0043de8c1cba3d540698e868672",
      "size": 3688
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/video/plant-check.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/video/plant-check.json",
      "sha256": "fa12cc0853b5d6a908c9e47a31f2fb257b1d14c07aa769945569aedac53afcf1",
      "size": 1560
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/video/review-videos-columns-and-fetch-days.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/video/review-videos-columns-and-fetch-days.json",
      "sha256": "d6d65f39d55529d4892f2bd8953f77ace2ee12de9d7e7869a0bf3341e2169377",
      "size": 1365
     }
@@ -3060,37 +3060,37 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/video/recount-vs-gate.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/video/recount-vs-gate.json",
      "sha256": "95bb3c88cefc7de022f061a1215fdf1175436dbed85aca3ff433569d86c6ccd8",
      "size": 6103
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/video/videos-user-visible-changes.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/video/videos-user-visible-changes.json",
      "sha256": "fec0448b24ed3126c51cb0e80657754b0caf2121d5d031b699a724afee59ce77",
      "size": 23668
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/video/videos-user-visible-upstream-trace.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/video/videos-user-visible-upstream-trace.json",
      "sha256": "f7d196e1ca04481280e7c3e36c5dc1522d151720d78d0d743b7c1b66fa5d2631",
      "size": 47563
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/video/videos-whitespace-population.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/video/videos-whitespace-population.json",
      "sha256": "487d63f7abfb92f2df81aa02b4e120a4fb448fb699dfb8aac5b905f14915c6e5",
      "size": 583
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/video/videos-raw-agreement.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/video/videos-raw-agreement.json",
      "sha256": "7e69e6f4911c3470ad94cc76b3ee2f0ea4c4547f822b950206f69c918e5959fc",
      "size": 885
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/video/videos-groups-both-directions.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/video/videos-groups-both-directions.json",
      "sha256": "e3e1a4795fa49847a23e260002f308688176b0043de8c1cba3d540698e868672",
      "size": 3688
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/video/plant-check.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/video/plant-check.json",
      "sha256": "fa12cc0853b5d6a908c9e47a31f2fb257b1d14c07aa769945569aedac53afcf1",
      "size": 1560
     }
@@ -3106,22 +3106,22 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/witness/00-identical-to-first-candidate.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/witness/00-identical-to-first-candidate.json",
      "sha256": "c2acc8a958798ef7f54bfd181d4b00118a5cc9c08b12ac6dd3c1a21a84b43eca",
      "size": 5677
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/witness/01-counts-rederived.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/witness/01-counts-rederived.json",
      "sha256": "179889d7b531b803094c880917dc8415259c2827569794355dde1db0ff863b08",
      "size": 3439
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/witness/11-witness-key-map-basis.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/witness/11-witness-key-map-basis.json",
      "sha256": "4386944f6578ebe65073402644db66746b913a7b892eb40a1aa66a4c8c2e8186",
      "size": 55769
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/witness/06-congress-gov-reread.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/witness/06-congress-gov-reread.json",
      "sha256": "5629f615ddc3b33847680b0fdbb174462bf134bf75df4fa6c2e5b6976f3c62ca",
      "size": 80371
     }
@@ -3137,22 +3137,22 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/witness/00-identical-to-first-candidate.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/witness/00-identical-to-first-candidate.json",
      "sha256": "c2acc8a958798ef7f54bfd181d4b00118a5cc9c08b12ac6dd3c1a21a84b43eca",
      "size": 5677
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/witness/01-counts-rederived.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/witness/01-counts-rederived.json",
      "sha256": "179889d7b531b803094c880917dc8415259c2827569794355dde1db0ff863b08",
      "size": 3439
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/witness/08-witness-added-keys.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/witness/08-witness-added-keys.json",
      "sha256": "240affef7e4e2fed8d7edb6a8b8abecfb89d3ec310bb99352a8c5b6be7bba7e7",
      "size": 6417
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/witness/06-congress-gov-reread.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/witness/06-congress-gov-reread.json",
      "sha256": "5629f615ddc3b33847680b0fdbb174462bf134bf75df4fa6c2e5b6976f3c62ca",
      "size": 80371
     }
@@ -3166,17 +3166,17 @@
    "tickets": [],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/witness/00-identical-to-first-candidate.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/witness/00-identical-to-first-candidate.json",
      "sha256": "c2acc8a958798ef7f54bfd181d4b00118a5cc9c08b12ac6dd3c1a21a84b43eca",
      "size": 5677
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/witness/01-counts-rederived.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/witness/01-counts-rederived.json",
      "sha256": "179889d7b531b803094c880917dc8415259c2827569794355dde1db0ff863b08",
      "size": 3439
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/witness/06-congress-gov-reread.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/witness/06-congress-gov-reread.json",
      "sha256": "5629f615ddc3b33847680b0fdbb174462bf134bf75df4fa6c2e5b6976f3c62ca",
      "size": 80371
     }
@@ -3193,17 +3193,17 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/witness/00-identical-to-first-candidate.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/witness/00-identical-to-first-candidate.json",
      "sha256": "c2acc8a958798ef7f54bfd181d4b00118a5cc9c08b12ac6dd3c1a21a84b43eca",
      "size": 5677
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/witness/01-counts-rederived.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/witness/01-counts-rederived.json",
      "sha256": "179889d7b531b803094c880917dc8415259c2827569794355dde1db0ff863b08",
      "size": 3439
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/witness/09-witness-occasion-event-moves.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/witness/09-witness-occasion-event-moves.json",
      "sha256": "d00d9e7c3120b0adbaef0fbc32a497d1db3d041652bfed5bd87fce80c0664c48",
      "size": 5833
     }
@@ -3221,37 +3221,37 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/witness/00-identical-to-first-candidate.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/witness/00-identical-to-first-candidate.json",
      "sha256": "c2acc8a958798ef7f54bfd181d4b00118a5cc9c08b12ac6dd3c1a21a84b43eca",
      "size": 5677
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/witness/01-counts-rederived.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/witness/01-counts-rederived.json",
      "sha256": "179889d7b531b803094c880917dc8415259c2827569794355dde1db0ff863b08",
      "size": 3439
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/witness/02-mods-name-fields-summary.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/witness/02-mods-name-fields-summary.json",
      "sha256": "c5ef010128e31cdd8dad7f63679b1d1cf2a2df823066ebe9397a350d082a4fc7",
      "size": 19686
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/witness/03-mods-name-fields-rows.csv",
+     "path": ".cache/archive-release/release-20261110/causes-2/witness/03-mods-name-fields-rows.csv",
      "sha256": "5724a1a2f449e563d0536aa36621469da5cdc4926b36c8a6b1ca0d4a9d9de7ac",
      "size": 1489361
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/witness/04-mods-name-fields-examples.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/witness/04-mods-name-fields-examples.json",
      "sha256": "83a148b4e4ba8dad0ad1f1bde907e57a013d2166e0e3520b4e181c9c6331b4f6",
      "size": 25859
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/witness/05-mods-name-fields-regressions-and-remaining-defects.csv",
+     "path": ".cache/archive-release/release-20261110/causes-2/witness/05-mods-name-fields-regressions-and-remaining-defects.csv",
      "sha256": "2b808d9ffaa4cef2e301ac54e7a4743a969b96045cd3a4f9702e67adadcaa115",
      "size": 43265
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/witness/13-meeting-coverage-effect.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/witness/13-meeting-coverage-effect.json",
      "sha256": "25e60a8b68a1662b1e90ab1f87d052029a30d982920ecc3c3992e4302f877be4",
      "size": 7849
     }
@@ -3268,17 +3268,17 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/witness/00-identical-to-first-candidate.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/witness/00-identical-to-first-candidate.json",
      "sha256": "c2acc8a958798ef7f54bfd181d4b00118a5cc9c08b12ac6dd3c1a21a84b43eca",
      "size": 5677
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/witness/01-counts-rederived.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/witness/01-counts-rederived.json",
      "sha256": "179889d7b531b803094c880917dc8415259c2827569794355dde1db0ff863b08",
      "size": 3439
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/witness/09-witness-occasion-event-moves.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/witness/09-witness-occasion-event-moves.json",
      "sha256": "d00d9e7c3120b0adbaef0fbc32a497d1db3d041652bfed5bd87fce80c0664c48",
      "size": 5833
     }
@@ -3297,32 +3297,32 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/witness/00-identical-to-first-candidate.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/witness/00-identical-to-first-candidate.json",
      "sha256": "c2acc8a958798ef7f54bfd181d4b00118a5cc9c08b12ac6dd3c1a21a84b43eca",
      "size": 5677
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/witness/01-counts-rederived.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/witness/01-counts-rederived.json",
      "sha256": "179889d7b531b803094c880917dc8415259c2827569794355dde1db0ff863b08",
      "size": 3439
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/witness/02-mods-name-fields-summary.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/witness/02-mods-name-fields-summary.json",
      "sha256": "c5ef010128e31cdd8dad7f63679b1d1cf2a2df823066ebe9397a350d082a4fc7",
      "size": 19686
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/witness/03-mods-name-fields-rows.csv",
+     "path": ".cache/archive-release/release-20261110/causes-2/witness/03-mods-name-fields-rows.csv",
      "sha256": "5724a1a2f449e563d0536aa36621469da5cdc4926b36c8a6b1ca0d4a9d9de7ac",
      "size": 1489361
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/witness/04-mods-name-fields-examples.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/witness/04-mods-name-fields-examples.json",
      "sha256": "83a148b4e4ba8dad0ad1f1bde907e57a013d2166e0e3520b4e181c9c6331b4f6",
      "size": 25859
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/witness/05-mods-name-fields-regressions-and-remaining-defects.csv",
+     "path": ".cache/archive-release/release-20261110/causes-2/witness/05-mods-name-fields-regressions-and-remaining-defects.csv",
      "sha256": "2b808d9ffaa4cef2e301ac54e7a4743a969b96045cd3a4f9702e67adadcaa115",
      "size": 43265
     }
@@ -3341,32 +3341,32 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/witness/00-identical-to-first-candidate.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/witness/00-identical-to-first-candidate.json",
      "sha256": "c2acc8a958798ef7f54bfd181d4b00118a5cc9c08b12ac6dd3c1a21a84b43eca",
      "size": 5677
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/witness/01-counts-rederived.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/witness/01-counts-rederived.json",
      "sha256": "179889d7b531b803094c880917dc8415259c2827569794355dde1db0ff863b08",
      "size": 3439
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/witness/02-mods-name-fields-summary.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/witness/02-mods-name-fields-summary.json",
      "sha256": "c5ef010128e31cdd8dad7f63679b1d1cf2a2df823066ebe9397a350d082a4fc7",
      "size": 19686
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/witness/03-mods-name-fields-rows.csv",
+     "path": ".cache/archive-release/release-20261110/causes-2/witness/03-mods-name-fields-rows.csv",
      "sha256": "5724a1a2f449e563d0536aa36621469da5cdc4926b36c8a6b1ca0d4a9d9de7ac",
      "size": 1489361
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/witness/04-mods-name-fields-examples.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/witness/04-mods-name-fields-examples.json",
      "sha256": "83a148b4e4ba8dad0ad1f1bde907e57a013d2166e0e3520b4e181c9c6331b4f6",
      "size": 25859
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/witness/05-mods-name-fields-regressions-and-remaining-defects.csv",
+     "path": ".cache/archive-release/release-20261110/causes-2/witness/05-mods-name-fields-regressions-and-remaining-defects.csv",
      "sha256": "2b808d9ffaa4cef2e301ac54e7a4743a969b96045cd3a4f9702e67adadcaa115",
      "size": 43265
     }
@@ -3382,27 +3382,27 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/witness/00-identical-to-first-candidate.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/witness/00-identical-to-first-candidate.json",
      "sha256": "c2acc8a958798ef7f54bfd181d4b00118a5cc9c08b12ac6dd3c1a21a84b43eca",
      "size": 5677
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/witness/01-counts-rederived.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/witness/01-counts-rederived.json",
      "sha256": "179889d7b531b803094c880917dc8415259c2827569794355dde1db0ff863b08",
      "size": 3439
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/witness/10-witness-superseded-by.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/witness/10-witness-superseded-by.json",
      "sha256": "010fdf022089c7769302a29410b4ca83640c8486c0fcbfb46a35f644befaf48c",
      "size": 18870
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/witness/09-witness-occasion-event-moves.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/witness/09-witness-occasion-event-moves.json",
      "sha256": "d00d9e7c3120b0adbaef0fbc32a497d1db3d041652bfed5bd87fce80c0664c48",
      "size": 5833
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/release-20261110/causes-2/witness/13-meeting-coverage-effect.json",
+     "path": ".cache/archive-release/release-20261110/causes-2/witness/13-meeting-coverage-effect.json",
      "sha256": "25e60a8b68a1662b1e90ab1f87d052029a30d982920ecc3c3992e4302f877be4",
      "size": 7849
     }

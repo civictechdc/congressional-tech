@@ -13,42 +13,42 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/groups.json",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/groups.json",
      "sha256": "853da3555b6eb3034924742a76d5d482fe4aecd8efd44c54a9b048574a09fb7c",
      "size": 32916
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/ma10_evidence.py",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/ma10_evidence.py",
      "sha256": "3760b35a843beb566ce39eaa2dbdf367424cf863b8d745b9133d4a0ab77e5afd",
      "size": 27013
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/model-patch.txt",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/model-patch.txt",
      "sha256": "3ef560c8b97e1655b797746310f46df020af11f258e87b6cb1580980efdb8c5c",
      "size": 69718
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/model-spec.json",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/model-spec.json",
      "sha256": "e0bb3a932d743ae0da15f3c650cb506074240a01be60e8a8ae05888a5473f089",
      "size": 30165
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/record-commit.txt",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/record-commit.txt",
      "sha256": "9309ad9ae9b3eb0db52e4a69bf61709c08694a588f7f230738badfaf7c2035d7",
      "size": 695
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/vs-d505be8b.json",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/vs-d505be8b.json",
      "sha256": "0606e81ec8d33ef40039ab87e302dcf50d6da41c446a164d852165c2e0fcb125",
      "size": 8521
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/build-20261111/appearance_records-input/appearance_records.parquet",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/build-20261111/appearance_records-input/appearance_records.parquet",
      "sha256": "e1200181a4b6ed7f2660e95b4c964594dc2a99400a1ef22395f9e9ab137cc114",
      "size": 19597634
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/print-CHRG-113hhrg85898.json",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/print-CHRG-113hhrg85898.json",
      "sha256": "5316df59878823db668dca8545ddf37af9cf7f714c24782146effb2c4ed304f3",
      "size": 2752
     }
@@ -64,42 +64,42 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/groups.json",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/groups.json",
      "sha256": "853da3555b6eb3034924742a76d5d482fe4aecd8efd44c54a9b048574a09fb7c",
      "size": 32916
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/ma10_evidence.py",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/ma10_evidence.py",
      "sha256": "3760b35a843beb566ce39eaa2dbdf367424cf863b8d745b9133d4a0ab77e5afd",
      "size": 27013
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/model-patch.txt",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/model-patch.txt",
      "sha256": "3ef560c8b97e1655b797746310f46df020af11f258e87b6cb1580980efdb8c5c",
      "size": 69718
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/model-spec.json",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/model-spec.json",
      "sha256": "e0bb3a932d743ae0da15f3c650cb506074240a01be60e8a8ae05888a5473f089",
      "size": 30165
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/record-commit.txt",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/record-commit.txt",
      "sha256": "9309ad9ae9b3eb0db52e4a69bf61709c08694a588f7f230738badfaf7c2035d7",
      "size": 695
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/vs-d505be8b.json",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/vs-d505be8b.json",
      "sha256": "0606e81ec8d33ef40039ab87e302dcf50d6da41c446a164d852165c2e0fcb125",
      "size": 8521
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/build-20261111/appearance_records-input/appearance_records.parquet",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/build-20261111/appearance_records-input/appearance_records.parquet",
      "sha256": "e1200181a4b6ed7f2660e95b4c964594dc2a99400a1ef22395f9e9ab137cc114",
      "size": 19597634
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/print-CHRG-113hhrg85898.json",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/print-CHRG-113hhrg85898.json",
      "sha256": "5316df59878823db668dca8545ddf37af9cf7f714c24782146effb2c4ed304f3",
      "size": 2752
     }
@@ -115,42 +115,42 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/groups.json",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/groups.json",
      "sha256": "853da3555b6eb3034924742a76d5d482fe4aecd8efd44c54a9b048574a09fb7c",
      "size": 32916
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/ma10_evidence.py",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/ma10_evidence.py",
      "sha256": "3760b35a843beb566ce39eaa2dbdf367424cf863b8d745b9133d4a0ab77e5afd",
      "size": 27013
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/model-patch.txt",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/model-patch.txt",
      "sha256": "3ef560c8b97e1655b797746310f46df020af11f258e87b6cb1580980efdb8c5c",
      "size": 69718
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/model-spec.json",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/model-spec.json",
      "sha256": "e0bb3a932d743ae0da15f3c650cb506074240a01be60e8a8ae05888a5473f089",
      "size": 30165
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/record-commit.txt",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/record-commit.txt",
      "sha256": "9309ad9ae9b3eb0db52e4a69bf61709c08694a588f7f230738badfaf7c2035d7",
      "size": 695
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/vs-d505be8b.json",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/vs-d505be8b.json",
      "sha256": "0606e81ec8d33ef40039ab87e302dcf50d6da41c446a164d852165c2e0fcb125",
      "size": 8521
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/build-20261111/appearance_records-input/appearance_records.parquet",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/build-20261111/appearance_records-input/appearance_records.parquet",
      "sha256": "e1200181a4b6ed7f2660e95b4c964594dc2a99400a1ef22395f9e9ab137cc114",
      "size": 19597634
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/print-CHRG-113hhrg85898.json",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/print-CHRG-113hhrg85898.json",
      "sha256": "5316df59878823db668dca8545ddf37af9cf7f714c24782146effb2c4ed304f3",
      "size": 2752
     }
@@ -166,42 +166,42 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/groups.json",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/groups.json",
      "sha256": "853da3555b6eb3034924742a76d5d482fe4aecd8efd44c54a9b048574a09fb7c",
      "size": 32916
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/ma10_evidence.py",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/ma10_evidence.py",
      "sha256": "3760b35a843beb566ce39eaa2dbdf367424cf863b8d745b9133d4a0ab77e5afd",
      "size": 27013
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/model-patch.txt",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/model-patch.txt",
      "sha256": "3ef560c8b97e1655b797746310f46df020af11f258e87b6cb1580980efdb8c5c",
      "size": 69718
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/model-spec.json",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/model-spec.json",
      "sha256": "e0bb3a932d743ae0da15f3c650cb506074240a01be60e8a8ae05888a5473f089",
      "size": 30165
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/record-commit.txt",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/record-commit.txt",
      "sha256": "9309ad9ae9b3eb0db52e4a69bf61709c08694a588f7f230738badfaf7c2035d7",
      "size": 695
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/vs-d505be8b.json",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/vs-d505be8b.json",
      "sha256": "0606e81ec8d33ef40039ab87e302dcf50d6da41c446a164d852165c2e0fcb125",
      "size": 8521
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/build-20261111/appearance_records-input/appearance_records.parquet",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/build-20261111/appearance_records-input/appearance_records.parquet",
      "sha256": "e1200181a4b6ed7f2660e95b4c964594dc2a99400a1ef22395f9e9ab137cc114",
      "size": 19597634
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/print-CHRG-113hhrg85898.json",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/print-CHRG-113hhrg85898.json",
      "sha256": "5316df59878823db668dca8545ddf37af9cf7f714c24782146effb2c4ed304f3",
      "size": 2752
     }
@@ -217,42 +217,42 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/groups.json",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/groups.json",
      "sha256": "853da3555b6eb3034924742a76d5d482fe4aecd8efd44c54a9b048574a09fb7c",
      "size": 32916
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/ma10_evidence.py",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/ma10_evidence.py",
      "sha256": "3760b35a843beb566ce39eaa2dbdf367424cf863b8d745b9133d4a0ab77e5afd",
      "size": 27013
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/model-patch.txt",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/model-patch.txt",
      "sha256": "3ef560c8b97e1655b797746310f46df020af11f258e87b6cb1580980efdb8c5c",
      "size": 69718
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/model-spec.json",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/model-spec.json",
      "sha256": "e0bb3a932d743ae0da15f3c650cb506074240a01be60e8a8ae05888a5473f089",
      "size": 30165
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/record-commit.txt",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/record-commit.txt",
      "sha256": "9309ad9ae9b3eb0db52e4a69bf61709c08694a588f7f230738badfaf7c2035d7",
      "size": 695
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/vs-d505be8b.json",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/vs-d505be8b.json",
      "sha256": "0606e81ec8d33ef40039ab87e302dcf50d6da41c446a164d852165c2e0fcb125",
      "size": 8521
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/build-20261111/appearance_records-input/appearance_records.parquet",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/build-20261111/appearance_records-input/appearance_records.parquet",
      "sha256": "e1200181a4b6ed7f2660e95b4c964594dc2a99400a1ef22395f9e9ab137cc114",
      "size": 19597634
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/print-CHRG-113hhrg85898.json",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/print-CHRG-113hhrg85898.json",
      "sha256": "5316df59878823db668dca8545ddf37af9cf7f714c24782146effb2c4ed304f3",
      "size": 2752
     }
@@ -268,42 +268,42 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/groups.json",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/groups.json",
      "sha256": "853da3555b6eb3034924742a76d5d482fe4aecd8efd44c54a9b048574a09fb7c",
      "size": 32916
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/ma10_evidence.py",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/ma10_evidence.py",
      "sha256": "3760b35a843beb566ce39eaa2dbdf367424cf863b8d745b9133d4a0ab77e5afd",
      "size": 27013
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/model-patch.txt",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/model-patch.txt",
      "sha256": "3ef560c8b97e1655b797746310f46df020af11f258e87b6cb1580980efdb8c5c",
      "size": 69718
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/model-spec.json",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/model-spec.json",
      "sha256": "e0bb3a932d743ae0da15f3c650cb506074240a01be60e8a8ae05888a5473f089",
      "size": 30165
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/record-commit.txt",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/record-commit.txt",
      "sha256": "9309ad9ae9b3eb0db52e4a69bf61709c08694a588f7f230738badfaf7c2035d7",
      "size": 695
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/vs-d505be8b.json",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/vs-d505be8b.json",
      "sha256": "0606e81ec8d33ef40039ab87e302dcf50d6da41c446a164d852165c2e0fcb125",
      "size": 8521
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/build-20261111/appearance_records-input/appearance_records.parquet",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/build-20261111/appearance_records-input/appearance_records.parquet",
      "sha256": "e1200181a4b6ed7f2660e95b4c964594dc2a99400a1ef22395f9e9ab137cc114",
      "size": 19597634
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/print-CHRG-113hhrg85898.json",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/print-CHRG-113hhrg85898.json",
      "sha256": "5316df59878823db668dca8545ddf37af9cf7f714c24782146effb2c4ed304f3",
      "size": 2752
     }
@@ -319,42 +319,42 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/groups.json",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/groups.json",
      "sha256": "853da3555b6eb3034924742a76d5d482fe4aecd8efd44c54a9b048574a09fb7c",
      "size": 32916
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/ma10_evidence.py",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/ma10_evidence.py",
      "sha256": "3760b35a843beb566ce39eaa2dbdf367424cf863b8d745b9133d4a0ab77e5afd",
      "size": 27013
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/model-patch.txt",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/model-patch.txt",
      "sha256": "3ef560c8b97e1655b797746310f46df020af11f258e87b6cb1580980efdb8c5c",
      "size": 69718
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/model-spec.json",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/model-spec.json",
      "sha256": "e0bb3a932d743ae0da15f3c650cb506074240a01be60e8a8ae05888a5473f089",
      "size": 30165
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/record-commit.txt",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/record-commit.txt",
      "sha256": "9309ad9ae9b3eb0db52e4a69bf61709c08694a588f7f230738badfaf7c2035d7",
      "size": 695
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/vs-d505be8b.json",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/vs-d505be8b.json",
      "sha256": "0606e81ec8d33ef40039ab87e302dcf50d6da41c446a164d852165c2e0fcb125",
      "size": 8521
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/build-20261111/appearance_records-input/appearance_records.parquet",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/build-20261111/appearance_records-input/appearance_records.parquet",
      "sha256": "e1200181a4b6ed7f2660e95b4c964594dc2a99400a1ef22395f9e9ab137cc114",
      "size": 19597634
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/witness-field-changes.csv",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/witness-field-changes.csv",
      "sha256": "0a20ab40566ef38e13ce107239673ac2779f9b6a8644912e5aba7b3b68ce791a",
      "size": 60748
     }
@@ -370,42 +370,42 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/groups.json",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/groups.json",
      "sha256": "853da3555b6eb3034924742a76d5d482fe4aecd8efd44c54a9b048574a09fb7c",
      "size": 32916
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/ma10_evidence.py",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/ma10_evidence.py",
      "sha256": "3760b35a843beb566ce39eaa2dbdf367424cf863b8d745b9133d4a0ab77e5afd",
      "size": 27013
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/model-patch.txt",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/model-patch.txt",
      "sha256": "3ef560c8b97e1655b797746310f46df020af11f258e87b6cb1580980efdb8c5c",
      "size": 69718
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/model-spec.json",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/model-spec.json",
      "sha256": "e0bb3a932d743ae0da15f3c650cb506074240a01be60e8a8ae05888a5473f089",
      "size": 30165
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/record-commit.txt",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/record-commit.txt",
      "sha256": "9309ad9ae9b3eb0db52e4a69bf61709c08694a588f7f230738badfaf7c2035d7",
      "size": 695
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/vs-d505be8b.json",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/vs-d505be8b.json",
      "sha256": "0606e81ec8d33ef40039ab87e302dcf50d6da41c446a164d852165c2e0fcb125",
      "size": 8521
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/build-20261111/appearance_records-input/appearance_records.parquet",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/build-20261111/appearance_records-input/appearance_records.parquet",
      "sha256": "e1200181a4b6ed7f2660e95b4c964594dc2a99400a1ef22395f9e9ab137cc114",
      "size": 19597634
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/print-CHRG-113hhrg85898.json",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/print-CHRG-113hhrg85898.json",
      "sha256": "5316df59878823db668dca8545ddf37af9cf7f714c24782146effb2c4ed304f3",
      "size": 2752
     }
@@ -421,42 +421,42 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/groups.json",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/groups.json",
      "sha256": "853da3555b6eb3034924742a76d5d482fe4aecd8efd44c54a9b048574a09fb7c",
      "size": 32916
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/ma10_evidence.py",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/ma10_evidence.py",
      "sha256": "3760b35a843beb566ce39eaa2dbdf367424cf863b8d745b9133d4a0ab77e5afd",
      "size": 27013
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/model-patch.txt",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/model-patch.txt",
      "sha256": "3ef560c8b97e1655b797746310f46df020af11f258e87b6cb1580980efdb8c5c",
      "size": 69718
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/model-spec.json",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/model-spec.json",
      "sha256": "e0bb3a932d743ae0da15f3c650cb506074240a01be60e8a8ae05888a5473f089",
      "size": 30165
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/record-commit.txt",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/record-commit.txt",
      "sha256": "9309ad9ae9b3eb0db52e4a69bf61709c08694a588f7f230738badfaf7c2035d7",
      "size": 695
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/vs-d505be8b.json",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/vs-d505be8b.json",
      "sha256": "0606e81ec8d33ef40039ab87e302dcf50d6da41c446a164d852165c2e0fcb125",
      "size": 8521
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/build-20261111/appearance_records-input/appearance_records.parquet",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/build-20261111/appearance_records-input/appearance_records.parquet",
      "sha256": "e1200181a4b6ed7f2660e95b4c964594dc2a99400a1ef22395f9e9ab137cc114",
      "size": 19597634
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/print-CHRG-113hhrg85898.json",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/print-CHRG-113hhrg85898.json",
      "sha256": "5316df59878823db668dca8545ddf37af9cf7f714c24782146effb2c4ed304f3",
      "size": 2752
     }
@@ -472,42 +472,42 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/groups.json",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/groups.json",
      "sha256": "853da3555b6eb3034924742a76d5d482fe4aecd8efd44c54a9b048574a09fb7c",
      "size": 32916
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/ma10_evidence.py",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/ma10_evidence.py",
      "sha256": "3760b35a843beb566ce39eaa2dbdf367424cf863b8d745b9133d4a0ab77e5afd",
      "size": 27013
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/model-patch.txt",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/model-patch.txt",
      "sha256": "3ef560c8b97e1655b797746310f46df020af11f258e87b6cb1580980efdb8c5c",
      "size": 69718
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/model-spec.json",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/model-spec.json",
      "sha256": "e0bb3a932d743ae0da15f3c650cb506074240a01be60e8a8ae05888a5473f089",
      "size": 30165
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/record-commit.txt",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/record-commit.txt",
      "sha256": "9309ad9ae9b3eb0db52e4a69bf61709c08694a588f7f230738badfaf7c2035d7",
      "size": 695
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/vs-d505be8b.json",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/vs-d505be8b.json",
      "sha256": "0606e81ec8d33ef40039ab87e302dcf50d6da41c446a164d852165c2e0fcb125",
      "size": 8521
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/build-20261111/appearance_records-input/appearance_records.parquet",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/build-20261111/appearance_records-input/appearance_records.parquet",
      "sha256": "e1200181a4b6ed7f2660e95b4c964594dc2a99400a1ef22395f9e9ab137cc114",
      "size": 19597634
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/print-CHRG-113hhrg85898.json",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/print-CHRG-113hhrg85898.json",
      "sha256": "5316df59878823db668dca8545ddf37af9cf7f714c24782146effb2c4ed304f3",
      "size": 2752
     }
@@ -523,42 +523,42 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/groups.json",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/groups.json",
      "sha256": "853da3555b6eb3034924742a76d5d482fe4aecd8efd44c54a9b048574a09fb7c",
      "size": 32916
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/ma10_evidence.py",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/ma10_evidence.py",
      "sha256": "3760b35a843beb566ce39eaa2dbdf367424cf863b8d745b9133d4a0ab77e5afd",
      "size": 27013
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/model-patch.txt",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/model-patch.txt",
      "sha256": "3ef560c8b97e1655b797746310f46df020af11f258e87b6cb1580980efdb8c5c",
      "size": 69718
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/model-spec.json",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/model-spec.json",
      "sha256": "e0bb3a932d743ae0da15f3c650cb506074240a01be60e8a8ae05888a5473f089",
      "size": 30165
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/record-commit.txt",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/record-commit.txt",
      "sha256": "9309ad9ae9b3eb0db52e4a69bf61709c08694a588f7f230738badfaf7c2035d7",
      "size": 695
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/vs-d505be8b.json",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/vs-d505be8b.json",
      "sha256": "0606e81ec8d33ef40039ab87e302dcf50d6da41c446a164d852165c2e0fcb125",
      "size": 8521
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/build-20261111/appearance_records-input/appearance_records.parquet",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/build-20261111/appearance_records-input/appearance_records.parquet",
      "sha256": "e1200181a4b6ed7f2660e95b4c964594dc2a99400a1ef22395f9e9ab137cc114",
      "size": 19597634
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/print-CHRG-113hhrg85898.json",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/print-CHRG-113hhrg85898.json",
      "sha256": "5316df59878823db668dca8545ddf37af9cf7f714c24782146effb2c4ed304f3",
      "size": 2752
     }
@@ -574,42 +574,42 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/groups.json",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/groups.json",
      "sha256": "853da3555b6eb3034924742a76d5d482fe4aecd8efd44c54a9b048574a09fb7c",
      "size": 32916
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/ma10_evidence.py",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/ma10_evidence.py",
      "sha256": "3760b35a843beb566ce39eaa2dbdf367424cf863b8d745b9133d4a0ab77e5afd",
      "size": 27013
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/model-patch.txt",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/model-patch.txt",
      "sha256": "3ef560c8b97e1655b797746310f46df020af11f258e87b6cb1580980efdb8c5c",
      "size": 69718
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/model-spec.json",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/model-spec.json",
      "sha256": "e0bb3a932d743ae0da15f3c650cb506074240a01be60e8a8ae05888a5473f089",
      "size": 30165
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/record-commit.txt",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/record-commit.txt",
      "sha256": "9309ad9ae9b3eb0db52e4a69bf61709c08694a588f7f230738badfaf7c2035d7",
      "size": 695
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/vs-d505be8b.json",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/vs-d505be8b.json",
      "sha256": "0606e81ec8d33ef40039ab87e302dcf50d6da41c446a164d852165c2e0fcb125",
      "size": 8521
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/build-20261111/appearance_records-input/appearance_records.parquet",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/build-20261111/appearance_records-input/appearance_records.parquet",
      "sha256": "e1200181a4b6ed7f2660e95b4c964594dc2a99400a1ef22395f9e9ab137cc114",
      "size": 19597634
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/witness-field-changes.csv",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/witness-field-changes.csv",
      "sha256": "0a20ab40566ef38e13ce107239673ac2779f9b6a8644912e5aba7b3b68ce791a",
      "size": 60748
     }
@@ -625,42 +625,42 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/groups.json",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/groups.json",
      "sha256": "853da3555b6eb3034924742a76d5d482fe4aecd8efd44c54a9b048574a09fb7c",
      "size": 32916
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/ma10_evidence.py",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/ma10_evidence.py",
      "sha256": "3760b35a843beb566ce39eaa2dbdf367424cf863b8d745b9133d4a0ab77e5afd",
      "size": 27013
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/model-patch.txt",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/model-patch.txt",
      "sha256": "3ef560c8b97e1655b797746310f46df020af11f258e87b6cb1580980efdb8c5c",
      "size": 69718
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/model-spec.json",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/model-spec.json",
      "sha256": "e0bb3a932d743ae0da15f3c650cb506074240a01be60e8a8ae05888a5473f089",
      "size": 30165
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/record-commit.txt",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/record-commit.txt",
      "sha256": "9309ad9ae9b3eb0db52e4a69bf61709c08694a588f7f230738badfaf7c2035d7",
      "size": 695
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/vs-d505be8b.json",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/vs-d505be8b.json",
      "sha256": "0606e81ec8d33ef40039ab87e302dcf50d6da41c446a164d852165c2e0fcb125",
      "size": 8521
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/build-20261111/appearance_records-input/appearance_records.parquet",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/build-20261111/appearance_records-input/appearance_records.parquet",
      "sha256": "e1200181a4b6ed7f2660e95b4c964594dc2a99400a1ef22395f9e9ab137cc114",
      "size": 19597634
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/print-CHRG-113hhrg85898.json",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/print-CHRG-113hhrg85898.json",
      "sha256": "5316df59878823db668dca8545ddf37af9cf7f714c24782146effb2c4ed304f3",
      "size": 2752
     }
@@ -677,47 +677,47 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/groups.json",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/groups.json",
      "sha256": "853da3555b6eb3034924742a76d5d482fe4aecd8efd44c54a9b048574a09fb7c",
      "size": 32916
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/ma10_evidence.py",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/ma10_evidence.py",
      "sha256": "3760b35a843beb566ce39eaa2dbdf367424cf863b8d745b9133d4a0ab77e5afd",
      "size": 27013
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/model-patch.txt",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/model-patch.txt",
      "sha256": "3ef560c8b97e1655b797746310f46df020af11f258e87b6cb1580980efdb8c5c",
      "size": 69718
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/model-spec.json",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/model-spec.json",
      "sha256": "e0bb3a932d743ae0da15f3c650cb506074240a01be60e8a8ae05888a5473f089",
      "size": 30165
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/record-commit.txt",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/record-commit.txt",
      "sha256": "9309ad9ae9b3eb0db52e4a69bf61709c08694a588f7f230738badfaf7c2035d7",
      "size": 695
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/vs-d505be8b.json",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/vs-d505be8b.json",
      "sha256": "0606e81ec8d33ef40039ab87e302dcf50d6da41c446a164d852165c2e0fcb125",
      "size": 8521
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/build-20261111/appearance_records-input/appearance_records.parquet",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/build-20261111/appearance_records-input/appearance_records.parquet",
      "sha256": "e1200181a4b6ed7f2660e95b4c964594dc2a99400a1ef22395f9e9ab137cc114",
      "size": 19597634
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/coverage-changes.csv",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/coverage-changes.csv",
      "sha256": "4322aa1875727b5ae4f5081478ae8a55c6f1c21d57d5a4c268ba09254af9baf3",
      "size": 85625
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/print-CHRG-113hhrg85898.json",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/print-CHRG-113hhrg85898.json",
      "sha256": "5316df59878823db668dca8545ddf37af9cf7f714c24782146effb2c4ed304f3",
      "size": 2752
     }
@@ -734,47 +734,47 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/groups.json",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/groups.json",
      "sha256": "853da3555b6eb3034924742a76d5d482fe4aecd8efd44c54a9b048574a09fb7c",
      "size": 32916
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/ma10_evidence.py",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/ma10_evidence.py",
      "sha256": "3760b35a843beb566ce39eaa2dbdf367424cf863b8d745b9133d4a0ab77e5afd",
      "size": 27013
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/model-patch.txt",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/model-patch.txt",
      "sha256": "3ef560c8b97e1655b797746310f46df020af11f258e87b6cb1580980efdb8c5c",
      "size": 69718
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/model-spec.json",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/model-spec.json",
      "sha256": "e0bb3a932d743ae0da15f3c650cb506074240a01be60e8a8ae05888a5473f089",
      "size": 30165
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/record-commit.txt",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/record-commit.txt",
      "sha256": "9309ad9ae9b3eb0db52e4a69bf61709c08694a588f7f230738badfaf7c2035d7",
      "size": 695
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/vs-d505be8b.json",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/vs-d505be8b.json",
      "sha256": "0606e81ec8d33ef40039ab87e302dcf50d6da41c446a164d852165c2e0fcb125",
      "size": 8521
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/build-20261111/appearance_records-input/appearance_records.parquet",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/build-20261111/appearance_records-input/appearance_records.parquet",
      "sha256": "e1200181a4b6ed7f2660e95b4c964594dc2a99400a1ef22395f9e9ab137cc114",
      "size": 19597634
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/coverage-changes.csv",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/coverage-changes.csv",
      "sha256": "4322aa1875727b5ae4f5081478ae8a55c6f1c21d57d5a4c268ba09254af9baf3",
      "size": 85625
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/print-CHRG-113hhrg85898.json",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/print-CHRG-113hhrg85898.json",
      "sha256": "5316df59878823db668dca8545ddf37af9cf7f714c24782146effb2c4ed304f3",
      "size": 2752
     }
@@ -791,47 +791,47 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/groups.json",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/groups.json",
      "sha256": "853da3555b6eb3034924742a76d5d482fe4aecd8efd44c54a9b048574a09fb7c",
      "size": 32916
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/ma10_evidence.py",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/ma10_evidence.py",
      "sha256": "3760b35a843beb566ce39eaa2dbdf367424cf863b8d745b9133d4a0ab77e5afd",
      "size": 27013
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/model-patch.txt",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/model-patch.txt",
      "sha256": "3ef560c8b97e1655b797746310f46df020af11f258e87b6cb1580980efdb8c5c",
      "size": 69718
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/model-spec.json",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/model-spec.json",
      "sha256": "e0bb3a932d743ae0da15f3c650cb506074240a01be60e8a8ae05888a5473f089",
      "size": 30165
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/record-commit.txt",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/record-commit.txt",
      "sha256": "9309ad9ae9b3eb0db52e4a69bf61709c08694a588f7f230738badfaf7c2035d7",
      "size": 695
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/vs-d505be8b.json",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/vs-d505be8b.json",
      "sha256": "0606e81ec8d33ef40039ab87e302dcf50d6da41c446a164d852165c2e0fcb125",
      "size": 8521
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/build-20261111/appearance_records-input/appearance_records.parquet",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/build-20261111/appearance_records-input/appearance_records.parquet",
      "sha256": "e1200181a4b6ed7f2660e95b4c964594dc2a99400a1ef22395f9e9ab137cc114",
      "size": 19597634
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/coverage-changes.csv",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/coverage-changes.csv",
      "sha256": "4322aa1875727b5ae4f5081478ae8a55c6f1c21d57d5a4c268ba09254af9baf3",
      "size": 85625
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/print-CHRG-113hhrg85898.json",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/print-CHRG-113hhrg85898.json",
      "sha256": "5316df59878823db668dca8545ddf37af9cf7f714c24782146effb2c4ed304f3",
      "size": 2752
     }
@@ -847,42 +847,42 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/groups.json",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/groups.json",
      "sha256": "853da3555b6eb3034924742a76d5d482fe4aecd8efd44c54a9b048574a09fb7c",
      "size": 32916
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/ma10_evidence.py",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/ma10_evidence.py",
      "sha256": "3760b35a843beb566ce39eaa2dbdf367424cf863b8d745b9133d4a0ab77e5afd",
      "size": 27013
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/model-patch.txt",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/model-patch.txt",
      "sha256": "3ef560c8b97e1655b797746310f46df020af11f258e87b6cb1580980efdb8c5c",
      "size": 69718
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/model-spec.json",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/model-spec.json",
      "sha256": "e0bb3a932d743ae0da15f3c650cb506074240a01be60e8a8ae05888a5473f089",
      "size": 30165
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/record-commit.txt",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/record-commit.txt",
      "sha256": "9309ad9ae9b3eb0db52e4a69bf61709c08694a588f7f230738badfaf7c2035d7",
      "size": 695
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/vs-d505be8b.json",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/vs-d505be8b.json",
      "sha256": "0606e81ec8d33ef40039ab87e302dcf50d6da41c446a164d852165c2e0fcb125",
      "size": 8521
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/build-20261111/appearance_records-input/appearance_records.parquet",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/build-20261111/appearance_records-input/appearance_records.parquet",
      "sha256": "e1200181a4b6ed7f2660e95b4c964594dc2a99400a1ef22395f9e9ab137cc114",
      "size": 19597634
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/print-CHRG-113hhrg85898.json",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/print-CHRG-113hhrg85898.json",
      "sha256": "5316df59878823db668dca8545ddf37af9cf7f714c24782146effb2c4ed304f3",
      "size": 2752
     }
@@ -898,42 +898,42 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/groups.json",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/groups.json",
      "sha256": "853da3555b6eb3034924742a76d5d482fe4aecd8efd44c54a9b048574a09fb7c",
      "size": 32916
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/ma10_evidence.py",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/ma10_evidence.py",
      "sha256": "3760b35a843beb566ce39eaa2dbdf367424cf863b8d745b9133d4a0ab77e5afd",
      "size": 27013
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/model-patch.txt",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/model-patch.txt",
      "sha256": "3ef560c8b97e1655b797746310f46df020af11f258e87b6cb1580980efdb8c5c",
      "size": 69718
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/model-spec.json",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/model-spec.json",
      "sha256": "e0bb3a932d743ae0da15f3c650cb506074240a01be60e8a8ae05888a5473f089",
      "size": 30165
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/record-commit.txt",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/record-commit.txt",
      "sha256": "9309ad9ae9b3eb0db52e4a69bf61709c08694a588f7f230738badfaf7c2035d7",
      "size": 695
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/vs-d505be8b.json",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/vs-d505be8b.json",
      "sha256": "0606e81ec8d33ef40039ab87e302dcf50d6da41c446a164d852165c2e0fcb125",
      "size": 8521
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/build-20261111/appearance_records-input/appearance_records.parquet",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/build-20261111/appearance_records-input/appearance_records.parquet",
      "sha256": "e1200181a4b6ed7f2660e95b4c964594dc2a99400a1ef22395f9e9ab137cc114",
      "size": 19597634
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/print-CHRG-113hhrg85898.json",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/print-CHRG-113hhrg85898.json",
      "sha256": "5316df59878823db668dca8545ddf37af9cf7f714c24782146effb2c4ed304f3",
      "size": 2752
     }
@@ -949,42 +949,42 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/groups.json",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/groups.json",
      "sha256": "853da3555b6eb3034924742a76d5d482fe4aecd8efd44c54a9b048574a09fb7c",
      "size": 32916
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/ma10_evidence.py",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/ma10_evidence.py",
      "sha256": "3760b35a843beb566ce39eaa2dbdf367424cf863b8d745b9133d4a0ab77e5afd",
      "size": 27013
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/model-patch.txt",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/model-patch.txt",
      "sha256": "3ef560c8b97e1655b797746310f46df020af11f258e87b6cb1580980efdb8c5c",
      "size": 69718
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/model-spec.json",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/model-spec.json",
      "sha256": "e0bb3a932d743ae0da15f3c650cb506074240a01be60e8a8ae05888a5473f089",
      "size": 30165
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/record-commit.txt",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/record-commit.txt",
      "sha256": "9309ad9ae9b3eb0db52e4a69bf61709c08694a588f7f230738badfaf7c2035d7",
      "size": 695
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/vs-d505be8b.json",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/vs-d505be8b.json",
      "sha256": "0606e81ec8d33ef40039ab87e302dcf50d6da41c446a164d852165c2e0fcb125",
      "size": 8521
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/build-20261111/appearance_records-input/appearance_records.parquet",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/build-20261111/appearance_records-input/appearance_records.parquet",
      "sha256": "e1200181a4b6ed7f2660e95b4c964594dc2a99400a1ef22395f9e9ab137cc114",
      "size": 19597634
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/print-CHRG-113hhrg85898.json",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/print-CHRG-113hhrg85898.json",
      "sha256": "5316df59878823db668dca8545ddf37af9cf7f714c24782146effb2c4ed304f3",
      "size": 2752
     }
@@ -1000,42 +1000,42 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/groups.json",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/groups.json",
      "sha256": "853da3555b6eb3034924742a76d5d482fe4aecd8efd44c54a9b048574a09fb7c",
      "size": 32916
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/ma10_evidence.py",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/ma10_evidence.py",
      "sha256": "3760b35a843beb566ce39eaa2dbdf367424cf863b8d745b9133d4a0ab77e5afd",
      "size": 27013
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/model-patch.txt",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/model-patch.txt",
      "sha256": "3ef560c8b97e1655b797746310f46df020af11f258e87b6cb1580980efdb8c5c",
      "size": 69718
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/model-spec.json",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/model-spec.json",
      "sha256": "e0bb3a932d743ae0da15f3c650cb506074240a01be60e8a8ae05888a5473f089",
      "size": 30165
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/record-commit.txt",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/record-commit.txt",
      "sha256": "9309ad9ae9b3eb0db52e4a69bf61709c08694a588f7f230738badfaf7c2035d7",
      "size": 695
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/vs-d505be8b.json",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/vs-d505be8b.json",
      "sha256": "0606e81ec8d33ef40039ab87e302dcf50d6da41c446a164d852165c2e0fcb125",
      "size": 8521
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/build-20261111/appearance_records-input/appearance_records.parquet",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/build-20261111/appearance_records-input/appearance_records.parquet",
      "sha256": "e1200181a4b6ed7f2660e95b4c964594dc2a99400a1ef22395f9e9ab137cc114",
      "size": 19597634
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/print-CHRG-113hhrg85898.json",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/print-CHRG-113hhrg85898.json",
      "sha256": "5316df59878823db668dca8545ddf37af9cf7f714c24782146effb2c4ed304f3",
      "size": 2752
     }
@@ -1051,42 +1051,42 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/groups.json",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/groups.json",
      "sha256": "853da3555b6eb3034924742a76d5d482fe4aecd8efd44c54a9b048574a09fb7c",
      "size": 32916
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/ma10_evidence.py",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/ma10_evidence.py",
      "sha256": "3760b35a843beb566ce39eaa2dbdf367424cf863b8d745b9133d4a0ab77e5afd",
      "size": 27013
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/model-patch.txt",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/model-patch.txt",
      "sha256": "3ef560c8b97e1655b797746310f46df020af11f258e87b6cb1580980efdb8c5c",
      "size": 69718
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/model-spec.json",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/model-spec.json",
      "sha256": "e0bb3a932d743ae0da15f3c650cb506074240a01be60e8a8ae05888a5473f089",
      "size": 30165
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/record-commit.txt",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/record-commit.txt",
      "sha256": "9309ad9ae9b3eb0db52e4a69bf61709c08694a588f7f230738badfaf7c2035d7",
      "size": 695
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/vs-d505be8b.json",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/vs-d505be8b.json",
      "sha256": "0606e81ec8d33ef40039ab87e302dcf50d6da41c446a164d852165c2e0fcb125",
      "size": 8521
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/build-20261111/appearance_records-input/appearance_records.parquet",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/build-20261111/appearance_records-input/appearance_records.parquet",
      "sha256": "e1200181a4b6ed7f2660e95b4c964594dc2a99400a1ef22395f9e9ab137cc114",
      "size": 19597634
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/print-CHRG-113hhrg85898.json",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/print-CHRG-113hhrg85898.json",
      "sha256": "5316df59878823db668dca8545ddf37af9cf7f714c24782146effb2c4ed304f3",
      "size": 2752
     }
@@ -1102,42 +1102,42 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/groups.json",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/groups.json",
      "sha256": "853da3555b6eb3034924742a76d5d482fe4aecd8efd44c54a9b048574a09fb7c",
      "size": 32916
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/ma10_evidence.py",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/ma10_evidence.py",
      "sha256": "3760b35a843beb566ce39eaa2dbdf367424cf863b8d745b9133d4a0ab77e5afd",
      "size": 27013
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/model-patch.txt",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/model-patch.txt",
      "sha256": "3ef560c8b97e1655b797746310f46df020af11f258e87b6cb1580980efdb8c5c",
      "size": 69718
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/model-spec.json",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/model-spec.json",
      "sha256": "e0bb3a932d743ae0da15f3c650cb506074240a01be60e8a8ae05888a5473f089",
      "size": 30165
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/record-commit.txt",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/record-commit.txt",
      "sha256": "9309ad9ae9b3eb0db52e4a69bf61709c08694a588f7f230738badfaf7c2035d7",
      "size": 695
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/vs-d505be8b.json",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/vs-d505be8b.json",
      "sha256": "0606e81ec8d33ef40039ab87e302dcf50d6da41c446a164d852165c2e0fcb125",
      "size": 8521
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/build-20261111/appearance_records-input/appearance_records.parquet",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/build-20261111/appearance_records-input/appearance_records.parquet",
      "sha256": "e1200181a4b6ed7f2660e95b4c964594dc2a99400a1ef22395f9e9ab137cc114",
      "size": 19597634
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/print-CHRG-113hhrg85898.json",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/print-CHRG-113hhrg85898.json",
      "sha256": "5316df59878823db668dca8545ddf37af9cf7f714c24782146effb2c4ed304f3",
      "size": 2752
     }
@@ -1153,42 +1153,42 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/groups.json",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/groups.json",
      "sha256": "853da3555b6eb3034924742a76d5d482fe4aecd8efd44c54a9b048574a09fb7c",
      "size": 32916
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/ma10_evidence.py",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/ma10_evidence.py",
      "sha256": "3760b35a843beb566ce39eaa2dbdf367424cf863b8d745b9133d4a0ab77e5afd",
      "size": 27013
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/model-patch.txt",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/model-patch.txt",
      "sha256": "3ef560c8b97e1655b797746310f46df020af11f258e87b6cb1580980efdb8c5c",
      "size": 69718
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/model-spec.json",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/model-spec.json",
      "sha256": "e0bb3a932d743ae0da15f3c650cb506074240a01be60e8a8ae05888a5473f089",
      "size": 30165
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/record-commit.txt",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/record-commit.txt",
      "sha256": "9309ad9ae9b3eb0db52e4a69bf61709c08694a588f7f230738badfaf7c2035d7",
      "size": 695
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/vs-d505be8b.json",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/vs-d505be8b.json",
      "sha256": "0606e81ec8d33ef40039ab87e302dcf50d6da41c446a164d852165c2e0fcb125",
      "size": 8521
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/build-20261111/appearance_records-input/appearance_records.parquet",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/build-20261111/appearance_records-input/appearance_records.parquet",
      "sha256": "e1200181a4b6ed7f2660e95b4c964594dc2a99400a1ef22395f9e9ab137cc114",
      "size": 19597634
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/schema-diff.json",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/schema-diff.json",
      "sha256": "652e1b583cb4ebe9d5afe323b950163f0c0b19f1ad81f6dea39dd507f0aa8d04",
      "size": 139889
     }
@@ -1204,42 +1204,42 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/groups.json",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/groups.json",
      "sha256": "853da3555b6eb3034924742a76d5d482fe4aecd8efd44c54a9b048574a09fb7c",
      "size": 32916
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/ma10_evidence.py",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/ma10_evidence.py",
      "sha256": "3760b35a843beb566ce39eaa2dbdf367424cf863b8d745b9133d4a0ab77e5afd",
      "size": 27013
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/model-patch.txt",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/model-patch.txt",
      "sha256": "3ef560c8b97e1655b797746310f46df020af11f258e87b6cb1580980efdb8c5c",
      "size": 69718
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/model-spec.json",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/model-spec.json",
      "sha256": "e0bb3a932d743ae0da15f3c650cb506074240a01be60e8a8ae05888a5473f089",
      "size": 30165
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/record-commit.txt",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/record-commit.txt",
      "sha256": "9309ad9ae9b3eb0db52e4a69bf61709c08694a588f7f230738badfaf7c2035d7",
      "size": 695
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/vs-d505be8b.json",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/vs-d505be8b.json",
      "sha256": "0606e81ec8d33ef40039ab87e302dcf50d6da41c446a164d852165c2e0fcb125",
      "size": 8521
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/build-20261111/appearance_records-input/appearance_records.parquet",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/build-20261111/appearance_records-input/appearance_records.parquet",
      "sha256": "e1200181a4b6ed7f2660e95b4c964594dc2a99400a1ef22395f9e9ab137cc114",
      "size": 19597634
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/print-CHRG-113hhrg85898.json",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/print-CHRG-113hhrg85898.json",
      "sha256": "5316df59878823db668dca8545ddf37af9cf7f714c24782146effb2c4ed304f3",
      "size": 2752
     }
@@ -1255,42 +1255,42 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/groups.json",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/groups.json",
      "sha256": "853da3555b6eb3034924742a76d5d482fe4aecd8efd44c54a9b048574a09fb7c",
      "size": 32916
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/ma10_evidence.py",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/ma10_evidence.py",
      "sha256": "3760b35a843beb566ce39eaa2dbdf367424cf863b8d745b9133d4a0ab77e5afd",
      "size": 27013
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/model-patch.txt",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/model-patch.txt",
      "sha256": "3ef560c8b97e1655b797746310f46df020af11f258e87b6cb1580980efdb8c5c",
      "size": 69718
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/model-spec.json",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/model-spec.json",
      "sha256": "e0bb3a932d743ae0da15f3c650cb506074240a01be60e8a8ae05888a5473f089",
      "size": 30165
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/record-commit.txt",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/record-commit.txt",
      "sha256": "9309ad9ae9b3eb0db52e4a69bf61709c08694a588f7f230738badfaf7c2035d7",
      "size": 695
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/vs-d505be8b.json",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/vs-d505be8b.json",
      "sha256": "0606e81ec8d33ef40039ab87e302dcf50d6da41c446a164d852165c2e0fcb125",
      "size": 8521
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/build-20261111/appearance_records-input/appearance_records.parquet",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/build-20261111/appearance_records-input/appearance_records.parquet",
      "sha256": "e1200181a4b6ed7f2660e95b4c964594dc2a99400a1ef22395f9e9ab137cc114",
      "size": 19597634
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/print-CHRG-113hhrg85898.json",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/print-CHRG-113hhrg85898.json",
      "sha256": "5316df59878823db668dca8545ddf37af9cf7f714c24782146effb2c4ed304f3",
      "size": 2752
     }
@@ -1307,42 +1307,42 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/groups.json",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/groups.json",
      "sha256": "853da3555b6eb3034924742a76d5d482fe4aecd8efd44c54a9b048574a09fb7c",
      "size": 32916
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/ma10_evidence.py",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/ma10_evidence.py",
      "sha256": "3760b35a843beb566ce39eaa2dbdf367424cf863b8d745b9133d4a0ab77e5afd",
      "size": 27013
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/model-patch.txt",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/model-patch.txt",
      "sha256": "3ef560c8b97e1655b797746310f46df020af11f258e87b6cb1580980efdb8c5c",
      "size": 69718
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/model-spec.json",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/model-spec.json",
      "sha256": "e0bb3a932d743ae0da15f3c650cb506074240a01be60e8a8ae05888a5473f089",
      "size": 30165
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/record-commit.txt",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/record-commit.txt",
      "sha256": "9309ad9ae9b3eb0db52e4a69bf61709c08694a588f7f230738badfaf7c2035d7",
      "size": 695
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/vs-d505be8b.json",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/vs-d505be8b.json",
      "sha256": "0606e81ec8d33ef40039ab87e302dcf50d6da41c446a164d852165c2e0fcb125",
      "size": 8521
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/build-20261111/appearance_records-input/appearance_records.parquet",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/build-20261111/appearance_records-input/appearance_records.parquet",
      "sha256": "e1200181a4b6ed7f2660e95b4c964594dc2a99400a1ef22395f9e9ab137cc114",
      "size": 19597634
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/witness-added.csv",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/witness-added.csv",
      "sha256": "0f029f9a995e75acdae25ebaa6112ecc12a4b3b66838fff35cd8f387e724ba7d",
      "size": 11670
     }
@@ -1358,42 +1358,42 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/groups.json",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/groups.json",
      "sha256": "853da3555b6eb3034924742a76d5d482fe4aecd8efd44c54a9b048574a09fb7c",
      "size": 32916
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/ma10_evidence.py",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/ma10_evidence.py",
      "sha256": "3760b35a843beb566ce39eaa2dbdf367424cf863b8d745b9133d4a0ab77e5afd",
      "size": 27013
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/model-patch.txt",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/model-patch.txt",
      "sha256": "3ef560c8b97e1655b797746310f46df020af11f258e87b6cb1580980efdb8c5c",
      "size": 69718
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/model-spec.json",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/model-spec.json",
      "sha256": "e0bb3a932d743ae0da15f3c650cb506074240a01be60e8a8ae05888a5473f089",
      "size": 30165
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/record-commit.txt",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/record-commit.txt",
      "sha256": "9309ad9ae9b3eb0db52e4a69bf61709c08694a588f7f230738badfaf7c2035d7",
      "size": 695
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/vs-d505be8b.json",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/vs-d505be8b.json",
      "sha256": "0606e81ec8d33ef40039ab87e302dcf50d6da41c446a164d852165c2e0fcb125",
      "size": 8521
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/build-20261111/appearance_records-input/appearance_records.parquet",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/build-20261111/appearance_records-input/appearance_records.parquet",
      "sha256": "e1200181a4b6ed7f2660e95b4c964594dc2a99400a1ef22395f9e9ab137cc114",
      "size": 19597634
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/witness-order-and-precedence.csv",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/witness-order-and-precedence.csv",
      "sha256": "6cf1798a20efa2f98bedb20c18ac6ea5be3e7e73a6fa2e837b0630fd39e0b53b",
      "size": 26595
     }
@@ -1409,42 +1409,42 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/groups.json",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/groups.json",
      "sha256": "853da3555b6eb3034924742a76d5d482fe4aecd8efd44c54a9b048574a09fb7c",
      "size": 32916
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/ma10_evidence.py",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/ma10_evidence.py",
      "sha256": "3760b35a843beb566ce39eaa2dbdf367424cf863b8d745b9133d4a0ab77e5afd",
      "size": 27013
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/model-patch.txt",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/model-patch.txt",
      "sha256": "3ef560c8b97e1655b797746310f46df020af11f258e87b6cb1580980efdb8c5c",
      "size": 69718
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/model-spec.json",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/model-spec.json",
      "sha256": "e0bb3a932d743ae0da15f3c650cb506074240a01be60e8a8ae05888a5473f089",
      "size": 30165
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/record-commit.txt",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/record-commit.txt",
      "sha256": "9309ad9ae9b3eb0db52e4a69bf61709c08694a588f7f230738badfaf7c2035d7",
      "size": 695
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/vs-d505be8b.json",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/vs-d505be8b.json",
      "sha256": "0606e81ec8d33ef40039ab87e302dcf50d6da41c446a164d852165c2e0fcb125",
      "size": 8521
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/build-20261111/appearance_records-input/appearance_records.parquet",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/build-20261111/appearance_records-input/appearance_records.parquet",
      "sha256": "e1200181a4b6ed7f2660e95b4c964594dc2a99400a1ef22395f9e9ab137cc114",
      "size": 19597634
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/print-CHRG-113hhrg85898.json",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/print-CHRG-113hhrg85898.json",
      "sha256": "5316df59878823db668dca8545ddf37af9cf7f714c24782146effb2c4ed304f3",
      "size": 2752
     }
@@ -1460,42 +1460,42 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/groups.json",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/groups.json",
      "sha256": "853da3555b6eb3034924742a76d5d482fe4aecd8efd44c54a9b048574a09fb7c",
      "size": 32916
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/ma10_evidence.py",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/ma10_evidence.py",
      "sha256": "3760b35a843beb566ce39eaa2dbdf367424cf863b8d745b9133d4a0ab77e5afd",
      "size": 27013
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/model-patch.txt",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/model-patch.txt",
      "sha256": "3ef560c8b97e1655b797746310f46df020af11f258e87b6cb1580980efdb8c5c",
      "size": 69718
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/model-spec.json",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/model-spec.json",
      "sha256": "e0bb3a932d743ae0da15f3c650cb506074240a01be60e8a8ae05888a5473f089",
      "size": 30165
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/record-commit.txt",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/record-commit.txt",
      "sha256": "9309ad9ae9b3eb0db52e4a69bf61709c08694a588f7f230738badfaf7c2035d7",
      "size": 695
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/vs-d505be8b.json",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/vs-d505be8b.json",
      "sha256": "0606e81ec8d33ef40039ab87e302dcf50d6da41c446a164d852165c2e0fcb125",
      "size": 8521
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/build-20261111/appearance_records-input/appearance_records.parquet",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/build-20261111/appearance_records-input/appearance_records.parquet",
      "sha256": "e1200181a4b6ed7f2660e95b4c964594dc2a99400a1ef22395f9e9ab137cc114",
      "size": 19597634
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/witness-field-changes.csv",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/witness-field-changes.csv",
      "sha256": "0a20ab40566ef38e13ce107239673ac2779f9b6a8644912e5aba7b3b68ce791a",
      "size": 60748
     }
@@ -1511,42 +1511,42 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/groups.json",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/groups.json",
      "sha256": "853da3555b6eb3034924742a76d5d482fe4aecd8efd44c54a9b048574a09fb7c",
      "size": 32916
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/ma10_evidence.py",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/ma10_evidence.py",
      "sha256": "3760b35a843beb566ce39eaa2dbdf367424cf863b8d745b9133d4a0ab77e5afd",
      "size": 27013
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/model-patch.txt",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/model-patch.txt",
      "sha256": "3ef560c8b97e1655b797746310f46df020af11f258e87b6cb1580980efdb8c5c",
      "size": 69718
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/model-spec.json",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/model-spec.json",
      "sha256": "e0bb3a932d743ae0da15f3c650cb506074240a01be60e8a8ae05888a5473f089",
      "size": 30165
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/record-commit.txt",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/record-commit.txt",
      "sha256": "9309ad9ae9b3eb0db52e4a69bf61709c08694a588f7f230738badfaf7c2035d7",
      "size": 695
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/vs-d505be8b.json",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/vs-d505be8b.json",
      "sha256": "0606e81ec8d33ef40039ab87e302dcf50d6da41c446a164d852165c2e0fcb125",
      "size": 8521
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/build-20261111/appearance_records-input/appearance_records.parquet",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/build-20261111/appearance_records-input/appearance_records.parquet",
      "sha256": "e1200181a4b6ed7f2660e95b4c964594dc2a99400a1ef22395f9e9ab137cc114",
      "size": 19597634
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/print-CHRG-113hhrg85898.json",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/print-CHRG-113hhrg85898.json",
      "sha256": "5316df59878823db668dca8545ddf37af9cf7f714c24782146effb2c4ed304f3",
      "size": 2752
     }
@@ -1562,42 +1562,42 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/groups.json",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/groups.json",
      "sha256": "853da3555b6eb3034924742a76d5d482fe4aecd8efd44c54a9b048574a09fb7c",
      "size": 32916
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/ma10_evidence.py",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/ma10_evidence.py",
      "sha256": "3760b35a843beb566ce39eaa2dbdf367424cf863b8d745b9133d4a0ab77e5afd",
      "size": 27013
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/model-patch.txt",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/model-patch.txt",
      "sha256": "3ef560c8b97e1655b797746310f46df020af11f258e87b6cb1580980efdb8c5c",
      "size": 69718
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/model-spec.json",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/model-spec.json",
      "sha256": "e0bb3a932d743ae0da15f3c650cb506074240a01be60e8a8ae05888a5473f089",
      "size": 30165
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/record-commit.txt",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/record-commit.txt",
      "sha256": "9309ad9ae9b3eb0db52e4a69bf61709c08694a588f7f230738badfaf7c2035d7",
      "size": 695
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/vs-d505be8b.json",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/vs-d505be8b.json",
      "sha256": "0606e81ec8d33ef40039ab87e302dcf50d6da41c446a164d852165c2e0fcb125",
      "size": 8521
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/build-20261111/appearance_records-input/appearance_records.parquet",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/build-20261111/appearance_records-input/appearance_records.parquet",
      "sha256": "e1200181a4b6ed7f2660e95b4c964594dc2a99400a1ef22395f9e9ab137cc114",
      "size": 19597634
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/witness-field-changes.csv",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/witness-field-changes.csv",
      "sha256": "0a20ab40566ef38e13ce107239673ac2779f9b6a8644912e5aba7b3b68ce791a",
      "size": 60748
     }
@@ -1613,42 +1613,42 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/groups.json",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/groups.json",
      "sha256": "853da3555b6eb3034924742a76d5d482fe4aecd8efd44c54a9b048574a09fb7c",
      "size": 32916
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/ma10_evidence.py",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/ma10_evidence.py",
      "sha256": "3760b35a843beb566ce39eaa2dbdf367424cf863b8d745b9133d4a0ab77e5afd",
      "size": 27013
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/model-patch.txt",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/model-patch.txt",
      "sha256": "3ef560c8b97e1655b797746310f46df020af11f258e87b6cb1580980efdb8c5c",
      "size": 69718
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/model-spec.json",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/model-spec.json",
      "sha256": "e0bb3a932d743ae0da15f3c650cb506074240a01be60e8a8ae05888a5473f089",
      "size": 30165
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/record-commit.txt",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/record-commit.txt",
      "sha256": "9309ad9ae9b3eb0db52e4a69bf61709c08694a588f7f230738badfaf7c2035d7",
      "size": 695
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/vs-d505be8b.json",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/vs-d505be8b.json",
      "sha256": "0606e81ec8d33ef40039ab87e302dcf50d6da41c446a164d852165c2e0fcb125",
      "size": 8521
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/build-20261111/appearance_records-input/appearance_records.parquet",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/build-20261111/appearance_records-input/appearance_records.parquet",
      "sha256": "e1200181a4b6ed7f2660e95b4c964594dc2a99400a1ef22395f9e9ab137cc114",
      "size": 19597634
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/witness-field-changes.csv",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/witness-field-changes.csv",
      "sha256": "0a20ab40566ef38e13ce107239673ac2779f9b6a8644912e5aba7b3b68ce791a",
      "size": 60748
     }
@@ -1665,42 +1665,42 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/groups.json",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/groups.json",
      "sha256": "853da3555b6eb3034924742a76d5d482fe4aecd8efd44c54a9b048574a09fb7c",
      "size": 32916
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/ma10_evidence.py",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/ma10_evidence.py",
      "sha256": "3760b35a843beb566ce39eaa2dbdf367424cf863b8d745b9133d4a0ab77e5afd",
      "size": 27013
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/model-patch.txt",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/model-patch.txt",
      "sha256": "3ef560c8b97e1655b797746310f46df020af11f258e87b6cb1580980efdb8c5c",
      "size": 69718
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/model-spec.json",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/model-spec.json",
      "sha256": "e0bb3a932d743ae0da15f3c650cb506074240a01be60e8a8ae05888a5473f089",
      "size": 30165
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/record-commit.txt",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/record-commit.txt",
      "sha256": "9309ad9ae9b3eb0db52e4a69bf61709c08694a588f7f230738badfaf7c2035d7",
      "size": 695
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/vs-d505be8b.json",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/vs-d505be8b.json",
      "sha256": "0606e81ec8d33ef40039ab87e302dcf50d6da41c446a164d852165c2e0fcb125",
      "size": 8521
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/build-20261111/appearance_records-input/appearance_records.parquet",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/build-20261111/appearance_records-input/appearance_records.parquet",
      "sha256": "e1200181a4b6ed7f2660e95b4c964594dc2a99400a1ef22395f9e9ab137cc114",
      "size": 19597634
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/witness-order-and-precedence.csv",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/witness-order-and-precedence.csv",
      "sha256": "6cf1798a20efa2f98bedb20c18ac6ea5be3e7e73a6fa2e837b0630fd39e0b53b",
      "size": 26595
     }
@@ -1718,57 +1718,57 @@
    ],
    "evidence": [
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/groups.json",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/groups.json",
      "sha256": "853da3555b6eb3034924742a76d5d482fe4aecd8efd44c54a9b048574a09fb7c",
      "size": 32916
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/ma10_evidence.py",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/ma10_evidence.py",
      "sha256": "3760b35a843beb566ce39eaa2dbdf367424cf863b8d745b9133d4a0ab77e5afd",
      "size": 27013
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/model-patch.txt",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/model-patch.txt",
      "sha256": "3ef560c8b97e1655b797746310f46df020af11f258e87b6cb1580980efdb8c5c",
      "size": 69718
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/model-spec.json",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/model-spec.json",
      "sha256": "e0bb3a932d743ae0da15f3c650cb506074240a01be60e8a8ae05888a5473f089",
      "size": 30165
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/record-commit.txt",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/record-commit.txt",
      "sha256": "9309ad9ae9b3eb0db52e4a69bf61709c08694a588f7f230738badfaf7c2035d7",
      "size": 695
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/vs-d505be8b.json",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/vs-d505be8b.json",
      "sha256": "0606e81ec8d33ef40039ab87e302dcf50d6da41c446a164d852165c2e0fcb125",
      "size": 8521
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/build-20261111/appearance_records-input/appearance_records.parquet",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/build-20261111/appearance_records-input/appearance_records.parquet",
      "sha256": "e1200181a4b6ed7f2660e95b4c964594dc2a99400a1ef22395f9e9ab137cc114",
      "size": 19597634
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/witness-type-changes.csv",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/witness-type-changes.csv",
      "sha256": "bf3f7ce281d7a7ca2ae471972306781ab6c7c823b0c0009ea751811ca7d4bf99",
      "size": 1253179
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/member-appearances-raw-check.json",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/member-appearances-raw-check.json",
      "sha256": "07408c824fa1be7c88671704b0d354424b980923114e5162462762c867647d54",
      "size": 58764
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/build-equals-row-prediction.txt",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/build-equals-row-prediction.txt",
      "sha256": "3b4f48eb1a8d8d74db502860795404bb9ea4adb2f6a592108483335da726effd",
      "size": 2610
     },
     {
-     "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/investigations/member-appearances-20261110/v10/evidence/ct-sfra-m7a-classes.txt",
+     "path": ".cache/archive-release/investigations/member-appearances-20261110/v10/evidence/ct-sfra-m7a-classes.txt",
      "sha256": "1bb0e07890782f00f90eb3e32f3bfa1590940aaef964d64215983986ca76be0f",
      "size": 5705
     }

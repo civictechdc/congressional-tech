@@ -5,7 +5,7 @@
  "lockfile_digest": "adc74b4f60c7665b68d8a30387f0066bd80e62ba6fc772d9433f68870a3af779",
  "origin": {
   "pin": {
-   "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/handoffs/cursor-resume-20261105/filename-date-repair/house-xml-version-transition/meeting_records.json",
+   "path": ".cache/archive-release/handoffs/cursor-resume-20261105/filename-date-repair/house-xml-version-transition/meeting_records.json",
    "sha256": "ed971be0e3cb76faaa410911bdf2739046af67a32ea0821bb89bdb91d077719a",
    "size": 980
   },
@@ -13,7 +13,7 @@
    "appended": 0,
    "commit": "ff5eca1bcc9eb6a56af751d3236ed3ffdce2402a",
    "house_xml_transition": {
-    "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/handoffs/cursor-resume-20261105/filename-date-repair/house-xml-version-transition/house-xml-transition.json",
+    "path": ".cache/archive-release/handoffs/cursor-resume-20261105/filename-date-repair/house-xml-version-transition/house-xml-transition.json",
     "sha256": "fda7b56e9fba47b01aa095efbdb51e2d435569e112bc874c6b093a490737861b",
     "size": 1672
    },
@@ -24,7 +24,7 @@
    "reused_rows": 42551,
    "selector": {
     "kind": "parquet",
-    "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/handoffs/cursor-resume-20261105/filename-date-repair/house-xml-version-transition/meeting-records.parquet",
+    "path": ".cache/archive-release/handoffs/cursor-resume-20261105/filename-date-repair/house-xml-version-transition/meeting-records.parquet",
     "sha256": "fe3eb963da2e02e2810077c88fb364adcfa35f25cf0bc016383f44a8fcc7d302",
     "size": 16312212
    },
@@ -39,7 +39,7 @@
   "table_uuid": "01a1ab9b-1f18-7f52-b4ab-99355df21274"
  },
  "source": {
-  "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/handoffs/cursor-resume-20261105/filename-date-repair/house-xml-version-transition/meeting-records.parquet",
+  "path": ".cache/archive-release/handoffs/cursor-resume-20261105/filename-date-repair/house-xml-version-transition/meeting-records.parquet",
   "sha256": "fe3eb963da2e02e2810077c88fb364adcfa35f25cf0bc016383f44a8fcc7d302",
   "size": 16312212
  },

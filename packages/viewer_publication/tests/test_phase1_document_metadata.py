@@ -1,11 +1,13 @@
 """Address provenance is one publisher tuple; URL packages precede filename facts."""
 import os
+from datetime import UTC, date, datetime, timedelta, timezone
 from pathlib import Path
 
 import pytest
 
 from congress_api.retention.provenance import json_input,list_of,run_job,struct
 from docspec_client.client import NativeDatasets
+from viewer_publication.archive_format import document_as_of, document_filename_sql, document_limits, document_sql
 
 ROOT=Path(__file__).parents[3]
 
@@ -218,7 +220,7 @@ def test_document_filename_facts_come_from_every_copy_of_the_saved_bytes(tmp_pat
             cast(filename_date AS DATE) AS filename_date,filename_date_valid,true AS filename_date_eligible,
             CASE WHEN filename_date IS NULL THEN 'missing' ELSE 'completed' END AS filename_date_status,
             congress,congress_valid,CASE WHEN congress IS NULL THEN 'missing' ELSE 'completed' END AS congress_status FROM copies"""),
-        dict(name='document_filename_facts',sql=(ROOT/'model/sql/document-filename-facts.sql').read_text(),materialize=True)],outputs=[],
+        dict(name='document_filename_facts',sql=document_filename_sql(as_of=date(2026, 12, 31)),materialize=True)],outputs=[],
         queries=[dict(name='facts',sql='SELECT component,cast(filename_date AS VARCHAR) AS filename_date,congress FROM document_filename_facts ORDER BY component')])
     assert result['facts']==[dict(component='bus',filename_date='2017-09-06',congress=115),dict(component='future',filename_date='2017-09-06',congress=None),
                              dict(component='moved',filename_date='2020-06-25',congress=116),dict(component='off-congress',filename_date='2017-09-06',congress=115),
@@ -229,7 +231,7 @@ def test_document_filename_facts_come_from_every_copy_of_the_saved_bytes(tmp_pat
 
 
 def test_document_filename_facts_prefers_date_plausible_congress_over_lower_number(tmp_path):
-    """A mistagged congress=14 copy must not outrank congress=114 on a 2015 file, while real 84th survives."""
+    """A mistagged congress=14 copy must not outrank congress=114 on a 2015 file, and isolated typos cannot win."""
     same = 'a' * 64
     def copy(component, source, date, congress, valid=True):
         return dict(
@@ -245,7 +247,15 @@ def test_document_filename_facts_prefers_date_plausible_congress_over_lower_numb
         copy('future-date', 'misc-119', '2026-10-01', 119, valid=False),
         copy('undated-14', 'HHRG-14-nodate', None, 14, valid=True),
         copy('undated-14', 'HHRG-114-20150301', '2015-03-01', 114, valid=True),
+        copy('historical-79', 'CHRG-79', '1945-03-01', 79),
         copy('historical-84', 'chrg-84', '1956-03-01', 84),
+        copy('modern-84', 'HHRG-84-AP07', '2025-03-01', 84),
+        copy('typo', 'HHRG-12-AP07-Wstate-20250617', '2025-06-17', 12),
+        copy('future', 'HHRG-121-AP07-21120617', '2112-06-17', 121),
+        copy('advance', 'HHRG-120-AP07', '2027-01-05', 120),
+        copy('incorrect-era', 'CHRG-84-2025', '2025-03-01', 84),
+        copy('undated-84', 'HHRG-84', None, 84),
+        copy('floor', 'CHRG-74', '1935-01-04', 74),
         copy('single-14', 'only-copy', '2015-03-01', 14),
     ]
     inputs = [json_input(
@@ -261,18 +271,56 @@ def test_document_filename_facts_prefers_date_plausible_congress_over_lower_numb
                 cast(filename_date AS DATE) AS filename_date,filename_date_valid,true AS filename_date_eligible,
                 CASE WHEN filename_date IS NULL THEN 'missing' ELSE 'completed' END AS filename_date_status,
                 congress,congress_valid,CASE WHEN congress IS NULL THEN 'missing' ELSE 'completed' END AS congress_status FROM copies"""),
-            dict(name='document_filename_facts', sql=(ROOT / 'model/sql/document-filename-facts.sql').read_text(), materialize=True),
+            dict(name='document_filename_facts', sql=document_filename_sql(as_of=date(2026, 12, 31)), materialize=True),
         ],
         outputs=[],
-        queries=[dict(name='facts', sql='SELECT component,congress FROM document_filename_facts ORDER BY component')],
+        queries=[dict(name='facts', sql='SELECT component,congress FROM document_filename_facts ORDER BY component'),
+                 dict(name='future', sql="SELECT filename_date FROM document_filename_facts WHERE component='future'")],
     )
     assert result['facts'] == [
+        dict(component='advance', congress=120),
         dict(component='conflict', congress=114),
+        dict(component='floor', congress=74),
+        dict(component='future', congress=None),
         dict(component='future-date', congress=114),
+        dict(component='historical-79', congress=79),
         dict(component='historical-84', congress=84),
-        dict(component='single-14', congress=14),
+        dict(component='incorrect-era', congress=None),
+        dict(component='modern-84', congress=None),
+        dict(component='single-14', congress=None),
+        dict(component='typo', congress=None),
         dict(component='undated-14', congress=114),
+        dict(component='undated-84', congress=None),
     ]
+    assert result['future'] == [dict(filename_date=None)]
+
+
+def test_document_horizon_uses_a_single_utc_day_and_inclusive_bounds(tmp_path):
+    from viewer_publication.archive_model import _document_facts
+
+    instant = datetime(2027, 1, 1, 1, tzinfo=timezone(timedelta(hours=3)))
+    day = date(2026, 12, 31)
+    assert document_as_of(instant) == day
+    assert document_limits(instant) == document_limits(instant.astimezone(UTC)) == document_limits(day)
+    assert document_limits(date(2025, 1, 2))[0] == 'BETWEEN 74 AND 119'
+    assert document_limits(date(2025, 1, 3))[0] == 'BETWEEN 74 AND 120'
+    assert document_limits(date(2024, 2, 29))[1].endswith("DATE '2026-02-28'")
+    _, bounds = document_limits(day)
+    corrected, source, congress = _document_facts(day)
+    result = run_job(tmp_path, NativeDatasets.from_config(os.environ['DOCSPEC_JOB_CONFIG']),
+        inputs=[], steps=[], outputs=[], queries=[
+            dict(name='days', sql=f"""SELECT cast(d AS VARCHAR) AS day FROM (VALUES
+                 (DATE '0001-01-01'),(DATE '1700-05-06'),(DATE '1789-03-03'),(DATE '1789-03-04'),
+                 (DATE '2028-12-31'),(DATE '2029-01-01')) dates(d) WHERE d {bounds} ORDER BY d"""),
+            dict(name='inferred', sql=f"""SELECT {congress} AS congress,{source} AS source,
+                 cast({corrected} AS VARCHAR) AS corrected
+                 FROM (SELECT 12 AS congress, 'copy.pdf' AS filename, 'content' AS document_date_source,
+                       DATE '2027-01-05' AS document_date, DATE '2026-12-31' AS first_captured,
+                       cast(NULL AS DATE) AS in_archive_since) n
+                 CROSS JOIN (SELECT 'd' AS doc_key, DATE '2112-06-17' AS document_date,
+                             'meeting' AS document_date_source) h""")])
+    assert result['days'] == [dict(day='1789-03-04'), dict(day='2028-12-31')]
+    assert result['inferred'] == [dict(congress=120, source='content', corrected='2027-01-05')]
 
 
 def test_document_removals_use_each_pages_latest_timestamp_and_require_all_removed(tmp_path):
@@ -736,7 +784,8 @@ def test_recovery_only_document_reads_the_recovered_page_title_and_the_original_
         json_input(tmp_path, 'source_files', [dict(source_id='s:' + c, body_sha=None, source_url=f'https://x.test/{c}.pdf', filename=c + '.pdf')
                    for c in ('read', 'label')], source_id='Utf8', body_sha='Utf8', source_url='Utf8', filename='Utf8'),
         json_input(tmp_path, 'source_annotations', [dict(annotation, source_id='s:read', listing_title='Original label'),
-                   dict(annotation, source_id='s:label', listing_title='Hearing on Rural Lands')], source_id='Utf8', listing_title='Utf8',
+                   dict(annotation, source_id='s:label', listing_title='Hearing on Rural Lands',
+                        congress=12, filename_date='2112-06-17')], source_id='Utf8', listing_title='Utf8',
                    document_kind=strings, document_family=strings, committee_keys=strings, chambers=strings, congress='Int32',
                    filename_date='Date32', meeting_keys=strings, measure_keys=strings, bioguide_ids=strings, package_id='Utf8',
                    facts=list_of(struct(field='Utf8', value='Utf8'))),
@@ -746,16 +795,19 @@ def test_recovery_only_document_reads_the_recovered_page_title_and_the_original_
                                        dict(body_hex='b' * 64, status='completed', title='Untitled', heading=None)],
                    body_hex='Utf8', status='Utf8', title='Utf8', heading='Utf8'),
         json_input(tmp_path, 'capture_rows', [dict(body_hex='a' * 64, media_type='text/html')], body_hex='Utf8', media_type='Utf8'),
-        json_input(tmp_path, 'component_meeting_links', [], component='Utf8', meeting_date='Date32', meeting_keys=strings, committee_keys=strings, chambers=strings, congress='Int16'),
+        json_input(tmp_path, 'component_meeting_links', [dict(component='label', congress=118, meeting_date='2025-03-25')], component='Utf8', meeting_date='Date32', meeting_keys=strings, committee_keys=strings, chambers=strings, congress='Int16'),
         json_input(tmp_path, 'document_witness_keys', [], component='Utf8', witness_keys=strings, witness_name='Utf8'),
         json_input(tmp_path, 'package_mods_facts', [], package_id='Utf8', held_dates=strings, title='Utf8', committees=strings)]
     steps = [dict(name='body_evidence', sql='SELECT * FROM evidence'),
              dict(name='page_facts', sql="SELECT decode(body_hex,'hex') AS body_sha,status,title,heading,cast(NULL AS DATE) AS content_date,cast(NULL AS VARCHAR) AS xml_root,cast(NULL AS VARCHAR) AS text_head FROM pages"),
              dict(name='source_annotation_pages', sql=(ROOT / 'model/sql/source-annotations-pages.sql').read_text()),
              dict(name='captures', sql="SELECT decode(body_hex,'hex') AS sha256,media_type FROM capture_rows"),
-             dict(name='recovery_rows', sql=(ROOT / 'model/sql/document-recovery-normalized.sql').read_text())]
+             dict(name='recovery_rows', sql=document_sql('document-recovery-normalized', as_of=date(2026, 12, 31)))]
     result = run_job(tmp_path, NativeDatasets.from_config(os.environ['DOCSPEC_JOB_CONFIG']), inputs=inputs, steps=steps, outputs=[],
-        queries=[dict(name='titles', sql='SELECT doc_key,own_title,own_title_source,link_title,media_type FROM recovery_rows ORDER BY doc_key')])
+        queries=[dict(name='fallback', sql="""SELECT congress,cast(document_date AS VARCHAR) AS day,
+                 document_date_source FROM recovery_rows WHERE component='label'"""),
+                 dict(name='titles', sql='SELECT doc_key,own_title,own_title_source,link_title,media_type FROM recovery_rows ORDER BY doc_key')])
+    assert result['fallback'] == [dict(congress=118, day='2025-03-25', document_date_source='meeting')]
     assert result['titles'] == [dict(doc_key='doc:label', own_title=None, own_title_source=None, link_title='Hearing on Rural Lands',
                                      media_type='application/octet-stream'),
                                 dict(doc_key='doc:read', own_title='Recovered hearing record', own_title_source='page_title',
@@ -804,7 +856,7 @@ def test_crpt_package_ids_derive_chambers_without_package_mods_facts(tmp_path):
         dict(name='page_facts', sql="SELECT decode(body_hex,'hex') AS body_sha,status,title,heading,cast(NULL AS DATE) AS content_date,cast(NULL AS VARCHAR) AS xml_root,cast(NULL AS VARCHAR) AS text_head FROM pages"),
         dict(name='source_annotation_pages', sql=(ROOT / 'model/sql/source-annotations-pages.sql').read_text()),
         dict(name='captures', sql="SELECT decode(body_hex,'hex') AS sha256,media_type FROM capture_rows"),
-        dict(name='recovery_rows', sql=(ROOT / 'model/sql/document-recovery-normalized.sql').read_text()),
+        dict(name='recovery_rows', sql=document_sql('document-recovery-normalized', as_of=date(2026, 12, 31))),
     ]
     result = run_job(
         tmp_path, NativeDatasets.from_config(os.environ['DOCSPEC_JOB_CONFIG']), inputs=inputs, steps=steps, outputs=[],
@@ -1210,3 +1262,41 @@ def test_reused_govinfo_package_keeps_its_hearing_facts(tmp_path):
     assert result['facts'] == [dict(held_dates=['2010-09-15'], committees=['hshm00'])]
     assert result['prints'] == [dict(doc_key='hearing', print_number='Serial No. 111-79'),
                                 dict(doc_key='standalone', print_number='Serial No. 111-FC02')]
+
+
+def test_original_document_uses_valid_meeting_when_content_and_recovery_disagree(tmp_path):
+    # Isolate the real normalization join from the filename and recovery producers.
+    # The saved document has a corrupt content date. The linked copy has a corrupt Congress.
+    relations = {
+        'document_identities': "'doc' AS document_id",
+        'saved_files': """1 AS saved_rank, 's' AS source_id, 'doc.pdf' AS filename, true AS can_download,
+                          'pdf' AS format, 'sha' AS body_sha, 'url' AS source_url, 'application/pdf' AS media_type""",
+        'body_evidence': "'sha' AS body_sha, 'pdf' AS suffix, 1 AS original_size",
+        'document_bodies': "make_array('sha') AS link_bodies",
+        'source_annotations': """'s' AS source_id, 'title' AS reading_title, 'page' AS reading_source,
+            'title' AS listing_title, make_array('kind') AS document_kind, make_array('family') AS document_family,
+            make_array('fact') AS facts, DATE '2112-06-17' AS content_date""",
+        'document_metadata': """make_array('key') AS committee_keys, make_array('chamber') AS chambers,
+            make_array('meeting') AS meeting_keys, make_array('measure') AS measure_keys,
+            make_array('id') AS bioguide_ids, DATE '2025-04-01' AS first_fetched, DATE '2025-04-01' AS in_archive_since""",
+        'document_versions': "make_array('v') AS version_keys",
+        'document_witness_keys': "make_array('w') AS witness_keys",
+        'document_alternates': 'NULL AS alternates',
+        'document_packages': "false AS bill_package_conflict, cast(NULL AS VARCHAR) AS package_id",
+        'document_bill_decisions': 'false AS package_withheld',
+        'committee_codes': "'code' AS code, 'key' AS system_code, 'chamber' AS chamber",
+        'package_mods_facts': """'pkg' AS package_id, make_array('code') AS committees,
+                                 make_array('2024-12-31') AS held_dates, 'title' AS title""",
+        'document_filename_facts': "cast(NULL AS INT) AS congress, cast(NULL AS DATE) AS filename_date",
+        'recovered_copy_fills': """'HHRG-12-AP07.pdf' AS filename, 12 AS congress, DATE '0001-01-01' AS filename_date,
+             'pkg' AS package_id, make_array('kind') AS document_kind, make_array('family') AS document_family,
+             make_array('fact') AS facts""",
+        'component_meeting_links': """118 AS congress, DATE '2025-03-25' AS meeting_date,
+            make_array('key') AS committee_keys, make_array('chamber') AS chambers, make_array('meeting') AS meeting_keys""",
+    }
+    steps = [dict(name=name, sql=f"SELECT 'd' AS component, {cols}") for name, cols in relations.items()]
+    steps.append(dict(name='normalized', sql=document_sql('document-normalized', as_of=date(2026, 12, 31))))
+    result = run_job(tmp_path, NativeDatasets.from_config(os.environ['DOCSPEC_JOB_CONFIG']),
+        inputs=[], steps=steps, outputs=[], queries=[dict(name='fallback', sql="""
+        SELECT congress, cast(document_date AS VARCHAR) AS day, document_date_source FROM normalized""")])
+    assert result['fallback'] == [dict(congress=118, day='2025-03-25', document_date_source='meeting')]

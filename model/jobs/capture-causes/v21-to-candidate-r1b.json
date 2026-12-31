@@ -1,7 +1,7 @@
 {
  "version": 1,
  "old": "publish_v21 captures.parquet",
- "new": "candidate-r1b D1 /Users/mikewolfd/Work/congressional-tech/.cache/archive-release/r1b-run/lake/captures/metadata/00035-76de7ca6-25f4-43a5-bfc0-1269fe1e4053.metadata.json",
+ "new": "candidate-r1b D1 .cache/archive-release/r1b-run/lake/captures/metadata/00035-76de7ca6-25f4-43a5-bfc0-1269fe1e4053.metadata.json",
  "only_old": 0,
  "only_new": 0,
  "removed_columns": [],
@@ -513,7 +513,7 @@
    "rows": 2389,
    "reason": "Stated 200 Senate HLS playlists become good fetches (ct-bxqa); annex \u00a72 track-m3u8. Recordings with any track 1,359 -> 3,743; 5 empty tracks drop.",
    "evidence": {
-    "path": "/Users/mikewolfd/Work/congressional-tech/.cache/rounds/r1b/e1/staged/recordings-causes.json",
+    "path": ".cache/rounds/r1b/e1/staged/recordings-causes.json",
     "sha256": "943d121d5d34c7b1ad57ac33a441073f6770c445a1601e5982b8739a0976c932",
     "size": 1434
    }
@@ -529,27 +529,27 @@
  ],
  "evidence": [
   {
-   "path": "/Users/mikewolfd/Work/congressional-tech/.cache/rounds/r1b/e1/causes/changes.parquet",
+   "path": ".cache/rounds/r1b/e1/causes/changes.parquet",
    "sha256": "5846d0c79ff8a9f131f6d8efed253a89568d4ec15cf21d780a574f3386bb70e2",
    "size": 3695421
   },
   {
-   "path": "/Users/mikewolfd/Work/congressional-tech/.cache/rounds/r1b/e1/causes/address-changes.parquet",
+   "path": ".cache/rounds/r1b/e1/causes/address-changes.parquet",
    "sha256": "0e682f244a399431aeec0cbb847c2a284fc2d24423d1662344d4520bf027afba",
    "size": 3303807
   },
   {
-   "path": "/Users/mikewolfd/Work/congressional-tech/.cache/rounds/r1b/e1/causes/judged.parquet",
+   "path": ".cache/rounds/r1b/e1/causes/judged.parquet",
    "sha256": "c9ebfa5aa10de6d4bc83ba7971b27ceb9ef3da7f10d147173cddf4a4e1b5f174",
    "size": 435998
   },
   {
-   "path": "/Users/mikewolfd/Work/congressional-tech/.cache/rounds/r1b/e1/causes/summary.json",
+   "path": ".cache/rounds/r1b/e1/causes/summary.json",
    "sha256": "4b814a6cb21e79f529a35aceca8c55757393e34748d0e0c983edd4cdd86b5b98",
    "size": 3376
   },
   {
-   "path": "/Users/mikewolfd/Work/congressional-tech/.cache/rounds/r1b/e1/causes/url-summary.json",
+   "path": ".cache/rounds/r1b/e1/causes/url-summary.json",
    "sha256": "3f162338c96d71a92f1cdb1815828b06528f4649d5e9599eec8a2d95c28fcf0e",
    "size": 252
   }

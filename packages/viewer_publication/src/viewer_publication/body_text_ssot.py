@@ -1,4 +1,4 @@
-"""Singular `body_text` Parquet (`export.parquet` + `current.json`) reader and consumer helpers.
+"""Read a release-bound body_text export, either a single file or the shards in current.json.
 
 Provides verified, zero-drift consumption of the published/staged `body_text` export across:
   1. Reader & page-view consumers (exact UTF-8 byte-offset `slice_pages` respecting truncated rows).
@@ -22,7 +22,7 @@ from typing import Any
 import duckdb
 import pyarrow.parquet as pq
 
-from viewer_publication.body_text_export import COLUMNS, file_facts, footer_sha256
+from viewer_publication.body_text_export import COLUMNS, export_parts, file_facts, footer_sha256
 from viewer_publication.body_text_slices import (
     DOCMETA_V7_WINDOW_MAX_CHARS,
     DOCMETA_V7_WINDOW_SPEC,
@@ -94,23 +94,21 @@ def _normalize_sha_bytes(value: bytes | str) -> bytes:
 
 
 def resolve_ssot_paths(path_or_dir: str | Path) -> tuple[Path, Path | None]:
-    """Resolve `(export_parquet_path, pointer_json_path_or_None)` from a directory, pointer, or Parquet path."""
+    """Return the local export and optional pointer. For v2 the pointer names the whole export."""
     target = Path(path_or_dir).resolve()
     if target.is_dir():
         pointer_path = target / "current.json"
+        if pointer_path.is_file():
+            return resolve_ssot_paths(pointer_path)
         export_path = target / "export.parquet"
         if export_path.is_file():
-            return export_path, pointer_path if pointer_path.is_file() else None
-        if pointer_path.is_file():
-            pointer = json.loads(pointer_path.read_text(encoding="utf-8"))
-            named = Path(pointer.get("key", "")).name
-            cand = target / named
-            if named and cand.is_file():
-                return cand, pointer_path
+            return export_path, None
         raise FileNotFoundError(f"No export.parquet or pointer-named Parquet found in {target}")
 
     if target.name == "current.json" and target.is_file():
         pointer = json.loads(target.read_text(encoding="utf-8"))
+        if pointer.get("version") == 2:
+            return target, target
         sibling = target.parent / "export.parquet"
         if sibling.is_file():
             return sibling, target
@@ -132,50 +130,58 @@ def verify_ssot_export(
     *,
     require_pointer: bool = True,
     verify_file_sha256: bool = True,
+    prefix: str | None = None,
 ) -> dict[str, Any]:
-    """Verify `export.parquet` structure, footer digest, row count, and optional full-file SHA-256 against `current.json`."""
+    """Verify the schema, footer, row count and optional full file digest of every part."""
     export_path, pointer_path = resolve_ssot_paths(path_or_dir)
     if require_pointer and pointer_path is None:
         raise ValueError(f"Missing current.json pointer alongside {export_path}")
 
-    pf = pq.ParquetFile(export_path)
-    cols = list(pf.schema_arrow.names)
-    if cols != COLUMNS:
-        raise ValueError(f"Invalid body_text export columns {cols}; expected {COLUMNS}")
-
-    actual_size = export_path.stat().st_size
-    actual_rows = pf.metadata.num_rows
-    actual_footer = footer_sha256(export_path)
-
-    pointer: dict[str, Any] | None = None
-    if pointer_path is not None:
-        pointer = json.loads(pointer_path.read_text(encoding="utf-8"))
-        if pointer.get("bytes") != actual_size:
-            raise ValueError(
-                f"Export byte size mismatch: pointer={pointer.get('bytes')} actual={actual_size}"
-            )
-        if pointer.get("rows") != actual_rows:
-            raise ValueError(
-                f"Export row count mismatch: pointer={pointer.get('rows')} actual={actual_rows}"
-            )
-        if pointer.get("footer_sha256") != actual_footer:
-            raise ValueError(
-                f"Export footer_sha256 mismatch: pointer={pointer.get('footer_sha256')} actual={actual_footer}"
-            )
-        if verify_file_sha256:
-            facts = file_facts(export_path)
-            if facts["sha256"] != pointer.get("sha256"):
-                raise ValueError(
-                    f"Export sha256 mismatch: pointer={pointer.get('sha256')} actual={facts['sha256']}"
-                )
+    pointer = json.loads(pointer_path.read_text(encoding="utf-8")) if pointer_path else None
+    parts = export_parts(pointer, prefix=prefix) if pointer is not None else [None]
+    paths = []
+    rows = groups = size = 0
+    for part in parts:
+        path = export_path if part is pointer else pointer_path.parent / Path(part["key"]).name
+        paths.append(str(path))
+        with pq.ParquetFile(path) as pf:
+            cols = list(pf.schema_arrow.names)
+            if cols != COLUMNS:
+                raise ValueError(f"Invalid body_text export columns {cols}; expected {COLUMNS}")
+            meta = pf.metadata
+            actual_size = path.stat().st_size
+            actual_footer = footer_sha256(path)
+            rows += meta.num_rows
+            groups += meta.num_row_groups
+            size += actual_size
+            if part is None:
+                continue
+            if part.get("bytes") != actual_size:
+                raise ValueError(f"Export byte size mismatch: pointer={part.get('bytes')} actual={actual_size}")
+            if part.get("rows") != meta.num_rows:
+                raise ValueError(f"Export row count mismatch: pointer={part.get('rows')} actual={meta.num_rows}")
+            if part.get("footer_sha256") != actual_footer:
+                raise ValueError(f"Export footer_sha256 mismatch for {path.name}")
+            if part is not pointer:
+                if not meta.num_row_groups:
+                    raise ValueError(f"Missing row groups for {path.name}")
+                first = meta.row_group(0).column(0).statistics
+                last = meta.row_group(meta.num_row_groups - 1).column(0).statistics
+                if any(stats is None or not stats.has_min_max for stats in (first, last)):
+                    raise ValueError(f"Missing saved_body range statistics for {path.name}")
+                if first.min.hex() != part["first"] or last.max.hex() != part["last"]:
+                    raise ValueError(f"Export key range mismatch for {path.name}")
+            if verify_file_sha256 and file_facts(path)["sha256"] != part.get("sha256"):
+                raise ValueError(f"Export sha256 mismatch for {path.name}")
 
     return {
         "export_path": str(export_path),
+        "export_paths": paths,
         "pointer_path": str(pointer_path) if pointer_path is not None else None,
-        "rows": actual_rows,
-        "num_row_groups": pf.metadata.num_row_groups,
-        "bytes": actual_size,
-        "footer_sha256": actual_footer,
+        "rows": rows,
+        "num_row_groups": groups,
+        "bytes": size,
+        "footer_sha256": actual_footer if parts[0] is pointer else None,
         "pointer": pointer,
     }
 
@@ -224,7 +230,7 @@ def _load_ocr_rescue_map(path: str | Path | None) -> dict[str, tuple[str, str]]:
 
 
 class BodyTextSSOT:
-    """Verified reader over the singular `body_text` `export.parquet` + `current.json`."""
+    """Verified reader over one release, in pointer order."""
 
     def __init__(
         self,
@@ -232,22 +238,25 @@ class BodyTextSSOT:
         *,
         require_pointer: bool = True,
         verify_file_sha256: bool = False,
+        prefix: str | None = None,
     ) -> None:
         info = verify_ssot_export(
             path_or_dir,
             require_pointer=require_pointer,
             verify_file_sha256=verify_file_sha256,
+            prefix=prefix,
         )
         self.export_path = Path(info["export_path"])
+        self.export_paths = info["export_paths"]
         self.pointer_path = Path(info["pointer_path"]) if info["pointer_path"] else None
         self.pointer: dict[str, Any] | None = info["pointer"]
         self.rows: int = int(info["rows"])
         self.num_row_groups: int = int(info["num_row_groups"])
-        self._rg_bounds: list[tuple[bytes, bytes]] | None = None
+        self._rg_bounds: dict[str, list[tuple[bytes, bytes]]] = {}
 
-    def _load_row_group_bounds(self, pf: pq.ParquetFile) -> list[tuple[bytes, bytes]]:
-        if self._rg_bounds is not None:
-            return self._rg_bounds
+    def _load_row_group_bounds(self, path: str, pf: pq.ParquetFile) -> list[tuple[bytes, bytes]]:
+        if path in self._rg_bounds:
+            return self._rg_bounds[path]
         bounds: list[tuple[bytes, bytes]] = []
         meta = pf.metadata
         for rg_idx in range(meta.num_row_groups):
@@ -258,7 +267,7 @@ class BodyTextSSOT:
                 bounds.append((mn, mx))
             else:
                 bounds.append((b"\x00" * 32, b"\xff" * 32))
-        self._rg_bounds = bounds
+        self._rg_bounds[path] = bounds
         return bounds
 
     @staticmethod
@@ -288,10 +297,11 @@ class BodyTextSSOT:
         verify_row_hashes: bool = True,
     ) -> Iterator[BodyTextRecord]:
         """Stream verified `BodyTextRecord` items in ascending `saved_body` order."""
-        pf = pq.ParquetFile(self.export_path)
-        for batch in pf.iter_batches(batch_size=batch_size, columns=COLUMNS):
-            for row in batch.to_pylist():
-                yield self._row_to_record(row, verify_hash=verify_row_hashes)
+        for path in self.export_paths:
+            with pq.ParquetFile(path) as pf:
+                for batch in pf.iter_batches(batch_size=batch_size, columns=COLUMNS):
+                    for row in batch.to_pylist():
+                        yield self._row_to_record(row, verify_hash=verify_row_hashes)
 
     def get_many(
         self,
@@ -304,25 +314,23 @@ class BodyTextSSOT:
         if not targets:
             return {}
 
-        pf = pq.ParquetFile(self.export_path)
-        bounds = self._load_row_group_bounds(pf)
-        matching_rgs: list[int] = []
-        for rg_idx, (mn, mx) in enumerate(bounds):
-            pos = bisect.bisect_left(targets, mn)
-            if pos < len(targets) and targets[pos] <= mx:
-                matching_rgs.append(rg_idx)
-
-        if not matching_rgs:
-            return {}
-
         target_set = set(targets)
         found: dict[bytes, BodyTextRecord] = {}
-        for rg_idx in matching_rgs:
-            tbl = pf.read_row_group(rg_idx, columns=COLUMNS)
-            for row in tbl.to_pylist():
-                sb = bytes(row["saved_body"])
-                if sb in target_set:
-                    found[sb] = self._row_to_record(row, verify_hash=verify_row_hashes)
+        shards = (self.pointer or {}).get("shards")
+        for idx, path in enumerate(self.export_paths):
+            if shards:
+                pos = bisect.bisect_left(targets, bytes.fromhex(shards[idx]["first"]))
+                if pos == len(targets) or targets[pos] > bytes.fromhex(shards[idx]["last"]):
+                    continue
+            with pq.ParquetFile(path) as pf:
+                for rg_idx, (mn, mx) in enumerate(self._load_row_group_bounds(path, pf)):
+                    pos = bisect.bisect_left(targets, mn)
+                    if pos == len(targets) or targets[pos] > mx:
+                        continue
+                    for row in pf.read_row_group(rg_idx, columns=COLUMNS).to_pylist():
+                        sb = bytes(row["saved_body"])
+                        if sb in target_set:
+                            found[sb] = self._row_to_record(row, verify_hash=verify_row_hashes)
         return found
 
     def get(self, saved_body_sha: bytes | str, *, verify_row_hash: bool = True) -> BodyTextRecord | None:
@@ -349,7 +357,6 @@ class BodyTextSSOT:
         if batch_size <= 0 or (limit is not None and limit < 0):
             raise ValueError("batch_size must be positive and limit nonnegative")
         binding = self._bind_detail(detail_p, handoff=handoff)
-        exp_q = str(self.export_path).replace("'", "''")
         det_q = str(detail_p).replace("'", "''")
         coverage_join = ""
         status_sql = "CASE WHEN e.saved_body IS NULL THEN 'missing' WHEN e.text='' THEN 'unassessed_empty' ELSE 'available' END"
@@ -364,6 +371,7 @@ class BodyTextSSOT:
         lim_sql = f"LIMIT {int(limit)}" if limit is not None else ""
         con = duckdb.connect(config={"memory_limit": "1GB", "threads": 2})
         try:
+            con.read_parquet(self.export_paths).create_view("export_text")
             if handoff is not None and con.execute(
                 f"SELECT body_sha256 FROM read_parquet('{coverage_q}') GROUP BY body_sha256 HAVING count(*)<>1 LIMIT 1"
             ).fetchone():
@@ -398,7 +406,7 @@ class BodyTextSSOT:
                     {status_sql} AS text_status,
                     {digest_sql} AS selected_text_sha256
                 FROM d_selected d
-                LEFT JOIN read_parquet('{exp_q}') e ON d.saved_body = e.saved_body
+                LEFT JOIN export_text e ON d.saved_body = e.saved_body
                 {coverage_join}
                 ORDER BY d.list_row
                 """

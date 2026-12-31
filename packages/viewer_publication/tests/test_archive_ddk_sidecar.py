@@ -1749,6 +1749,31 @@ def test_cli_from_live_pointer_and_follow_live_sidecar_modes(monkeypatch: pytest
     assert rep3['sidecar_status'] == 'published'
     assert recorded_priors == [None, 'ddk-v1', 'ddk-v1', 'ddk-v1']
 
+    # Keep the archive and catalog metadata fixed. Only a matching shard manifest may skip publication.
+    part = {k: pointer[k] for k in ('key', 'sha256', 'footer_sha256', 'bytes', 'rows')}
+    shards = [dict(part, first='0' * 64, last='f' * 64)]
+    digest = sha256(json.dumps(shards, sort_keys=True, separators=(',', ':')).encode()).hexdigest()
+    sharded = dict(version=2, release_id=release_id, shards=shards, sha256=digest, bytes=part['bytes'], rows=part['rows'])
+    store['derived/body_text/current.json']['body'] = json.dumps(sharded).encode()
+    for live_binding, expected_current in (
+        (None, False),
+        ({'version': 2, 'manifest_sha256': 'b' * 64}, False),
+        ({'version': 1, 'sha256': digest}, False),
+        ({'version': 2, 'manifest_sha256': digest, 'shards': shards}, True),
+    ):
+        props = [] if live_binding is None else [{'property': 'bodyTextSsot', 'value': live_binding}]
+        catalog = dict(live_catalog_doc, products=[{'customProperties': props}])
+        store['ddk-catalogs/congressional-tech/releases/ddk-v1/catalog.ddk.json']['body'] = json.dumps(catalog).encode()
+        before = len(recorded_priors)
+        out = tmp_path / 'sharded.json'
+        assert sidecar.main([
+            '--from-live-pointer', '--body-text-pointer', 'derived/body_text/current.json',
+            '--follow-live-sidecar', '--publish', '--out', str(out),
+        ]) == 0
+        result = json.loads(out.read_text())
+        assert result['live_sidecar_before']['already_current'] is expected_current, live_binding
+        assert recorded_priors[before:] == ([] if expected_current else ['ddk-v1'])
+
 
 
 # ---------------------------------------------------------------------------
@@ -2280,3 +2305,32 @@ def test_ddk_sidecar_spicyentities_peer_federation_and_lookup_keys(tmp_path: Pat
         )
         assert follow['rows'] and follow['rows'][0]['source_identifier'] == 'S000148'
         assert follow['rows'][0]['person_id'] == 'person:2d5a62b3d50d73fa'
+
+
+def test_sharded_body_text_binds_the_manifest_and_individual_downloads(tmp_path: Path) -> None:
+    rel_dir, manifest = _build_fixture_five_table_dir(tmp_path)
+    release_id = manifest['release_id']
+    shards = []
+    for i in ('1', '2'):
+        source = _sample_body_text_pointer(release_id, payload=i.encode())
+        part = {k: source[k] for k in ('key', 'sha256', 'footer_sha256', 'bytes', 'rows')}
+        shards.append(dict(part, first=i * 64, last=i * 64))
+    digest = sha256(json.dumps(shards, sort_keys=True, separators=(',', ':')).encode()).hexdigest()
+    pointer = dict(version=2, release_id=release_id, shards=shards, sha256=digest, bytes=2, rows=84)
+    desc = sidecar.build_sidecar_descriptor(rel_dir, body_text_pointer=pointer)
+    for binding in (desc['body_text_ssot'], desc['ct_0a35_binding']):
+        assert not {'key', 'public_url', 'sha256', 'bytes', 'footer_sha256',
+                    'body_text_key', 'body_text_sha256', 'body_text_url'}.intersection(binding)
+        assert binding['pointer_key'] == 'derived/body_text/current.json'
+        assert binding['pointer_url'] == f"{desc['base_url']}/{binding['pointer_key']}"
+        assert binding['manifest_sha256'] == digest and binding['total_bytes'] == 2
+        assert binding['shards'] == shards
+        for download, shard in zip(binding['parts'], shards, strict=True):
+            assert download == dict(key=shard['key'], public_url=f"{desc['base_url']}/{shard['key']}",
+                                    bytes=shard['bytes'], sha256=shard['sha256'])
+    context = desc['product']['context']
+    assert '2 Parquet parts' in context['instructions']
+    assert any(digest in item['answer'] and 'ordered shard manifest' in item['answer']
+               for item in context['verifiedStatements'])
+    assert any(digest in item['constraint'] and 'each Parquet part' in item['constraint']
+               for item in context['constraints'])

@@ -648,16 +648,14 @@ def _build_schema_object(
 ) -> dict[str, Any]:
     table_name = table['name'].removesuffix('.parquet')
     identity = table['identity']
-    pk_positions = (
-        {field: idx for idx, field in enumerate(identity['fields'], start=1)}
-        if identity['kind'] == 'primary_key'
-        else {}
-    )
+    pk_positions = {field: idx for idx, field in enumerate(identity['fields'], start=1)}
+    # The list key is its reader-supplied position across all parts of this release.
+    virtual_keys = [c for c in table.get('virtual_columns', ()) if c['name'] in pk_positions]
     notes = table.get('notes', {})
     synonyms = table.get('synonyms')
 
     properties: list[dict[str, Any]] = []
-    for col in table['columns']:
+    for col in [*table['columns'], *virtual_keys]:
         col_name = col['name']
         prop: dict[str, Any] = {
             'name': col_name,
@@ -668,9 +666,13 @@ def _build_schema_object(
                 notes=notes,
                 synonyms=synonyms,
             ),
-            'required': not col['nullable'],
+            'required': not col.get('nullable', False),
             'description': col['meaning'],
         }
+        if col in virtual_keys:
+            prop['customProperties'] = [
+                {'vendor': 'congressional-tech', 'property': 'virtual', 'value': True}
+            ]
         if col_name in pk_positions:
             prop['primaryKey'] = True
             prop['primaryKeyPosition'] = pk_positions[col_name]
@@ -1193,13 +1195,22 @@ def odcs_property_to_pyarrow(prop: dict[str, Any], pa: Any) -> Any:
     raise ValueError(f"Unsupported ODCS logicalType {logical!r} on {prop.get('name', '<item>')!r}")
 
 
+def physical_properties(schema_obj: dict[str, Any]) -> list[dict[str, Any]]:
+    """Exclude reader-derived fields when checking or describing Parquet bytes."""
+    return [
+        prop for prop in schema_obj['properties']
+        if not any(cp.get('property') == 'virtual' and cp.get('value') is True
+                   for cp in prop.get('customProperties', ()))
+    ]
+
+
 def odcs_object_to_arrow_schema(schema_obj: dict[str, Any], pa: Any | None = None) -> Any:
     """Convert an ODCS SchemaObject into a PyArrow Schema."""
     if pa is None:
         import pyarrow as pa
     return pa.schema([
         pa.field(prop['name'], odcs_property_to_pyarrow(prop, pa), nullable=not bool(prop.get('required', False)))
-        for prop in schema_obj['properties']
+        for prop in physical_properties(schema_obj)
     ])
 
 

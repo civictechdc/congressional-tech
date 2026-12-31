@@ -5,14 +5,14 @@
  "lockfile_digest": "adc74b4f60c7665b68d8a30387f0066bd80e62ba6fc772d9433f68870a3af779",
  "origin": {
   "pin": {
-   "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/implementation/production-mvp-20261105T190929Z/reader-metadata/integration-meeting-appearance/appearance_records/producer.json",
+   "path": ".cache/archive-release/implementation/production-mvp-20261105T190929Z/reader-metadata/integration-meeting-appearance/appearance_records/producer.json",
    "sha256": "0b291f1338ce9547c266a248dd726a485839122a41706a8f01d1637c0dd1770c",
    "size": 1658
   },
   "record": {
    "appended": 44838,
    "base_model": {
-    "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/handoffs/cursor-resume-20261105/candidate-streaming-repair/model-spec.json",
+    "path": ".cache/archive-release/handoffs/cursor-resume-20261105/candidate-streaming-repair/model-spec.json",
     "sha256": "3dba612b64d8d8cb975fac34045845273f566b095cbdeae475e4676578008158",
     "size": 21136
    },
@@ -31,12 +31,12 @@
    "reused_rows": 84610,
    "selector": {
     "kind": "parquet",
-    "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/implementation/production-mvp-20261105T190929Z/reader-metadata/integration-meeting-appearance/appearance_records/appearance_records.parquet",
+    "path": ".cache/archive-release/implementation/production-mvp-20261105T190929Z/reader-metadata/integration-meeting-appearance/appearance_records/appearance_records.parquet",
     "sha256": "70ffd7903a1d4bb6281d71fcc1e360b5c282733a2b1ec36efe9d4eb3ebe5b07c",
     "size": 16064179
    },
    "source": {
-    "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/implementation/production-mvp-20261105T190929Z/appearance-exact-base/appearance_records.parquet",
+    "path": ".cache/archive-release/implementation/production-mvp-20261105T190929Z/appearance-exact-base/appearance_records.parquet",
     "sha256": "c1848e1840061ea02d6110b33ef7b641b03d79692aa9b03dde0c0b21c7ff5afb",
     "size": 13865053
    },
@@ -51,7 +51,7 @@
   "table_uuid": "01a1adb0-13d1-7bb1-a783-09608e74a3ea"
  },
  "source": {
-  "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/implementation/production-mvp-20261105T190929Z/reader-metadata/integration-meeting-appearance/appearance_records/appearance_records.parquet",
+  "path": ".cache/archive-release/implementation/production-mvp-20261105T190929Z/reader-metadata/integration-meeting-appearance/appearance_records/appearance_records.parquet",
   "sha256": "70ffd7903a1d4bb6281d71fcc1e360b5c282733a2b1ec36efe9d4eb3ebe5b07c",
   "size": 16064179
  },

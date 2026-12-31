@@ -15,7 +15,7 @@ import sys
 from typing import Any
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-DEFAULT_CACHE_ROOT = Path("/Users/mikewolfd/Work/congressional-tech/.cache/archive-release")
+DEFAULT_CACHE_ROOT = REPO_ROOT / ".cache/archive-release"
 DEFAULT_WORK_ROOT = DEFAULT_CACHE_ROOT / "docmeta-v7-student-20261127"
 
 

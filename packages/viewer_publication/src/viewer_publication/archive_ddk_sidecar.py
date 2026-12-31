@@ -941,9 +941,12 @@ def validate_body_text_ssot_binding(
 
     definition = body_text_export.load_definition()
     expected_key = f"{definition['prefix']}{digest}.parquet"
-    if key != expected_key:
-        raise ValueError(f'BodyTextSSOT pointer key {key!r} must equal {expected_key!r}')
-    _safe_rel_path(key, label='body_text key')
+    parts = body_text_export.export_parts(pointer, prefix=definition['prefix'])
+    _safe_rel_path(resolved_pointer_ref, label='body_text pointer key')
+    if 'shards' not in pointer:
+        if key != expected_key:
+            raise ValueError(f'BodyTextSSOT pointer key {key!r} must equal {expected_key!r}')
+        _safe_rel_path(key, label='body_text key')
 
     if type(byte_count) is not int or byte_count < 0:
         raise ValueError(f'BodyTextSSOT pointer bytes must be non-negative int, got {byte_count!r}')
@@ -963,34 +966,48 @@ def validate_body_text_ssot_binding(
             )
 
     if verify_storage_object and storage is not None and callable(getattr(storage, 'head_object', None)):
-        head = storage.head_object(key)
-        if head.get('size') != byte_count:
-            raise ValueError(f'BodyTextSSOT object {key} size {head.get("size")!r} disagrees with pointer {byte_count!r}')
+        for part in parts:
+            head = storage.head_object(part['key'])
+            if head.get('size') != part['bytes']:
+                raise ValueError(f"BodyTextSSOT object {part['key']} size {head.get('size')!r} disagrees with pointer {part['bytes']!r}")
 
-    return {
+    binding = {
         'ticket': CT_0A35_TICKET,
         'version': pointer.get('version'),
         'pointer_key': resolved_pointer_ref,
-        'key': key,
-        'public_url': f'{clean_origin}/{key}',
-        'sha256': digest,
-        'bytes': byte_count,
         'rows': rows,
-        'footer_sha256': footer_sha256,
         'release_id': release_id,
         'detail': deepcopy(pointer.get('detail')),
         'selection': deepcopy(pointer.get('selection')),
         'coverage': deepcopy(pointer.get('coverage')),
-        'serenedb': {
-            'ticket': CT_0A35_TICKET,
-            'release_id': release_id,
-            'iterator': SERENEDB_ITERATOR_SYMBOL,
-            'body_text_key': key,
-            'body_text_sha256': digest,
-            'body_text_url': f'{clean_origin}/{key}',
-            'zero_copy_sidecar_only': True,
-        },
     }
+    serenedb = {
+        'ticket': CT_0A35_TICKET,
+        'release_id': release_id,
+        'iterator': SERENEDB_ITERATOR_SYMBOL,
+        'zero_copy_sidecar_only': True,
+    }
+    if 'shards' in pointer:
+        # Keep the exact ordered descriptors hashed by the pointer separate from download URLs.
+        snapshot = {
+            'pointer_key': resolved_pointer_ref,
+            'pointer_url': f'{clean_origin}/{resolved_pointer_ref}',
+            'manifest_sha256': digest,
+            'total_bytes': byte_count,
+            'shards': parts,
+            'parts': [
+                {'key': part['key'], 'public_url': f"{clean_origin}/{part['key']}",
+                 'sha256': part['sha256'], 'bytes': part['bytes']}
+                for part in parts
+            ],
+        }
+        binding.update(snapshot)
+        serenedb.update(snapshot)
+    else:
+        url = f'{clean_origin}/{key}'
+        binding.update(key=key, public_url=url, sha256=digest, bytes=byte_count, footer_sha256=footer_sha256)
+        serenedb.update(body_text_key=key, body_text_sha256=digest, body_text_url=url)
+    return {**binding, 'serenedb': serenedb}
 
 
 def _import_pyarrow() -> Any:
@@ -1817,25 +1834,45 @@ def _build_odps_product(
         f'Read archive tables directly via HTTPS URLs under {public_origin}/{PUBLIC_RELEASE_PREFIX}/{release_id}/.',
     ]
     if body_text_binding is not None:
-        bt_key = body_text_binding['key']
-        bt_sha = body_text_binding['sha256']
-        bt_bytes = body_text_binding['bytes']
         bt_rows = body_text_binding.get('rows')
-        instructions.append(
-            f'Use ct-0a35 SereneDB/BodyTextSSOT corpus bound to release {release_id}: '
-            f'{public_origin}/{bt_key} (sha256={bt_sha}, bytes={bt_bytes}, rows={bt_rows}, '
-            f'iterator={SERENEDB_ITERATOR_SYMBOL}).'
-        )
-        verified_statements.append({
-            'question': 'Which BodyTextSSOT / SereneDB (ct-0a35) snapshot is bound to this archive release?',
-            'answer': (
+        if 'shards' in body_text_binding:
+            digest = body_text_binding['manifest_sha256']
+            summary = (
+                f'{len(body_text_binding["shards"])} Parquet parts ({bt_rows} rows, '
+                f'{body_text_binding["total_bytes"]} bytes in total). '
+                f'The pointer at {body_text_binding["pointer_url"]} can change. '
+                f'The SHA-256 of the ordered shard manifest is {digest}.'
+            )
+            instructions.append(
+                f'For release {release_id}, read {summary} '
+                f'Use the public_url of each bodyTextSsot.parts entry in order with {SERENEDB_ITERATOR_SYMBOL}.'
+            )
+            answer = f'BodyTextSSOT for release {release_id} contains {summary}'
+            constraint = (
+                f'For release {release_id}, require shard manifest SHA-256 {digest}. '
+                'Verify each Parquet part against its own sha256 and bytes before use.'
+            )
+        else:
+            bt_key = body_text_binding['key']
+            bt_sha = body_text_binding['sha256']
+            bt_bytes = body_text_binding['bytes']
+            instructions.append(
+                f'Use ct-0a35 SereneDB/BodyTextSSOT corpus bound to release {release_id}: '
+                f'{public_origin}/{bt_key} (sha256={bt_sha}, bytes={bt_bytes}, rows={bt_rows}, '
+                f'iterator={SERENEDB_ITERATOR_SYMBOL}).'
+            )
+            answer = (
                 f'ct-0a35 BodyTextSSOT pointer {body_text_binding["pointer_key"]} binds release {release_id} '
                 f'to {bt_key} (sha256={bt_sha}, bytes={bt_bytes}, rows={bt_rows}) via {SERENEDB_ITERATOR_SYMBOL} without copying export.parquet.'
-            ),
+            )
+            constraint = f'BodyTextSSOT ({CT_0A35_TICKET}) sha256 {bt_sha} and key {bt_key} MUST only be paired with release {release_id}.'
+        verified_statements.append({
+            'question': 'Which BodyTextSSOT / SereneDB (ct-0a35) snapshot is bound to this archive release?',
+            'answer': answer,
             'tags': [CT_0A35_TICKET, 'body-text-ssot', 'serenedb', f'release:{release_id}'],
         })
         constraints.append({
-            'constraint': f'BodyTextSSOT ({CT_0A35_TICKET}) sha256 {bt_sha} and key {bt_key} MUST only be paired with release {release_id}.',
+            'constraint': constraint,
             'tags': [CT_0A35_TICKET, 'body-text-ssot', 'serenedb'],
         })
 
@@ -2057,6 +2094,9 @@ def build_sidecar_descriptor(
             documented_drift_tables.append(tname)
 
         classification = classify_table_layer(tname)
+        # DDK reads physical Parquet columns. The identity metadata still describes list_row.
+        physical = _find_schema_object_mut(contract_for_sidecar, tname)
+        physical['properties'] = archive_odcs.physical_properties(physical)
         _enrich_contract_concept_descriptions(contract_for_sidecar)
         scope_guidance = _TABLE_SCOPE_GUIDANCE.get(tname)
         if scope_guidance:
@@ -2492,6 +2532,16 @@ def _extract_catalog_table_classifications(catalog: Mapping[str, Any]) -> dict[s
     return out
 
 
+def _body_text_binding_digest(binding: Mapping[str, Any] | None) -> str | None:
+    """Keep legacy file digests bare and distinguish them from v2 manifest digests."""
+    if binding is None:
+        return None
+    if 'shards' in binding or 'manifest_sha256' in binding:
+        digest = binding.get('manifest_sha256')
+        return f'v2:{digest}' if digest else None
+    return binding.get('sha256')
+
+
 def inspect_live_sidecar_pointer(
     storage: Any,
     *,
@@ -2541,14 +2591,17 @@ def inspect_live_sidecar_pointer(
                 ref = releases[0].get('reference')
                 if isinstance(ref, Mapping):
                     live_archive_id = ref.get('value')
-            live_bt_sha = None
+            body_text_matches = body_text_sha256 is None
             products = catalog.get('products') if isinstance(catalog, Mapping) else None
             if isinstance(products, list) and products and isinstance(products[0], Mapping):
                 for prop in products[0].get('customProperties') or ():
                     if isinstance(prop, Mapping) and prop.get('property') == 'bodyTextSsot':
                         val = prop.get('value')
-                        if isinstance(val, Mapping):
-                            live_bt_sha = val.get('sha256')
+                        body_text_matches = (
+                            isinstance(val, Mapping)
+                            and body_text_sha256 is not None
+                            and _body_text_binding_digest(val) == body_text_sha256
+                        )
                         break
             classifications_match = True
             if expected_table_classifications is not None:
@@ -2597,7 +2650,7 @@ def inspect_live_sidecar_pointer(
                     for k, v in (expected_project_extensions or {}).items()
                 )
                 and live_archive_id == archive_release_id
-                and live_bt_sha == body_text_sha256
+                and body_text_matches
                 and classifications_match
                 and relationships_match
                 and concepts_match
@@ -2758,7 +2811,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         assert storage is not None
         already_current = False
         if args.follow_live_sidecar:
-            bt_sha = (descriptor.get('body_text_ssot') or {}).get('sha256')
+            bt_digest = _body_text_binding_digest(descriptor.get('body_text_ssot'))
             expected_classifications = {
                 _normalize_port_alias(str(t['table_name'])): {
                     'layer': t['layer'],
@@ -2777,7 +2830,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                 storage,
                 sidecar_prefix=args.sidecar_prefix,
                 archive_release_id=descriptor['release_id'],
-                body_text_sha256=bt_sha,
+                body_text_sha256=bt_digest,
                 expected_table_classifications=expected_classifications,
                 expected_relationship_ids=expected_relationship_ids,
                 expected_concept_iris=expected_concept_iris,

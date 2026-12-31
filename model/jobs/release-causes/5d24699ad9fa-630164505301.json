@@ -8,12 +8,12 @@
       "disposition": "explained",
       "evidence": [
         {
-          "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/implementation/production-mvp-20261105T190929Z/combined-release-prep/next-20261108-3ebe6872/model-output/capture_profile.json",
+          "path": ".cache/archive-release/implementation/production-mvp-20261105T190929Z/combined-release-prep/next-20261108-3ebe6872/model-output/capture_profile.json",
           "sha256": "4af24b18e54cdddb6ec60f80e384130df25b24cf2ba02afd0327bdd5e2f2c1f9",
           "size": 6963
         },
         {
-          "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/implementation/post-release-ticket-finish-20261107/owners/ct-rie2/post-import-inputs/20261107T224950+0000-21ebd7b7c5c6726d42f4de69ba0065ea3a565b5992eaeafce15fb6f3b27480db.jsonl",
+          "path": ".cache/archive-release/implementation/post-release-ticket-finish-20261107/owners/ct-rie2/post-import-inputs/20261107T224950+0000-21ebd7b7c5c6726d42f4de69ba0065ea3a565b5992eaeafce15fb6f3b27480db.jsonl",
           "sha256": "1ec3c8426ea7fc7cc73ec2f9aa29c994f0c1df4bcb79ad491a6ec38db0110b3f",
           "size": 1283
         }
@@ -29,12 +29,12 @@
       "disposition": "explained",
       "evidence": [
         {
-          "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/implementation/production-mvp-20261105T190929Z/combined-release-prep/next-20261108-3ebe6872/review/usaid-raw-check.json",
+          "path": ".cache/archive-release/implementation/production-mvp-20261105T190929Z/combined-release-prep/next-20261108-3ebe6872/review/usaid-raw-check.json",
           "sha256": "d1aa4d049e694dbb78805983b1e67927228e23294c8992cba4ed24a9f2abfceb",
           "size": 1095
         },
         {
-          "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/implementation/post-release-ticket-finish-20261107/owners/ct-rie2/post-import-inputs/20261107T224950+0000-21ebd7b7c5c6726d42f4de69ba0065ea3a565b5992eaeafce15fb6f3b27480db.jsonl",
+          "path": ".cache/archive-release/implementation/post-release-ticket-finish-20261107/owners/ct-rie2/post-import-inputs/20261107T224950+0000-21ebd7b7c5c6726d42f4de69ba0065ea3a565b5992eaeafce15fb6f3b27480db.jsonl",
           "sha256": "1ec3c8426ea7fc7cc73ec2f9aa29c994f0c1df4bcb79ad491a6ec38db0110b3f",
           "size": 1283
         }
@@ -50,17 +50,17 @@
       "disposition": "explained",
       "evidence": [
         {
-          "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/implementation/production-mvp-20261105T190929Z/combined-release-prep/next-20261108-3ebe6872/review/banking-raw-check.json",
+          "path": ".cache/archive-release/implementation/production-mvp-20261105T190929Z/combined-release-prep/next-20261108-3ebe6872/review/banking-raw-check.json",
           "sha256": "39d5ba7fa0bcac5f3f1011a47da4cf2fbc3a7988f588782aece5010c81556d8f",
           "size": 223944
         },
         {
-          "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/implementation/production-mvp-20261105T190929Z/combined-release-prep/next-20261108-3ebe6872/review/attribution-check.json",
+          "path": ".cache/archive-release/implementation/production-mvp-20261105T190929Z/combined-release-prep/next-20261108-3ebe6872/review/attribution-check.json",
           "sha256": "edce8071de8623cd5c72f556fabdd46ede478914c70605e00f4abf33473b95d3",
           "size": 1482
         },
         {
-          "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/implementation/production-mvp-20261105T190929Z/combined-release-prep/next-20261108-3ebe6872/review/diffs/normalized.json",
+          "path": ".cache/archive-release/implementation/production-mvp-20261105T190929Z/combined-release-prep/next-20261108-3ebe6872/review/diffs/normalized.json",
           "sha256": "5339371af474473218b8523c58ab0c89785c972dfcb811a8234c6d6c63896820",
           "size": 1027997
         }
@@ -76,17 +76,17 @@
       "disposition": "explained",
       "evidence": [
         {
-          "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/implementation/production-mvp-20261105T190929Z/combined-release-prep/next-20261108-3ebe6872/review/banking-raw-check.json",
+          "path": ".cache/archive-release/implementation/production-mvp-20261105T190929Z/combined-release-prep/next-20261108-3ebe6872/review/banking-raw-check.json",
           "sha256": "39d5ba7fa0bcac5f3f1011a47da4cf2fbc3a7988f588782aece5010c81556d8f",
           "size": 223944
         },
         {
-          "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/implementation/production-mvp-20261105T190929Z/combined-release-prep/next-20261108-3ebe6872/review/attribution-check.json",
+          "path": ".cache/archive-release/implementation/production-mvp-20261105T190929Z/combined-release-prep/next-20261108-3ebe6872/review/attribution-check.json",
           "sha256": "edce8071de8623cd5c72f556fabdd46ede478914c70605e00f4abf33473b95d3",
           "size": 1482
         },
         {
-          "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/implementation/production-mvp-20261105T190929Z/combined-release-prep/next-20261108-3ebe6872/review/diffs/normalized.json",
+          "path": ".cache/archive-release/implementation/production-mvp-20261105T190929Z/combined-release-prep/next-20261108-3ebe6872/review/diffs/normalized.json",
           "sha256": "5339371af474473218b8523c58ab0c89785c972dfcb811a8234c6d6c63896820",
           "size": 1027997
         }
@@ -102,17 +102,17 @@
       "disposition": "explained",
       "evidence": [
         {
-          "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/implementation/production-mvp-20261105T190929Z/combined-release-prep/next-20261108-3ebe6872/review/banking-raw-check.json",
+          "path": ".cache/archive-release/implementation/production-mvp-20261105T190929Z/combined-release-prep/next-20261108-3ebe6872/review/banking-raw-check.json",
           "sha256": "39d5ba7fa0bcac5f3f1011a47da4cf2fbc3a7988f588782aece5010c81556d8f",
           "size": 223944
         },
         {
-          "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/implementation/production-mvp-20261105T190929Z/combined-release-prep/next-20261108-3ebe6872/review/attribution-check.json",
+          "path": ".cache/archive-release/implementation/production-mvp-20261105T190929Z/combined-release-prep/next-20261108-3ebe6872/review/attribution-check.json",
           "sha256": "edce8071de8623cd5c72f556fabdd46ede478914c70605e00f4abf33473b95d3",
           "size": 1482
         },
         {
-          "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/implementation/production-mvp-20261105T190929Z/combined-release-prep/next-20261108-3ebe6872/review/diffs/normalized.json",
+          "path": ".cache/archive-release/implementation/production-mvp-20261105T190929Z/combined-release-prep/next-20261108-3ebe6872/review/diffs/normalized.json",
           "sha256": "5339371af474473218b8523c58ab0c89785c972dfcb811a8234c6d6c63896820",
           "size": 1027997
         }
@@ -128,17 +128,17 @@
       "disposition": "explained",
       "evidence": [
         {
-          "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/implementation/production-mvp-20261105T190929Z/combined-release-prep/next-20261108-3ebe6872/review/banking-raw-check.json",
+          "path": ".cache/archive-release/implementation/production-mvp-20261105T190929Z/combined-release-prep/next-20261108-3ebe6872/review/banking-raw-check.json",
           "sha256": "39d5ba7fa0bcac5f3f1011a47da4cf2fbc3a7988f588782aece5010c81556d8f",
           "size": 223944
         },
         {
-          "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/implementation/production-mvp-20261105T190929Z/combined-release-prep/next-20261108-3ebe6872/review/attribution-check.json",
+          "path": ".cache/archive-release/implementation/production-mvp-20261105T190929Z/combined-release-prep/next-20261108-3ebe6872/review/attribution-check.json",
           "sha256": "edce8071de8623cd5c72f556fabdd46ede478914c70605e00f4abf33473b95d3",
           "size": 1482
         },
         {
-          "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/implementation/production-mvp-20261105T190929Z/combined-release-prep/next-20261108-3ebe6872/review/diffs/normalized.json",
+          "path": ".cache/archive-release/implementation/production-mvp-20261105T190929Z/combined-release-prep/next-20261108-3ebe6872/review/diffs/normalized.json",
           "sha256": "5339371af474473218b8523c58ab0c89785c972dfcb811a8234c6d6c63896820",
           "size": 1027997
         }
@@ -154,17 +154,17 @@
       "disposition": "explained",
       "evidence": [
         {
-          "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/implementation/production-mvp-20261105T190929Z/combined-release-prep/next-20261108-3ebe6872/review/banking-raw-check.json",
+          "path": ".cache/archive-release/implementation/production-mvp-20261105T190929Z/combined-release-prep/next-20261108-3ebe6872/review/banking-raw-check.json",
           "sha256": "39d5ba7fa0bcac5f3f1011a47da4cf2fbc3a7988f588782aece5010c81556d8f",
           "size": 223944
         },
         {
-          "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/implementation/production-mvp-20261105T190929Z/combined-release-prep/next-20261108-3ebe6872/review/attribution-check.json",
+          "path": ".cache/archive-release/implementation/production-mvp-20261105T190929Z/combined-release-prep/next-20261108-3ebe6872/review/attribution-check.json",
           "sha256": "edce8071de8623cd5c72f556fabdd46ede478914c70605e00f4abf33473b95d3",
           "size": 1482
         },
         {
-          "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/implementation/production-mvp-20261105T190929Z/combined-release-prep/next-20261108-3ebe6872/review/diffs/normalized.json",
+          "path": ".cache/archive-release/implementation/production-mvp-20261105T190929Z/combined-release-prep/next-20261108-3ebe6872/review/diffs/normalized.json",
           "sha256": "5339371af474473218b8523c58ab0c89785c972dfcb811a8234c6d6c63896820",
           "size": 1027997
         }
@@ -180,22 +180,22 @@
       "disposition": "explained",
       "evidence": [
         {
-          "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/implementation/production-mvp-20261105T190929Z/combined-release-prep/next-20261108-3ebe6872/review/banking-raw-check.json",
+          "path": ".cache/archive-release/implementation/production-mvp-20261105T190929Z/combined-release-prep/next-20261108-3ebe6872/review/banking-raw-check.json",
           "sha256": "39d5ba7fa0bcac5f3f1011a47da4cf2fbc3a7988f588782aece5010c81556d8f",
           "size": 223944
         },
         {
-          "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/implementation/production-mvp-20261105T190929Z/combined-release-prep/next-20261108-3ebe6872/review/attribution-check.json",
+          "path": ".cache/archive-release/implementation/production-mvp-20261105T190929Z/combined-release-prep/next-20261108-3ebe6872/review/attribution-check.json",
           "sha256": "edce8071de8623cd5c72f556fabdd46ede478914c70605e00f4abf33473b95d3",
           "size": 1482
         },
         {
-          "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/implementation/production-mvp-20261105T190929Z/combined-release-prep/next-20261108-3ebe6872/review/diffs/normalized.json",
+          "path": ".cache/archive-release/implementation/production-mvp-20261105T190929Z/combined-release-prep/next-20261108-3ebe6872/review/diffs/normalized.json",
           "sha256": "5339371af474473218b8523c58ab0c89785c972dfcb811a8234c6d6c63896820",
           "size": 1027997
         },
         {
-          "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/implementation/production-mvp-20261105T190929Z/combined-release-prep/next-20261108-3ebe6872/review/second-review-20261108/VERDICT.md",
+          "path": ".cache/archive-release/implementation/production-mvp-20261105T190929Z/combined-release-prep/next-20261108-3ebe6872/review/second-review-20261108/VERDICT.md",
           "sha256": "c075ff388f94c702f89eff6b135443d4a081f8aedbef6e762d2fde7f3fdb3276",
           "size": 1772
         }
@@ -211,17 +211,17 @@
       "disposition": "explained",
       "evidence": [
         {
-          "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/implementation/production-mvp-20261105T190929Z/combined-release-prep/next-20261108-3ebe6872/review/banking-raw-check.json",
+          "path": ".cache/archive-release/implementation/production-mvp-20261105T190929Z/combined-release-prep/next-20261108-3ebe6872/review/banking-raw-check.json",
           "sha256": "39d5ba7fa0bcac5f3f1011a47da4cf2fbc3a7988f588782aece5010c81556d8f",
           "size": 223944
         },
         {
-          "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/implementation/production-mvp-20261105T190929Z/combined-release-prep/next-20261108-3ebe6872/review/attribution-check.json",
+          "path": ".cache/archive-release/implementation/production-mvp-20261105T190929Z/combined-release-prep/next-20261108-3ebe6872/review/attribution-check.json",
           "sha256": "edce8071de8623cd5c72f556fabdd46ede478914c70605e00f4abf33473b95d3",
           "size": 1482
         },
         {
-          "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/implementation/production-mvp-20261105T190929Z/combined-release-prep/next-20261108-3ebe6872/review/diffs/normalized.json",
+          "path": ".cache/archive-release/implementation/production-mvp-20261105T190929Z/combined-release-prep/next-20261108-3ebe6872/review/diffs/normalized.json",
           "sha256": "5339371af474473218b8523c58ab0c89785c972dfcb811a8234c6d6c63896820",
           "size": 1027997
         }
@@ -237,7 +237,7 @@
       "disposition": "explained",
       "evidence": [
         {
-          "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/implementation/production-mvp-20261105T190929Z/combined-release-prep/next-20261108-3ebe6872/review/matcher-raw-check.json",
+          "path": ".cache/archive-release/implementation/production-mvp-20261105T190929Z/combined-release-prep/next-20261108-3ebe6872/review/matcher-raw-check.json",
           "sha256": "cdca27fdae0ff5df7617a4299ca0c06d01097577c2cf609aabbf4497ca24aea9",
           "size": 610
         }
@@ -253,12 +253,12 @@
       "disposition": "explained",
       "evidence": [
         {
-          "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/implementation/production-mvp-20261105T190929Z/combined-release-prep/next-20261108-3ebe6872/review/usaid-raw-check.json",
+          "path": ".cache/archive-release/implementation/production-mvp-20261105T190929Z/combined-release-prep/next-20261108-3ebe6872/review/usaid-raw-check.json",
           "sha256": "d1aa4d049e694dbb78805983b1e67927228e23294c8992cba4ed24a9f2abfceb",
           "size": 1095
         },
         {
-          "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/implementation/post-release-ticket-finish-20261107/owners/ct-rie2/post-import-inputs/20261107T224950+0000-21ebd7b7c5c6726d42f4de69ba0065ea3a565b5992eaeafce15fb6f3b27480db.jsonl",
+          "path": ".cache/archive-release/implementation/post-release-ticket-finish-20261107/owners/ct-rie2/post-import-inputs/20261107T224950+0000-21ebd7b7c5c6726d42f4de69ba0065ea3a565b5992eaeafce15fb6f3b27480db.jsonl",
           "sha256": "1ec3c8426ea7fc7cc73ec2f9aa29c994f0c1df4bcb79ad491a6ec38db0110b3f",
           "size": 1283
         }
@@ -274,12 +274,12 @@
       "disposition": "explained",
       "evidence": [
         {
-          "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/implementation/production-mvp-20261105T190929Z/combined-release-prep/next-20261108-3ebe6872/review/usaid-raw-check.json",
+          "path": ".cache/archive-release/implementation/production-mvp-20261105T190929Z/combined-release-prep/next-20261108-3ebe6872/review/usaid-raw-check.json",
           "sha256": "d1aa4d049e694dbb78805983b1e67927228e23294c8992cba4ed24a9f2abfceb",
           "size": 1095
         },
         {
-          "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/implementation/post-release-ticket-finish-20261107/owners/ct-rie2/post-import-inputs/20261107T224950+0000-21ebd7b7c5c6726d42f4de69ba0065ea3a565b5992eaeafce15fb6f3b27480db.jsonl",
+          "path": ".cache/archive-release/implementation/post-release-ticket-finish-20261107/owners/ct-rie2/post-import-inputs/20261107T224950+0000-21ebd7b7c5c6726d42f4de69ba0065ea3a565b5992eaeafce15fb6f3b27480db.jsonl",
           "sha256": "1ec3c8426ea7fc7cc73ec2f9aa29c994f0c1df4bcb79ad491a6ec38db0110b3f",
           "size": 1283
         }
@@ -295,17 +295,17 @@
       "disposition": "explained",
       "evidence": [
         {
-          "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/implementation/production-mvp-20261105T190929Z/combined-release-prep/next-20261108-3ebe6872/review/banking-raw-check.json",
+          "path": ".cache/archive-release/implementation/production-mvp-20261105T190929Z/combined-release-prep/next-20261108-3ebe6872/review/banking-raw-check.json",
           "sha256": "39d5ba7fa0bcac5f3f1011a47da4cf2fbc3a7988f588782aece5010c81556d8f",
           "size": 223944
         },
         {
-          "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/implementation/production-mvp-20261105T190929Z/combined-release-prep/next-20261108-3ebe6872/review/attribution-check.json",
+          "path": ".cache/archive-release/implementation/production-mvp-20261105T190929Z/combined-release-prep/next-20261108-3ebe6872/review/attribution-check.json",
           "sha256": "edce8071de8623cd5c72f556fabdd46ede478914c70605e00f4abf33473b95d3",
           "size": 1482
         },
         {
-          "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/implementation/production-mvp-20261105T190929Z/combined-release-prep/next-20261108-3ebe6872/review/diffs/normalized.json",
+          "path": ".cache/archive-release/implementation/production-mvp-20261105T190929Z/combined-release-prep/next-20261108-3ebe6872/review/diffs/normalized.json",
           "sha256": "5339371af474473218b8523c58ab0c89785c972dfcb811a8234c6d6c63896820",
           "size": 1027997
         }
@@ -321,17 +321,17 @@
       "disposition": "explained",
       "evidence": [
         {
-          "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/implementation/production-mvp-20261105T190929Z/combined-release-prep/next-20261108-3ebe6872/review/banking-raw-check.json",
+          "path": ".cache/archive-release/implementation/production-mvp-20261105T190929Z/combined-release-prep/next-20261108-3ebe6872/review/banking-raw-check.json",
           "sha256": "39d5ba7fa0bcac5f3f1011a47da4cf2fbc3a7988f588782aece5010c81556d8f",
           "size": 223944
         },
         {
-          "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/implementation/production-mvp-20261105T190929Z/combined-release-prep/next-20261108-3ebe6872/review/attribution-check.json",
+          "path": ".cache/archive-release/implementation/production-mvp-20261105T190929Z/combined-release-prep/next-20261108-3ebe6872/review/attribution-check.json",
           "sha256": "edce8071de8623cd5c72f556fabdd46ede478914c70605e00f4abf33473b95d3",
           "size": 1482
         },
         {
-          "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/implementation/production-mvp-20261105T190929Z/combined-release-prep/next-20261108-3ebe6872/review/diffs/normalized.json",
+          "path": ".cache/archive-release/implementation/production-mvp-20261105T190929Z/combined-release-prep/next-20261108-3ebe6872/review/diffs/normalized.json",
           "sha256": "5339371af474473218b8523c58ab0c89785c972dfcb811a8234c6d6c63896820",
           "size": 1027997
         }
@@ -347,17 +347,17 @@
       "disposition": "explained",
       "evidence": [
         {
-          "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/implementation/production-mvp-20261105T190929Z/combined-release-prep/next-20261108-3ebe6872/review/banking-raw-check.json",
+          "path": ".cache/archive-release/implementation/production-mvp-20261105T190929Z/combined-release-prep/next-20261108-3ebe6872/review/banking-raw-check.json",
           "sha256": "39d5ba7fa0bcac5f3f1011a47da4cf2fbc3a7988f588782aece5010c81556d8f",
           "size": 223944
         },
         {
-          "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/implementation/production-mvp-20261105T190929Z/combined-release-prep/next-20261108-3ebe6872/review/attribution-check.json",
+          "path": ".cache/archive-release/implementation/production-mvp-20261105T190929Z/combined-release-prep/next-20261108-3ebe6872/review/attribution-check.json",
           "sha256": "edce8071de8623cd5c72f556fabdd46ede478914c70605e00f4abf33473b95d3",
           "size": 1482
         },
         {
-          "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/implementation/production-mvp-20261105T190929Z/combined-release-prep/next-20261108-3ebe6872/review/diffs/normalized.json",
+          "path": ".cache/archive-release/implementation/production-mvp-20261105T190929Z/combined-release-prep/next-20261108-3ebe6872/review/diffs/normalized.json",
           "sha256": "5339371af474473218b8523c58ab0c89785c972dfcb811a8234c6d6c63896820",
           "size": 1027997
         }
@@ -373,17 +373,17 @@
       "disposition": "explained",
       "evidence": [
         {
-          "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/implementation/production-mvp-20261105T190929Z/combined-release-prep/next-20261108-3ebe6872/review/banking-raw-check.json",
+          "path": ".cache/archive-release/implementation/production-mvp-20261105T190929Z/combined-release-prep/next-20261108-3ebe6872/review/banking-raw-check.json",
           "sha256": "39d5ba7fa0bcac5f3f1011a47da4cf2fbc3a7988f588782aece5010c81556d8f",
           "size": 223944
         },
         {
-          "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/implementation/production-mvp-20261105T190929Z/combined-release-prep/next-20261108-3ebe6872/review/attribution-check.json",
+          "path": ".cache/archive-release/implementation/production-mvp-20261105T190929Z/combined-release-prep/next-20261108-3ebe6872/review/attribution-check.json",
           "sha256": "edce8071de8623cd5c72f556fabdd46ede478914c70605e00f4abf33473b95d3",
           "size": 1482
         },
         {
-          "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/implementation/production-mvp-20261105T190929Z/combined-release-prep/next-20261108-3ebe6872/review/diffs/normalized.json",
+          "path": ".cache/archive-release/implementation/production-mvp-20261105T190929Z/combined-release-prep/next-20261108-3ebe6872/review/diffs/normalized.json",
           "sha256": "5339371af474473218b8523c58ab0c89785c972dfcb811a8234c6d6c63896820",
           "size": 1027997
         }
@@ -399,17 +399,17 @@
       "disposition": "explained",
       "evidence": [
         {
-          "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/implementation/production-mvp-20261105T190929Z/combined-release-prep/next-20261108-3ebe6872/review/banking-raw-check.json",
+          "path": ".cache/archive-release/implementation/production-mvp-20261105T190929Z/combined-release-prep/next-20261108-3ebe6872/review/banking-raw-check.json",
           "sha256": "39d5ba7fa0bcac5f3f1011a47da4cf2fbc3a7988f588782aece5010c81556d8f",
           "size": 223944
         },
         {
-          "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/implementation/production-mvp-20261105T190929Z/combined-release-prep/next-20261108-3ebe6872/review/attribution-check.json",
+          "path": ".cache/archive-release/implementation/production-mvp-20261105T190929Z/combined-release-prep/next-20261108-3ebe6872/review/attribution-check.json",
           "sha256": "edce8071de8623cd5c72f556fabdd46ede478914c70605e00f4abf33473b95d3",
           "size": 1482
         },
         {
-          "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/implementation/production-mvp-20261105T190929Z/combined-release-prep/next-20261108-3ebe6872/review/diffs/normalized.json",
+          "path": ".cache/archive-release/implementation/production-mvp-20261105T190929Z/combined-release-prep/next-20261108-3ebe6872/review/diffs/normalized.json",
           "sha256": "5339371af474473218b8523c58ab0c89785c972dfcb811a8234c6d6c63896820",
           "size": 1027997
         }
@@ -425,17 +425,17 @@
       "disposition": "explained",
       "evidence": [
         {
-          "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/implementation/production-mvp-20261105T190929Z/combined-release-prep/next-20261108-3ebe6872/review/banking-raw-check.json",
+          "path": ".cache/archive-release/implementation/production-mvp-20261105T190929Z/combined-release-prep/next-20261108-3ebe6872/review/banking-raw-check.json",
           "sha256": "39d5ba7fa0bcac5f3f1011a47da4cf2fbc3a7988f588782aece5010c81556d8f",
           "size": 223944
         },
         {
-          "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/implementation/production-mvp-20261105T190929Z/combined-release-prep/next-20261108-3ebe6872/review/attribution-check.json",
+          "path": ".cache/archive-release/implementation/production-mvp-20261105T190929Z/combined-release-prep/next-20261108-3ebe6872/review/attribution-check.json",
           "sha256": "edce8071de8623cd5c72f556fabdd46ede478914c70605e00f4abf33473b95d3",
           "size": 1482
         },
         {
-          "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/implementation/production-mvp-20261105T190929Z/combined-release-prep/next-20261108-3ebe6872/review/diffs/normalized.json",
+          "path": ".cache/archive-release/implementation/production-mvp-20261105T190929Z/combined-release-prep/next-20261108-3ebe6872/review/diffs/normalized.json",
           "sha256": "5339371af474473218b8523c58ab0c89785c972dfcb811a8234c6d6c63896820",
           "size": 1027997
         }
@@ -451,17 +451,17 @@
       "disposition": "explained",
       "evidence": [
         {
-          "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/implementation/production-mvp-20261105T190929Z/combined-release-prep/next-20261108-3ebe6872/review/banking-raw-check.json",
+          "path": ".cache/archive-release/implementation/production-mvp-20261105T190929Z/combined-release-prep/next-20261108-3ebe6872/review/banking-raw-check.json",
           "sha256": "39d5ba7fa0bcac5f3f1011a47da4cf2fbc3a7988f588782aece5010c81556d8f",
           "size": 223944
         },
         {
-          "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/implementation/production-mvp-20261105T190929Z/combined-release-prep/next-20261108-3ebe6872/review/attribution-check.json",
+          "path": ".cache/archive-release/implementation/production-mvp-20261105T190929Z/combined-release-prep/next-20261108-3ebe6872/review/attribution-check.json",
           "sha256": "edce8071de8623cd5c72f556fabdd46ede478914c70605e00f4abf33473b95d3",
           "size": 1482
         },
         {
-          "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/implementation/production-mvp-20261105T190929Z/combined-release-prep/next-20261108-3ebe6872/review/diffs/normalized.json",
+          "path": ".cache/archive-release/implementation/production-mvp-20261105T190929Z/combined-release-prep/next-20261108-3ebe6872/review/diffs/normalized.json",
           "sha256": "5339371af474473218b8523c58ab0c89785c972dfcb811a8234c6d6c63896820",
           "size": 1027997
         }
@@ -477,17 +477,17 @@
       "disposition": "explained",
       "evidence": [
         {
-          "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/implementation/production-mvp-20261105T190929Z/combined-release-prep/next-20261108-3ebe6872/review/banking-raw-check.json",
+          "path": ".cache/archive-release/implementation/production-mvp-20261105T190929Z/combined-release-prep/next-20261108-3ebe6872/review/banking-raw-check.json",
           "sha256": "39d5ba7fa0bcac5f3f1011a47da4cf2fbc3a7988f588782aece5010c81556d8f",
           "size": 223944
         },
         {
-          "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/implementation/production-mvp-20261105T190929Z/combined-release-prep/next-20261108-3ebe6872/review/attribution-check.json",
+          "path": ".cache/archive-release/implementation/production-mvp-20261105T190929Z/combined-release-prep/next-20261108-3ebe6872/review/attribution-check.json",
           "sha256": "edce8071de8623cd5c72f556fabdd46ede478914c70605e00f4abf33473b95d3",
           "size": 1482
         },
         {
-          "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/implementation/production-mvp-20261105T190929Z/combined-release-prep/next-20261108-3ebe6872/review/diffs/normalized.json",
+          "path": ".cache/archive-release/implementation/production-mvp-20261105T190929Z/combined-release-prep/next-20261108-3ebe6872/review/diffs/normalized.json",
           "sha256": "5339371af474473218b8523c58ab0c89785c972dfcb811a8234c6d6c63896820",
           "size": 1027997
         }
@@ -503,12 +503,12 @@
       "disposition": "explained",
       "evidence": [
         {
-          "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/implementation/production-mvp-20261105T190929Z/combined-release-prep/next-20261108-3ebe6872/review/attribution-check.json",
+          "path": ".cache/archive-release/implementation/production-mvp-20261105T190929Z/combined-release-prep/next-20261108-3ebe6872/review/attribution-check.json",
           "sha256": "edce8071de8623cd5c72f556fabdd46ede478914c70605e00f4abf33473b95d3",
           "size": 1482
         },
         {
-          "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/implementation/production-mvp-20261105T190929Z/combined-release-prep/next-20261108-3ebe6872/review/diffs/normalized.json",
+          "path": ".cache/archive-release/implementation/production-mvp-20261105T190929Z/combined-release-prep/next-20261108-3ebe6872/review/diffs/normalized.json",
           "sha256": "5339371af474473218b8523c58ab0c89785c972dfcb811a8234c6d6c63896820",
           "size": 1027997
         }
@@ -524,7 +524,7 @@
       "disposition": "explained",
       "evidence": [
         {
-          "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/implementation/production-mvp-20261105T190929Z/combined-release-prep/next-20261108-3ebe6872/review/attribution-check.json",
+          "path": ".cache/archive-release/implementation/production-mvp-20261105T190929Z/combined-release-prep/next-20261108-3ebe6872/review/attribution-check.json",
           "sha256": "edce8071de8623cd5c72f556fabdd46ede478914c70605e00f4abf33473b95d3",
           "size": 1482
         }
@@ -540,12 +540,12 @@
       "disposition": "explained",
       "evidence": [
         {
-          "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/implementation/production-mvp-20261105T190929Z/combined-release-prep/next-20261108-3ebe6872/review/usaid-raw-check.json",
+          "path": ".cache/archive-release/implementation/production-mvp-20261105T190929Z/combined-release-prep/next-20261108-3ebe6872/review/usaid-raw-check.json",
           "sha256": "d1aa4d049e694dbb78805983b1e67927228e23294c8992cba4ed24a9f2abfceb",
           "size": 1095
         },
         {
-          "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/implementation/post-release-ticket-finish-20261107/owners/ct-rie2/post-import-inputs/20261107T224950+0000-21ebd7b7c5c6726d42f4de69ba0065ea3a565b5992eaeafce15fb6f3b27480db.jsonl",
+          "path": ".cache/archive-release/implementation/post-release-ticket-finish-20261107/owners/ct-rie2/post-import-inputs/20261107T224950+0000-21ebd7b7c5c6726d42f4de69ba0065ea3a565b5992eaeafce15fb6f3b27480db.jsonl",
           "sha256": "1ec3c8426ea7fc7cc73ec2f9aa29c994f0c1df4bcb79ad491a6ec38db0110b3f",
           "size": 1283
         }
@@ -561,12 +561,12 @@
       "disposition": "explained",
       "evidence": [
         {
-          "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/implementation/production-mvp-20261105T190929Z/combined-release-prep/next-20261108-3ebe6872/model-output/schema.json",
+          "path": ".cache/archive-release/implementation/production-mvp-20261105T190929Z/combined-release-prep/next-20261108-3ebe6872/model-output/schema.json",
           "sha256": "e71e18224eeffa52871a68422659c8339497063384b00f36db7e8539fb129103",
           "size": 129793
         },
         {
-          "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/implementation/production-mvp-20261105T190929Z/combined-release-prep/next-20261108-3ebe6872/review/second-review-20261108/VERDICT.md",
+          "path": ".cache/archive-release/implementation/production-mvp-20261105T190929Z/combined-release-prep/next-20261108-3ebe6872/review/second-review-20261108/VERDICT.md",
           "sha256": "c075ff388f94c702f89eff6b135443d4a081f8aedbef6e762d2fde7f3fdb3276",
           "size": 1772
         }
@@ -583,12 +583,12 @@
       "disposition": "explained",
       "evidence": [
         {
-          "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/implementation/production-mvp-20261105T190929Z/combined-release-prep/next-20261108-3ebe6872/review/diffs/normalized.json",
+          "path": ".cache/archive-release/implementation/production-mvp-20261105T190929Z/combined-release-prep/next-20261108-3ebe6872/review/diffs/normalized.json",
           "sha256": "5339371af474473218b8523c58ab0c89785c972dfcb811a8234c6d6c63896820",
           "size": 1027997
         },
         {
-          "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/implementation/production-mvp-20261105T190929Z/combined-release-prep/next-20261108-3ebe6872/review/attribution-check.json",
+          "path": ".cache/archive-release/implementation/production-mvp-20261105T190929Z/combined-release-prep/next-20261108-3ebe6872/review/attribution-check.json",
           "sha256": "edce8071de8623cd5c72f556fabdd46ede478914c70605e00f4abf33473b95d3",
           "size": 1482
         }
@@ -604,17 +604,17 @@
       "disposition": "explained",
       "evidence": [
         {
-          "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/implementation/production-mvp-20261105T190929Z/combined-release-prep/next-20261108-3ebe6872/review/banking-raw-check.json",
+          "path": ".cache/archive-release/implementation/production-mvp-20261105T190929Z/combined-release-prep/next-20261108-3ebe6872/review/banking-raw-check.json",
           "sha256": "39d5ba7fa0bcac5f3f1011a47da4cf2fbc3a7988f588782aece5010c81556d8f",
           "size": 223944
         },
         {
-          "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/implementation/production-mvp-20261105T190929Z/combined-release-prep/next-20261108-3ebe6872/review/attribution-check.json",
+          "path": ".cache/archive-release/implementation/production-mvp-20261105T190929Z/combined-release-prep/next-20261108-3ebe6872/review/attribution-check.json",
           "sha256": "edce8071de8623cd5c72f556fabdd46ede478914c70605e00f4abf33473b95d3",
           "size": 1482
         },
         {
-          "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/implementation/production-mvp-20261105T190929Z/combined-release-prep/next-20261108-3ebe6872/review/diffs/normalized.json",
+          "path": ".cache/archive-release/implementation/production-mvp-20261105T190929Z/combined-release-prep/next-20261108-3ebe6872/review/diffs/normalized.json",
           "sha256": "5339371af474473218b8523c58ab0c89785c972dfcb811a8234c6d6c63896820",
           "size": 1027997
         }
@@ -630,12 +630,12 @@
       "disposition": "explained",
       "evidence": [
         {
-          "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/implementation/production-mvp-20261105T190929Z/combined-release-prep/next-20261108-3ebe6872/review/usaid-raw-check.json",
+          "path": ".cache/archive-release/implementation/production-mvp-20261105T190929Z/combined-release-prep/next-20261108-3ebe6872/review/usaid-raw-check.json",
           "sha256": "d1aa4d049e694dbb78805983b1e67927228e23294c8992cba4ed24a9f2abfceb",
           "size": 1095
         },
         {
-          "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/implementation/post-release-ticket-finish-20261107/owners/ct-rie2/post-import-inputs/20261107T224950+0000-21ebd7b7c5c6726d42f4de69ba0065ea3a565b5992eaeafce15fb6f3b27480db.jsonl",
+          "path": ".cache/archive-release/implementation/post-release-ticket-finish-20261107/owners/ct-rie2/post-import-inputs/20261107T224950+0000-21ebd7b7c5c6726d42f4de69ba0065ea3a565b5992eaeafce15fb6f3b27480db.jsonl",
           "sha256": "1ec3c8426ea7fc7cc73ec2f9aa29c994f0c1df4bcb79ad491a6ec38db0110b3f",
           "size": 1283
         }
@@ -651,22 +651,22 @@
       "disposition": "accepted_defect",
       "evidence": [
         {
-          "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/implementation/production-mvp-20261105T190929Z/combined-release-prep/next-20261108-3ebe6872/review/banking-raw-check.json",
+          "path": ".cache/archive-release/implementation/production-mvp-20261105T190929Z/combined-release-prep/next-20261108-3ebe6872/review/banking-raw-check.json",
           "sha256": "39d5ba7fa0bcac5f3f1011a47da4cf2fbc3a7988f588782aece5010c81556d8f",
           "size": 223944
         },
         {
-          "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/implementation/production-mvp-20261105T190929Z/combined-release-prep/next-20261108-3ebe6872/review/attribution-check.json",
+          "path": ".cache/archive-release/implementation/production-mvp-20261105T190929Z/combined-release-prep/next-20261108-3ebe6872/review/attribution-check.json",
           "sha256": "edce8071de8623cd5c72f556fabdd46ede478914c70605e00f4abf33473b95d3",
           "size": 1482
         },
         {
-          "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/implementation/production-mvp-20261105T190929Z/combined-release-prep/next-20261108-3ebe6872/review/diffs/normalized.json",
+          "path": ".cache/archive-release/implementation/production-mvp-20261105T190929Z/combined-release-prep/next-20261108-3ebe6872/review/diffs/normalized.json",
           "sha256": "5339371af474473218b8523c58ab0c89785c972dfcb811a8234c6d6c63896820",
           "size": 1027997
         },
         {
-          "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/implementation/production-mvp-20261105T190929Z/combined-release-prep/next-20261108-3ebe6872/review/second-review-20261108/VERDICT.md",
+          "path": ".cache/archive-release/implementation/production-mvp-20261105T190929Z/combined-release-prep/next-20261108-3ebe6872/review/second-review-20261108/VERDICT.md",
           "sha256": "c075ff388f94c702f89eff6b135443d4a081f8aedbef6e762d2fde7f3fdb3276",
           "size": 1772
         }
@@ -682,17 +682,17 @@
       "disposition": "explained",
       "evidence": [
         {
-          "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/implementation/production-mvp-20261105T190929Z/combined-release-prep/next-20261108-3ebe6872/review/banking-raw-check.json",
+          "path": ".cache/archive-release/implementation/production-mvp-20261105T190929Z/combined-release-prep/next-20261108-3ebe6872/review/banking-raw-check.json",
           "sha256": "39d5ba7fa0bcac5f3f1011a47da4cf2fbc3a7988f588782aece5010c81556d8f",
           "size": 223944
         },
         {
-          "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/implementation/production-mvp-20261105T190929Z/combined-release-prep/next-20261108-3ebe6872/review/attribution-check.json",
+          "path": ".cache/archive-release/implementation/production-mvp-20261105T190929Z/combined-release-prep/next-20261108-3ebe6872/review/attribution-check.json",
           "sha256": "edce8071de8623cd5c72f556fabdd46ede478914c70605e00f4abf33473b95d3",
           "size": 1482
         },
         {
-          "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/implementation/production-mvp-20261105T190929Z/combined-release-prep/next-20261108-3ebe6872/review/diffs/normalized.json",
+          "path": ".cache/archive-release/implementation/production-mvp-20261105T190929Z/combined-release-prep/next-20261108-3ebe6872/review/diffs/normalized.json",
           "sha256": "5339371af474473218b8523c58ab0c89785c972dfcb811a8234c6d6c63896820",
           "size": 1027997
         }
@@ -708,22 +708,22 @@
       "disposition": "explained",
       "evidence": [
         {
-          "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/implementation/production-mvp-20261105T190929Z/combined-release-prep/next-20261108-3ebe6872/review/banking-raw-check.json",
+          "path": ".cache/archive-release/implementation/production-mvp-20261105T190929Z/combined-release-prep/next-20261108-3ebe6872/review/banking-raw-check.json",
           "sha256": "39d5ba7fa0bcac5f3f1011a47da4cf2fbc3a7988f588782aece5010c81556d8f",
           "size": 223944
         },
         {
-          "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/implementation/production-mvp-20261105T190929Z/combined-release-prep/next-20261108-3ebe6872/review/attribution-check.json",
+          "path": ".cache/archive-release/implementation/production-mvp-20261105T190929Z/combined-release-prep/next-20261108-3ebe6872/review/attribution-check.json",
           "sha256": "edce8071de8623cd5c72f556fabdd46ede478914c70605e00f4abf33473b95d3",
           "size": 1482
         },
         {
-          "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/implementation/production-mvp-20261105T190929Z/combined-release-prep/next-20261108-3ebe6872/review/diffs/normalized.json",
+          "path": ".cache/archive-release/implementation/production-mvp-20261105T190929Z/combined-release-prep/next-20261108-3ebe6872/review/diffs/normalized.json",
           "sha256": "5339371af474473218b8523c58ab0c89785c972dfcb811a8234c6d6c63896820",
           "size": 1027997
         },
         {
-          "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/implementation/production-mvp-20261105T190929Z/combined-release-prep/next-20261108-3ebe6872/review/second-review-20261108/VERDICT.md",
+          "path": ".cache/archive-release/implementation/production-mvp-20261105T190929Z/combined-release-prep/next-20261108-3ebe6872/review/second-review-20261108/VERDICT.md",
           "sha256": "c075ff388f94c702f89eff6b135443d4a081f8aedbef6e762d2fde7f3fdb3276",
           "size": 1772
         }
@@ -739,17 +739,17 @@
       "disposition": "accepted_defect",
       "evidence": [
         {
-          "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/implementation/production-mvp-20261105T190929Z/combined-release-prep/next-20261108-3ebe6872/review/banking-raw-check.json",
+          "path": ".cache/archive-release/implementation/production-mvp-20261105T190929Z/combined-release-prep/next-20261108-3ebe6872/review/banking-raw-check.json",
           "sha256": "39d5ba7fa0bcac5f3f1011a47da4cf2fbc3a7988f588782aece5010c81556d8f",
           "size": 223944
         },
         {
-          "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/implementation/production-mvp-20261105T190929Z/combined-release-prep/next-20261108-3ebe6872/review/attribution-check.json",
+          "path": ".cache/archive-release/implementation/production-mvp-20261105T190929Z/combined-release-prep/next-20261108-3ebe6872/review/attribution-check.json",
           "sha256": "edce8071de8623cd5c72f556fabdd46ede478914c70605e00f4abf33473b95d3",
           "size": 1482
         },
         {
-          "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/implementation/production-mvp-20261105T190929Z/combined-release-prep/next-20261108-3ebe6872/review/second-review-20261108/VERDICT.md",
+          "path": ".cache/archive-release/implementation/production-mvp-20261105T190929Z/combined-release-prep/next-20261108-3ebe6872/review/second-review-20261108/VERDICT.md",
           "sha256": "c075ff388f94c702f89eff6b135443d4a081f8aedbef6e762d2fde7f3fdb3276",
           "size": 1772
         }
@@ -765,17 +765,17 @@
       "disposition": "explained",
       "evidence": [
         {
-          "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/implementation/production-mvp-20261105T190929Z/combined-release-prep/next-20261108-3ebe6872/review/banking-raw-check.json",
+          "path": ".cache/archive-release/implementation/production-mvp-20261105T190929Z/combined-release-prep/next-20261108-3ebe6872/review/banking-raw-check.json",
           "sha256": "39d5ba7fa0bcac5f3f1011a47da4cf2fbc3a7988f588782aece5010c81556d8f",
           "size": 223944
         },
         {
-          "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/implementation/production-mvp-20261105T190929Z/combined-release-prep/next-20261108-3ebe6872/review/attribution-check.json",
+          "path": ".cache/archive-release/implementation/production-mvp-20261105T190929Z/combined-release-prep/next-20261108-3ebe6872/review/attribution-check.json",
           "sha256": "edce8071de8623cd5c72f556fabdd46ede478914c70605e00f4abf33473b95d3",
           "size": 1482
         },
         {
-          "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/implementation/production-mvp-20261105T190929Z/combined-release-prep/next-20261108-3ebe6872/review/diffs/normalized.json",
+          "path": ".cache/archive-release/implementation/production-mvp-20261105T190929Z/combined-release-prep/next-20261108-3ebe6872/review/diffs/normalized.json",
           "sha256": "5339371af474473218b8523c58ab0c89785c972dfcb811a8234c6d6c63896820",
           "size": 1027997
         }
@@ -791,17 +791,17 @@
       "disposition": "explained",
       "evidence": [
         {
-          "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/implementation/production-mvp-20261105T190929Z/combined-release-prep/next-20261108-3ebe6872/review/banking-raw-check.json",
+          "path": ".cache/archive-release/implementation/production-mvp-20261105T190929Z/combined-release-prep/next-20261108-3ebe6872/review/banking-raw-check.json",
           "sha256": "39d5ba7fa0bcac5f3f1011a47da4cf2fbc3a7988f588782aece5010c81556d8f",
           "size": 223944
         },
         {
-          "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/implementation/production-mvp-20261105T190929Z/combined-release-prep/next-20261108-3ebe6872/review/attribution-check.json",
+          "path": ".cache/archive-release/implementation/production-mvp-20261105T190929Z/combined-release-prep/next-20261108-3ebe6872/review/attribution-check.json",
           "sha256": "edce8071de8623cd5c72f556fabdd46ede478914c70605e00f4abf33473b95d3",
           "size": 1482
         },
         {
-          "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/implementation/production-mvp-20261105T190929Z/combined-release-prep/next-20261108-3ebe6872/review/diffs/normalized.json",
+          "path": ".cache/archive-release/implementation/production-mvp-20261105T190929Z/combined-release-prep/next-20261108-3ebe6872/review/diffs/normalized.json",
           "sha256": "5339371af474473218b8523c58ab0c89785c972dfcb811a8234c6d6c63896820",
           "size": 1027997
         }
@@ -817,12 +817,12 @@
       "disposition": "explained",
       "evidence": [
         {
-          "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/implementation/production-mvp-20261105T190929Z/combined-release-prep/next-20261108-3ebe6872/review/x78c-raw-check.json",
+          "path": ".cache/archive-release/implementation/production-mvp-20261105T190929Z/combined-release-prep/next-20261108-3ebe6872/review/x78c-raw-check.json",
           "sha256": "e416b6c8e3b499327d1f669cec1cb415752c6edbfad05d7c62dbd5182b25fb47",
           "size": 2644
         },
         {
-          "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/implementation/post-release-ticket-finish-20261107/owners/ct-x78c/selected-generation-integrated-df2d2c307773/activation-qualification.json",
+          "path": ".cache/archive-release/implementation/post-release-ticket-finish-20261107/owners/ct-x78c/selected-generation-integrated-df2d2c307773/activation-qualification.json",
           "sha256": "5bf16fe3d417884c3487c41777f5cf97b59224900f6d8f659190dd8ec89887ad",
           "size": 6306
         }
@@ -838,17 +838,17 @@
       "disposition": "explained",
       "evidence": [
         {
-          "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/implementation/production-mvp-20261105T190929Z/combined-release-prep/next-20261108-3ebe6872/review/banking-raw-check.json",
+          "path": ".cache/archive-release/implementation/production-mvp-20261105T190929Z/combined-release-prep/next-20261108-3ebe6872/review/banking-raw-check.json",
           "sha256": "39d5ba7fa0bcac5f3f1011a47da4cf2fbc3a7988f588782aece5010c81556d8f",
           "size": 223944
         },
         {
-          "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/implementation/production-mvp-20261105T190929Z/combined-release-prep/next-20261108-3ebe6872/review/attribution-check.json",
+          "path": ".cache/archive-release/implementation/production-mvp-20261105T190929Z/combined-release-prep/next-20261108-3ebe6872/review/attribution-check.json",
           "sha256": "edce8071de8623cd5c72f556fabdd46ede478914c70605e00f4abf33473b95d3",
           "size": 1482
         },
         {
-          "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/implementation/production-mvp-20261105T190929Z/combined-release-prep/next-20261108-3ebe6872/review/diffs/normalized.json",
+          "path": ".cache/archive-release/implementation/production-mvp-20261105T190929Z/combined-release-prep/next-20261108-3ebe6872/review/diffs/normalized.json",
           "sha256": "5339371af474473218b8523c58ab0c89785c972dfcb811a8234c6d6c63896820",
           "size": 1027997
         }
@@ -864,12 +864,12 @@
       "disposition": "explained",
       "evidence": [
         {
-          "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/implementation/production-mvp-20261105T190929Z/combined-release-prep/next-20261108-3ebe6872/review/x78c-raw-check.json",
+          "path": ".cache/archive-release/implementation/production-mvp-20261105T190929Z/combined-release-prep/next-20261108-3ebe6872/review/x78c-raw-check.json",
           "sha256": "e416b6c8e3b499327d1f669cec1cb415752c6edbfad05d7c62dbd5182b25fb47",
           "size": 2644
         },
         {
-          "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/implementation/post-release-ticket-finish-20261107/owners/ct-x78c/selected-generation-integrated-df2d2c307773/activation-qualification.json",
+          "path": ".cache/archive-release/implementation/post-release-ticket-finish-20261107/owners/ct-x78c/selected-generation-integrated-df2d2c307773/activation-qualification.json",
           "sha256": "5bf16fe3d417884c3487c41777f5cf97b59224900f6d8f659190dd8ec89887ad",
           "size": 6306
         }
@@ -885,12 +885,12 @@
       "disposition": "explained",
       "evidence": [
         {
-          "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/implementation/production-mvp-20261105T190929Z/combined-release-prep/next-20261108-3ebe6872/review/x78c-raw-check.json",
+          "path": ".cache/archive-release/implementation/production-mvp-20261105T190929Z/combined-release-prep/next-20261108-3ebe6872/review/x78c-raw-check.json",
           "sha256": "e416b6c8e3b499327d1f669cec1cb415752c6edbfad05d7c62dbd5182b25fb47",
           "size": 2644
         },
         {
-          "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/implementation/post-release-ticket-finish-20261107/owners/ct-x78c/selected-generation-integrated-df2d2c307773/activation-qualification.json",
+          "path": ".cache/archive-release/implementation/post-release-ticket-finish-20261107/owners/ct-x78c/selected-generation-integrated-df2d2c307773/activation-qualification.json",
           "sha256": "5bf16fe3d417884c3487c41777f5cf97b59224900f6d8f659190dd8ec89887ad",
           "size": 6306
         }
@@ -906,17 +906,17 @@
       "disposition": "explained",
       "evidence": [
         {
-          "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/implementation/production-mvp-20261105T190929Z/combined-release-prep/next-20261108-3ebe6872/review/banking-raw-check.json",
+          "path": ".cache/archive-release/implementation/production-mvp-20261105T190929Z/combined-release-prep/next-20261108-3ebe6872/review/banking-raw-check.json",
           "sha256": "39d5ba7fa0bcac5f3f1011a47da4cf2fbc3a7988f588782aece5010c81556d8f",
           "size": 223944
         },
         {
-          "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/implementation/production-mvp-20261105T190929Z/combined-release-prep/next-20261108-3ebe6872/review/attribution-check.json",
+          "path": ".cache/archive-release/implementation/production-mvp-20261105T190929Z/combined-release-prep/next-20261108-3ebe6872/review/attribution-check.json",
           "sha256": "edce8071de8623cd5c72f556fabdd46ede478914c70605e00f4abf33473b95d3",
           "size": 1482
         },
         {
-          "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/implementation/production-mvp-20261105T190929Z/combined-release-prep/next-20261108-3ebe6872/review/diffs/normalized.json",
+          "path": ".cache/archive-release/implementation/production-mvp-20261105T190929Z/combined-release-prep/next-20261108-3ebe6872/review/diffs/normalized.json",
           "sha256": "5339371af474473218b8523c58ab0c89785c972dfcb811a8234c6d6c63896820",
           "size": 1027997
         }
@@ -933,12 +933,12 @@
       "disposition": "explained",
       "evidence": [
         {
-          "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/implementation/production-mvp-20261105T190929Z/combined-release-prep/next-20261108-3ebe6872/review/x78c-raw-check.json",
+          "path": ".cache/archive-release/implementation/production-mvp-20261105T190929Z/combined-release-prep/next-20261108-3ebe6872/review/x78c-raw-check.json",
           "sha256": "e416b6c8e3b499327d1f669cec1cb415752c6edbfad05d7c62dbd5182b25fb47",
           "size": 2644
         },
         {
-          "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/implementation/post-release-ticket-finish-20261107/owners/ct-x78c/selected-generation-integrated-df2d2c307773/activation-qualification.json",
+          "path": ".cache/archive-release/implementation/post-release-ticket-finish-20261107/owners/ct-x78c/selected-generation-integrated-df2d2c307773/activation-qualification.json",
           "sha256": "5bf16fe3d417884c3487c41777f5cf97b59224900f6d8f659190dd8ec89887ad",
           "size": 6306
         }

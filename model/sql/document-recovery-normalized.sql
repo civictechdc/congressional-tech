@@ -35,10 +35,14 @@ SELECT d.document_id AS doc_key,false AS body_expected,r.can_download,n.filename
   ),make_array(''))
  ))) AS chambers,
  cast(coalesce(
-  a.congress,ml.congress,
-  try_cast((regexp_match(coalesce(a.package_id,''),'(?i)^(?:CHRG|CRPT|CPRT|CDOC|BILLS)-([1-9][0-9]{0,2})'))[1] AS INT)
+  {{LINK_CONGRESS}},{{MEETING_CONGRESS}},
+  {{PACKAGE_CONGRESS}}
  ) AS SMALLINT) AS congress,
- coalesce(b.format,'other') AS format,a.filename_date AS a_date,ml.meeting_date,pmf.mods_date,cast(NULL AS DATE) AS first_captured,
+ coalesce(b.format,'other') AS format,
+ CASE WHEN a.filename_date {{DATE_LIMIT}} THEN a.filename_date END AS a_date,
+ CASE WHEN ml.meeting_date {{DATE_LIMIT}} THEN ml.meeting_date END AS meeting_date,
+ CASE WHEN pmf.mods_date {{DATE_LIMIT}} THEN pmf.mods_date END AS mods_date,
+ cast(NULL AS DATE) AS first_captured,
  'import_day' AS date_kind,'recovery' AS saved_kind,false AS hidden,
  array_sort(array_distinct(array_concat(a.meeting_keys,coalesce(ml.meeting_keys,arrow_cast(array_slice(make_array(cast(NULL AS VARCHAR)),1,0),'List(Utf8)'))))) AS meeting_keys,
  a.measure_keys,a.bioguide_ids,

@@ -32,7 +32,7 @@ def _find_node() -> str | None:
     found = shutil.which("node")
     if found:
         return found
-    fallback = Path("/Users/mikewolfd/.nvm/versions/node/v22.22.2/bin/node")
+    fallback = Path.home() / ".nvm/versions/node/v22.22.2/bin/node"
     return str(fallback) if fallback.is_file() else None
 
 

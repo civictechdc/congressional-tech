@@ -1028,6 +1028,24 @@ def test_connected_banking_decisions_respect_signed_authors_and_superseded_decis
     assert active['3fced33dc8240f5b'] == 'ddedd0ed37a514ad'
 
 
+def test_witness_kind_agrees_for_blank_names_and_separate_titles():
+    from congress_api.lake.appearance_records import classify_witness, preserve_appearances
+    from viewer_publication.archive_model import _normalize_appearance_rows
+
+    rows = [
+        dict(name='  \t ', witness_type='directory_evidence'),
+        dict(name='   '),
+        dict(name='Alex Example', organization='Committee on Finance', position='Chairman'),
+        dict(name='Committee on Finance'),
+    ]
+    normalized, = _normalize_appearance_rows([dict(source='house_xml', appearances=rows)])
+    for listings in (preserve_appearances(rows), normalized['appearances']):
+        assert [row['witness_type'] for row in listings] == ['directory_evidence', None, None, 'record_material']
+        assert listings[2]['organization'] == 'Committee on Finance'
+        assert listings[2]['position'] == 'Chairman'
+    assert classify_witness(None, 'written_statement') == 'written_statement'
+
+
 def test_person_promotion_links_former_and_undated_members_and_filters_document_titles(tmp_path):
     """ss-szz0 Stream 2C: former/undated matched Members promote to canonical bioguide_id,
     non-person document/report titles are excluded (while real surname 'Douglas Letter' stays),
@@ -1085,6 +1103,14 @@ def test_person_promotion_links_former_and_undated_members_and_filters_document_
         dict(witness_key='doc-record-type', member_bioguide_id=None, eff_witness_type='record_material',
              name='Jane Doe', name_key='jane doe', org_key='', occasion='package:7', source_priority=1),
     ]
+    from viewer_publication.archive_model import _normalize_appearance_rows
+    source, = _normalize_appearance_rows([dict(source='house_xml', appearances=[
+        dict(name='Committee on Finance'), dict(name='Example, Inc.'),
+        dict(name='Alex Example', witness_type='directory_evidence'),
+    ])])
+    for i, item in enumerate(source['appearances']):
+        facts.append(dict(witness_key=f'listing-{i}', name=item['name'], name_key=item['name'].lower(),
+                          eff_witness_type=item['witness_type'], org_key='', occasion='meeting:3', source_priority=1))
     inputs = [
         *_held_profile_inputs(tmp_path),
         json_input(tmp_path, 'person_decisions', [], **REGISTRIES['person_decisions']),
@@ -1108,8 +1134,10 @@ def test_person_promotion_links_former_and_undated_members_and_filters_document_
     wp = {r['witness_key']: r for r in result['wp']}
     people = {p['person_key']: p for p in result['people']}
 
-    # Exactly 3 canonical people promoted: Phil Gramm, Johnny Isakson, Douglas Letter.
-    assert len(people) == 3
+    assert 'listing-0' not in wp and 'listing-1' not in wp
+    listed = people[wp['listing-2']['person_key']]
+    assert listed['name'] == 'Alex Example' and listed['appearance_count'] == 0
+    assert len(people) == 4
     assert people['G000365']['bioguide_id'] == 'G000365' and people['G000365']['grouping_basis'] == 'bioguide'
     assert people['I000055']['bioguide_id'] == 'I000055' and people['I000055']['grouping_basis'] == 'bioguide'
     douglas_pk = wp['real-douglas-letter']['person_key']

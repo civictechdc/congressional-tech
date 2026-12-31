@@ -12,7 +12,10 @@ from viewer_publication.appearance_overrides import (
     validate_appearance_override_rows,
     validate_appearance_overrides,
 )
-from viewer_publication.archive_format import NULL_LAKE_MEETING_DOCUMENT_REFERENCES, NULL_MEETING_DOCUMENT_REFERENCES, SPICY_PRODUCER_FAMILIES
+from viewer_publication.archive_format import (
+    NULL_LAKE_MEETING_DOCUMENT_REFERENCES, NULL_MEETING_DOCUMENT_REFERENCES, SPICY_PRODUCER_FAMILIES,
+    checked_congress, document_as_of, document_limits, document_sql,
+)
 
 ROOT=Path(__file__).parents[4]
 REGISTRIES={
@@ -322,6 +325,7 @@ def _normalize_meeting_rows(rows,selected_versions=None):
 
 
 def _normalize_appearance_rows(rows,selected_versions=None):
+    from congress_api.lake.appearance_records import classify_witness
     normalized=[]
     for idx,raw in enumerate(rows):
         row=dict(raw)
@@ -333,6 +337,7 @@ def _normalize_appearance_rows(rows,selected_versions=None):
         appearances=[]
         for idx_a,a in enumerate(row.get('appearances') or (),start=1):
             item=dict(a)
+            item["witness_type"] = classify_witness(item.get("name"), item.get("witness_type"))
             if top_event_id is None and item.get('event_id') is not None:
                 top_event_id=item['event_id']
             if top_package_id is None and item.get('package_id') is not None:
@@ -3163,13 +3168,14 @@ def prepare_model_inputs(*,captures,readings,filename_readings,parser_versions,c
                          carried_html_metadata=0,include_org_entities=False,publish_org_entities=False,
                          include_wikidata_links=False,org_decision_files=(),
                          prior_org_release=None,org_release_label='current',refspec=None,
-                         spicyentities_identifiers=None,root=ROOT,registry=None):
+                         spicyentities_identifiers=None,root=ROOT,registry=None,as_of=None):
     """Freeze current input selectors and the shared prefix in fresh private scratch.
 
     `registry` names a compatible-versions file other than the checked-in one (tests only).
     prior_links/base_retired (release_gate.prior_links) feed only the retired-key
     ledger; absent, the ledger starts empty. They stay out of the input identity.
     """
+    as_of = document_as_of(as_of)
     from congress_api.lake import compatible_versions
     from viewer_publication.archive_format import AUXILIARY_ROW_GROUP_ROWS, _settings
     from viewer_publication.archive_parquet import RELEASE_ROW_GROUP_ROWS, ROW_GROUP_OVERRIDES
@@ -3372,7 +3378,7 @@ def prepare_model_inputs(*,captures,readings,filename_readings,parser_versions,c
         include_org_entities=include_org_entities,publish_org_entities=publish_org_entities,
         include_wikidata_links=include_wikidata_links)
     (scratch/'profile.json').write_text(json.dumps(model_profile,ensure_ascii=False,sort_keys=True,separators=(',',':'))+'\n')
-    return dict(inputs=inputs,prelude=prelude,steps=admission_steps(prelude=prelude,root=root),
+    return dict(as_of=as_of,inputs=inputs,prelude=prelude,steps=admission_steps(prelude=prelude,root=root),
         profile=model_profile,capture_profile=capture_profile,scratch=scratch,evidence=evidence,
         parser_versions=dict(parser_versions),catalog_version=catalog_version,
         include_entities=include_entities,entity_digests=entity_digests,recovery_policy=recovery_policy,explorer_inputs=explorer_inputs,
@@ -3396,9 +3402,9 @@ def build_release(*,captures,readings,filename_readings,parser_versions,catalog_
                   include_wikidata_links=False,org_decision_files=(),
                   prior_org_release=None,org_release_label='current',refspec=None,
                   spicyentities_identifiers=None,root=ROOT,registry=None,
-                  emit_debug_evidence=False):
+                  emit_debug_evidence=False,as_of=None):
     """Prepare inputs once and run the document model's maintained full job."""
-    prepared=prepare_model_inputs(captures=captures,readings=readings,filename_readings=filename_readings,
+    prepared=prepare_model_inputs(as_of=as_of,captures=captures,readings=readings,filename_readings=filename_readings,
         parser_versions=parser_versions,catalog_version=catalog_version,engine=engine,scratch=scratch,
         recovery_files=recovery_files,review_files=review_files,verification_files=verification_files,
         unreadable_files=unreadable_files,variant_files=variant_files,qualification_files=qualification_files,meeting_records=meeting_records,
@@ -3460,13 +3466,31 @@ DEBUG_EVIDENCE_FILES=(
 )
 
 
-def build_prepared_release(prepared,*,engine,output,root=ROOT,emit_debug_evidence=False):
+def _document_facts(as_of):
+    """Return the corrected date, its source and Congress expressions for the final document row."""
+    limits = document_limits(as_of)
+    _, cutoff = limits
+    # An explicit null correction withholds an ambiguous date. Ignore only corrupt corrections.
+    fallback = f"h.doc_key IS NULL OR h.document_date NOT {cutoff}"
+    final_date = f'CASE WHEN {fallback} THEN n.document_date ELSE h.document_date END'
+    final_source = f'CASE WHEN {fallback} THEN n.document_date_source ELSE h.document_date_source END'
+    stated_congress = checked_congress('n.congress', 'n.document_date', 'n.filename', limits)
+    congress = f"""coalesce({stated_congress},CASE WHEN coalesce({final_source},'')<>'filename'
+         AND ({final_date})>=DATE '1935-01-04' AND ({final_date}) {cutoff}
+         AND (coalesce(n.first_captured,n.in_archive_since) IS NULL OR ({final_date})<=coalesce(n.first_captured,n.in_archive_since)+INTERVAL '365 days')
+         AND NOT (cast(date_part('year',{final_date}) AS INT)%2=1 AND substr(cast({final_date} AS VARCHAR),6,5)='01-03')
+         THEN cast((cast(date_part('year',{final_date}) AS INT)-CASE WHEN substr(cast({final_date} AS VARCHAR),6,5)<'01-03' THEN 1 ELSE 0 END-1789)/2+1 AS SMALLINT) END)"""
+    return final_date, final_source, congress
+
+
+def build_prepared_release(prepared,*,engine,output,root=ROOT,emit_debug_evidence=False,as_of=None):
     """Continue one prepared plan through grouping and the shared native exporter."""
     from viewer_publication.archive_format import _execute,_settings,LIST_COLUMNS,DETAIL_COLUMNS,MEETING_DICTIONARY
     from viewer_publication.archive_annotations import annotation_steps
     from viewer_publication.archive_provenance import (RECOVERY_FILE_AGREEMENT,attachment_steps,body_review_steps,
         recovered_copy_steps,recovery_alias_steps,saved_recoveries_step)
     from viewer_publication.prior_source_coverage import require_prior_appearance_sources
+    as_of = prepared["as_of"] if as_of is None else document_as_of(as_of)
     require_prior_appearance_sources(prepared,engine=engine)
     scratch=prepared['scratch'];evidence=prepared['evidence'];output=Path(output).resolve()
     inputs,captures_step=retained_captures(prepared['inputs']);capture_profile=prepared['capture_profile']
@@ -3493,12 +3517,15 @@ def build_prepared_release(prepared,*,engine,output,root=ROOT,emit_debug_evidenc
     steps += annotation_steps(catalog_version=catalog_version,root=root)
     steps += [dict(name='filename_conflicts',sql=FILENAME_CONFLICTS_SQL,materialize=True)]
     steps += _sql_steps(['document-members','archive-container-links','landing-page-files','landing-page-picks','landing-pages','document-bodies','document-identities','saved-name-standing','saved-files','saved-name-conflicts','document-alternates',
-        'document-version-keys','document-versions','document-bill-decisions','document-metadata','document-addresses'],root=root)+[saved_recoveries_step(root=root)]+_sql_steps(['document-removals','document-packages',
-        'recovered-copy-fills','document-filename-facts'],root=root)
+        'document-version-keys','document-versions','document-bill-decisions','document-metadata','document-addresses'],root=root)+[saved_recoveries_step(root=root)]+_sql_steps(['document-removals','document-packages'],root=root)
+    for name in ('recovered-copy-fills', 'document-filename-facts'):
+        steps.append(dict(name=name.replace('-', '_'), sql=document_sql(name, root=root, as_of=as_of), materialize=True))
     steps += package_link_steps(root=root)
     steps += appearance_steps(root=root,has_rank_credentials=prepared.get('has_rank_credentials',True))+witness_key_steps(root=root)+[
         dict(name='component_meeting_links',sql=(Path(root)/'model/sql/component-meeting-links.sql').read_text(),materialize=True)]
-    steps += [dict(name='base_normalized',sql=(Path(root)/'model/sql/document-normalized.sql').read_text()+' UNION ALL '+(Path(root)/'model/sql/document-recovery-normalized.sql').read_text(),materialize=True)]
+    base_rows = (document_sql(name, root=root, as_of=as_of)
+                 for name in ('document-normalized', 'document-recovery-normalized'))
+    steps.append(dict(name='base_normalized', sql=' UNION ALL '.join(base_rows), materialize=True))
     steps += [dict(name='html_uuid_candidates',sql="SELECT doc_key,component,filename,source_url FROM base_normalized WHERE format='html' AND regexp_like(coalesce(filename,''),'(?i)^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$')",materialize=True)]
     steps += _sql_steps(['gpo-mods-fields','titles','gpo-mods-packages','gpo-mods-granules','landing-page-print-numbers','document-print-numbers','document-hearing-date-corrections','transcript-print-covers','body-cover-kinds','html-uuid-slug-fills'],root=root)
     from viewer_publication.archive_model_profile import completeness_checks
@@ -3516,18 +3543,13 @@ def build_prepared_release(prepared,*,engine,output,root=ROOT,emit_debug_evidenc
     slug_list=lambda column:f"CASE WHEN coalesce(array_length(n.{column}),0)>0 OR uf.doc_key IS NULL THEN n.{column} ELSE uf.{column} END"
     covered=lambda column:f"CASE WHEN ck.doc_key IS NULL THEN {slug_list(column)} ELSE ck.cover_{column} END"
     printed=lambda column:f"CASE WHEN pc.doc_key IS NULL THEN {covered(column)} ELSE array_sort(array_distinct(array_replace_all({covered(column)},'transcript','published-hearing'))) END"
-    final_date='CASE WHEN h.doc_key IS NULL THEN n.document_date ELSE h.document_date END'
-    final_source='CASE WHEN h.doc_key IS NULL THEN n.document_date_source ELSE h.document_date_source END'
+    final_date, final_source, congress = _document_facts(as_of)
     steps += [dict(name='normalized',sql=f"""SELECT n.* EXCLUDE(filename,own_title,own_title_source,link_title,mods_title,component,document_kind,document_family,congress,hidden,review_note,review_decided_at,removed_on,document_date,document_date_source,facts),
         CASE WHEN uf.doc_key IS NULL THEN n.filename ELSE uf.filename END AS filename,
         t.title,pn.print_number,t.title_source,coalesce(r.kind_override,
             CASE WHEN bsd.component IS NOT NULL THEN make_array('member-statement') ELSE {printed('document_kind')} END) AS document_kind,
         {printed('document_family')} AS document_family,
-        coalesce(n.congress,CASE WHEN coalesce({final_source},'')<>'filename'
-         AND ({final_date})>=DATE '1935-01-04' AND date_part('year',{final_date})<=2028
-         AND (coalesce(n.first_captured,n.in_archive_since) IS NULL OR ({final_date})<=coalesce(n.first_captured,n.in_archive_since)+INTERVAL '365 days')
-         AND NOT (cast(date_part('year',{final_date}) AS INT)%2=1 AND substr(cast({final_date} AS VARCHAR),6,5)='01-03')
-         THEN cast((cast(date_part('year',{final_date}) AS INT)-CASE WHEN substr(cast({final_date} AS VARCHAR),6,5)<'01-03' THEN 1 ELSE 0 END-1789)/2+1 AS SMALLINT) END) AS congress,
+        {congress} AS congress,
         (r.hidden OR (n.format='html' AND (regexp_like(coalesce(t.title,''),'(?i)^(?:error\\s*[|:-]|page not found\\b|404(?:\\s*[|:-]|\\s+(?:error|page\\s+not\\s+found|not\\s+found)\\b|\\s*$)|not found\\s*[|:-]|file not found\\b)') OR regexp_like(coalesce(pm.description,''),'(?i)^\\s*page not found\\b')))) IS TRUE AS hidden,r.note AS review_note,r.decided_at AS review_decided_at,x.removed_on,
         {final_date} AS document_date,
         {final_source} AS document_date_source,
@@ -3870,7 +3892,7 @@ def build_prepared_release(prepared,*,engine,output,root=ROOT,emit_debug_evidenc
         ]
     if prepared.get('explorer_inputs'):meta_queries+=meta_explorer
     meta_queries += org_meta_queries
-    manifest=_execute(inputs,steps,output=output,scratch=scratch,engine=engine,
+    manifest=_execute(inputs,steps,as_of=as_of,output=output,scratch=scratch,engine=engine,
         # A real file's copy URLs, and a landing page's (ct-m878: its request URL too) on the document it names.
         lookup_extra="""SELECT o.list_row,a.url FROM source_addresses a JOIN (
             SELECT source_id,component FROM document_members WHERE is_real_file

@@ -33,9 +33,9 @@ Coverage: Date bounds span accepted document dates only and Congress bounds skip
 | `document_family` | `list<dict>` | no | Filename document families |
 | `committee_keys` | `list<dict>` | no | Congress.gov committee system codes |
 | `chambers` | `list<dict>` | no | Chambers associated with the document |
-| `congress` | `int16` | yes | Congress number when unambiguous |
+| `congress` | `int16` | yes | Congress number from the 74th through the Congress in session two years after the UTC build date. Modern HHRG names cannot identify a Congress before the 90th. |
 | `format` | `dict` | no | Original file format |
-| `document_date` | `date32` | yes | Date of the document as read; document_date_status says whether it is accepted or suspect |
+| `document_date` | `date32` | yes | Document date from March 4, 1789 through two years after the UTC build date. Source readings retain the original values. |
 | `document_date_status` | `dict` | yes | accepted, or suspect for a filename date more than 30 days after first_captured or outside the tagged Congress's years (one year of margin); document_date keeps the literal reading either way; null when undated |
 | `first_captured` | `date32` | yes | First good fetch date |
 | `date_kind` | `dict` | no | Basis of the archive date |
@@ -102,7 +102,7 @@ Coverage: Date bounds span accepted document dates only and Congress bounds skip
 | `publisher_labels` | `list<dict>` | no | The page's declared sections (article:section, articleSection) as stated |
 | `page_metadata` | `list<struct<field dict,value string,format dict,path string,date date32,precision dict,resolved string,selected boolean,context_url string>>` | no | Publisher declarations with literal value, selection status and JSON Pointer into the pinned reading. Distinct literals for a field show a conflict. Declared addresses carry each qualifying capture URL and resolution against that address. A missing context or a detail size limit leaves resolutions empty. |
 | `main_content` | `struct<outcome dict,selector string,text_sha256 string,text_bytes int32,snippet string,reader_version string,reading_status string,reason string,facts_limited boolean,text_available boolean,decision_id string,evidence_limited boolean>` | yes | Publisher-marked text preview and citation. Outcome distinguishes marked text, short marked text, fallback to the saved page, a failed reading, a recorded unreadable decision, exclusion, and an unattempted reading. The original body and reader version identify the source. The selector locates marked text. decision_id identifies a recorded unreadable decision. evidence_limited signals that the size limit omitted publisher evidence. |
-| `selected_text` | `string` | yes | Bounded plain text from the cited marked element. Load only on request. Its SHA-256 and length are in main_content. The original remains available for larger or unselected pages. |
+| `selected_text` | `string` | yes | Bounded plain text from the cited marked element with common personal webmail and residential contact details masked. Load only on request. The digest and byte count describe the published text. The saved body retains the original. |
 | `filename` | `string` | no | Displayed filename |
 | `title` | `string` | yes | Document or publisher title when known |
 | `print_number` | `string` | yes | Official hearing print number (such as S. Hrg. 117-336 or Serial No. 115-3) from GovInfo MODS preferredCitation or Content Details when known |
@@ -110,9 +110,9 @@ Coverage: Date bounds span accepted document dates only and Congress bounds skip
 | `document_family` | `list<dict>` | no | Filename document families |
 | `committee_keys` | `list<dict>` | no | Congress.gov committee system codes |
 | `chambers` | `list<dict>` | no | Chambers associated with the document |
-| `congress` | `int16` | yes | Congress number when unambiguous |
+| `congress` | `int16` | yes | Congress number from the 74th through the Congress in session two years after the UTC build date. Modern HHRG names cannot identify a Congress before the 90th. |
 | `format` | `dict` | no | Original file format |
-| `document_date` | `date32` | yes | Date of the document as read; document_date_status says whether it is accepted or suspect |
+| `document_date` | `date32` | yes | Document date from March 4, 1789 through two years after the UTC build date. Source readings retain the original values. |
 | `document_date_status` | `dict` | yes | accepted, or suspect for a filename date more than 30 days after first_captured or outside the tagged Congress's years (one year of margin); document_date keeps the literal reading either way; null when undated |
 | `first_captured` | `date32` | yes | First good fetch date |
 | `date_kind` | `dict` | no | Basis of the archive date |
@@ -161,8 +161,8 @@ Nullability: Nullability transcribes data model §8.1 (list and detail bullets).
 - `main_content.outcome`: Recorded main-content result: marked, marked_no_content, fallback, failed, none, unreadable or unread.
 - `main_content.selector`: XPath or JSON Pointer identifying the selected content, when supplied by the reader.
 - `main_content.text_sha256`: SHA-256 digest of the selected text encoded as UTF-8, when supplied.
-- `main_content.text_bytes`: Text byte count supplied by the HTML metadata reading.
-- `main_content.snippet`: Bounded text head retained for marked or marked_no_content readings.
+- `main_content.text_bytes`: UTF-8 byte count of the published text when available, otherwise the count from the reading.
+- `main_content.snippet`: Bounded preview with the same contact masking as selected_text for marked or marked_no_content readings.
 - `main_content.reader_version`: Parser version of the selected HTML metadata reading or unreadable decision.
 - `main_content.reading_status`: Status of the selected reading, or unreadable when supported by an unreadable decision.
 - `main_content.reason`: Reader result reason or qualified unreadable decision reason.
@@ -493,7 +493,7 @@ Coverage: A committee member's opening statement stays a member_appearance when 
 | `panel` | `string` | yes | Panel heading or label |
 | `panel_order` | `int16` | yes | 1-based panel order within the occasion |
 | `display_order` | `int16` | yes | 1-based witness display order within the occasion or panel |
-| `witness_type` | `dict` | yes | Witness classification: the source's (house_xml's own witness type), for GovInfo prints statement_for_record, member_statement or record_material when the entry is a statement, not a witness, and member_appearance when the archive matched a sitting Member of Congress acting officially (matched_bioguide_id, match_basis), or member_statement when that Member sits, by the pinned rosters, on the hearing's committee or its parent committee in the Congress of the hearing and the row says opening statement (a committee member's own opening statement). For member_appearance rows, and member_statement rows with a matched_bioguide_id, this is the archive's classification and replaces the source's value, which stays in the appearance record (appearance_records lake, witness_type) and the raw source body (record_sha). The archive assigns member_statement to named Senate Banking cards under the publisher’s Majority Statements or Minority Statements heading. directory_evidence marks a directory card. postponed_listing marks a named roster on a verified postponed notice. written_statement identifies a reviewed written submission when another person testified. Directory cards, postponed notices and these submissions preserve the source and contribute zero appearances or hearings. |
+| `witness_type` | `dict` | yes | The archive keeps non-person labels as record_material for source evidence and excludes them from person assignment. GovInfo statements may be statement_for_record or member_statement. The archive uses member_appearance for a sitting Member acting officially and member_statement for an opening statement by a Member on the hearing committee or its parent committee, using the rosters for that Congress. For member_appearance rows, and member_statement rows with a matched_bioguide_id, this is the archive's classification and replaces the source's value, which stays in the appearance record (appearance_records lake, witness_type) and the raw source body (record_sha). The archive assigns member_statement to named Senate Banking cards under the publisher’s Majority Statements or Minority Statements heading. directory_evidence marks a directory card. postponed_listing marks a named roster on a verified postponed notice. written_statement identifies a reviewed written submission when another person testified. Directory cards, postponed notices and these submissions preserve the source and contribute zero appearances or hearings. |
 | `testified` | `boolean` | yes | Whether the witness testified |
 | `bioguide_id` | `dict` | yes | Bioguide identifier the publisher states for the witness (house_xml); never inferred |
 | `superseded_by` | `string` | yes | witness_key of the same person stated on the same meeting by a higher-ranked source (source priority, then record); null for the row to show |

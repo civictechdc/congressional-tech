@@ -5,7 +5,7 @@
  "lockfile_digest": "adc74b4f60c7665b68d8a30387f0066bd80e62ba6fc772d9433f68870a3af779",
  "origin": {
   "pin": {
-   "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/r1b-run/candidate-8addb2dc/after-video/final-run-pinned/work/producers/meeting_records.json",
+   "path": ".cache/archive-release/r1b-run/candidate-8addb2dc/after-video/final-run-pinned/work/producers/meeting_records.json",
    "sha256": "48d2bd2ba9f9ae6ac4dc8c13bd0b19d644ed3e022f5a5c98462797026ea06d6e",
    "size": 817
   },
@@ -20,7 +20,7 @@
    "run_identity": "9aee10becdd5f6ef4f847eb97cc44df79442074c52aafac3e7d6a2b33ae2d3ce",
    "selector": {
     "kind": "native_table",
-    "metadata_location": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/r1b-run/candidate-8addb2dc/after-video/final-run-pinned/lake/meeting_records/metadata/00001-bbb2264c-986e-4936-8b5e-8ba0a0079522.metadata.json",
+    "metadata_location": ".cache/archive-release/r1b-run/candidate-8addb2dc/after-video/final-run-pinned/lake/meeting_records/metadata/00001-bbb2264c-986e-4936-8b5e-8ba0a0079522.metadata.json",
     "schema_id": 0,
     "snapshot": 466317568835851578,
     "table_uuid": "01a1a24a-bffa-7178-9847-d3418f6ba11a"
@@ -36,7 +36,7 @@
   "table_uuid": "01a1a35e-326a-7a31-9723-4ca2ce8f2fc1"
  },
  "source": {
-  "path": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/r1b-run/candidate-8addb2dc/after-video/final-run-pinned/basin-import/meeting_records.parquet",
+  "path": ".cache/archive-release/r1b-run/candidate-8addb2dc/after-video/final-run-pinned/basin-import/meeting_records.parquet",
   "sha256": "1cdf2ea06e783b73986ce663cc6a304608b801305d5ada83d22d16477de5fb07",
   "size": 6309023
  },

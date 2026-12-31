@@ -177,6 +177,78 @@ def test_a_description_repeated_across_one_hosts_bodies_is_a_template(tmp_path):
     assert described['other'] == 'Shared footer text' and {described[k] for k, *_ in documents} == {None}
 
 
+def test_public_text_masks_personal_contacts_and_keeps_official_and_legislative_text(tmp_path):
+    domains = ('gmail.com', 'yahoo.com', 'hotmail.com', 'aol.com', 'outlook.com', 'icloud.com', 'comcast.net', 'verizon.net')
+    emails = [f'fixture+case@{domain.upper()}' for domain in domains]
+    phone = ' '.join(['(202)', '555-0100'])
+    street = ' '.join(['123', 'Example Lane'])
+    office = 'Office: (202) ' + '555-0101'
+    official = ' '.join('info@fixture.' + suffix for suffix in ('gov', 'mil', 'edu'))
+    bill = 'H.R. 1234 and 42 U.S.C. § 1983, reference ' + '202' + '5550102'
+    public_line = 'Phone: (202) ' + '555-0103'
+    text = (f'Home address: {street}, Example, NY 00000 Phone: {phone} {office} {official} {bill} '
+            f'Mobile: {phone} {street} Apt. 2 ' + ' '.join(emails) + ' ' + public_line)
+    body = page(body=f'<div property="content:encoded"><p>{text}</p></div>')
+    result = run(tmp_path, [('contact', body, 'https://fixture.test/contact', 'html')], [body], queries=[
+        dict(name='published', sql="""SELECT selected_text, main_content['snippet'] AS snippet,
+            main_content['text_bytes'] AS bytes, main_content['text_sha256'] AS digest FROM document_page_metadata""")])
+    row, = result['published']
+    public = row['selected_text']
+    assert public.count('[email redacted]') == len(domains)
+    for value in (public, row['snippet']):
+        assert street not in value and phone not in value and 'fixture+case' not in value
+    assert public.count('[phone redacted]') == public.count('[address redacted]') == 2
+    for control in (office, official, bill, public_line):
+        assert control in public
+    assert row['digest'] == hashlib.sha256(public.encode()).hexdigest()
+    assert row['bytes'] == len(public.encode())
+
+
+def test_public_contacts_mask_only_the_contact_fields(tmp_path):
+    switchboard = '(202) ' + '224-3121'
+    unchanged = [
+        'In my 2024 meeting with Dr. Jones, we discussed Medicare.',
+        'During my 2023 trip to St. Louis, residents spoke out.',
+        'My 2024 testimony before the Supreme Court addressed voting rights.',
+        'In my 20 years working this way, I have never seen such delays.',
+        'The Veterans Home 100 miles from St. Paul serves 500 veterans.',
+        f'My 2022 hearing took place. Phone: {switchboard}',
+        'In 2024 the Supreme Court, Unit 3 issued a ruling.',
+        '2024 Supreme Court, Unit 3',
+        'Contact staff at ' + 'staff@' + 'gmail.com.gov',
+    ]
+    jane, alice = (name + '@' + 'gmail.com' for name in ('jane', 'alice'))
+    street = '123 ' + 'Main Street'
+    short_street = street.replace('Street', 'St.')
+    court = '123 ' + 'Oak Court'
+    home = '(703) ' + '555-0142'
+    cell = '(202) ' + '555-0199'
+    first, second = ('(202) ' + digits for digits in ('555-0100', '555-0101'))
+    cases = [(text, text) for text in unchanged] + [
+        (f'Contact me at {jane}, Cell: {cell}.', 'Contact me at [email redacted], Cell: [phone redacted].'),
+        (f'Home phone: {home} for callback.', 'Home phone: [phone redacted] for callback.'),
+        (f'Home address: {short_street} Home: {first}, Mobile: {second}',
+         'Home address: [address redacted] Home: [phone redacted], Mobile: [phone redacted]'),
+        (f'Personal phone: {first} Personal cell: {second}',
+         'Personal phone: [phone redacted] Personal cell: [phone redacted]'),
+        (f'Reply to {alice}--thank you', 'Reply to [email redacted]--thank you'),
+        (f'Reply to {alice}..', 'Reply to [email redacted]..'),
+        (f'{jane}. {street}', '[email redacted]. [address redacted]'),
+        (f'{street}, Washington, DC 20001 | {jane}', '[address redacted], Washington, DC 20001 | [email redacted]'),
+        (f'{court}, Washington, DC 20001 | {jane}', '[address redacted], Washington, DC 20001 | [email redacted]'),
+        (f'Home: {street}, Cell: {cell} Office: {switchboard}',
+         f'Home: [address redacted], Cell: [phone redacted] Office: {switchboard}'),
+    ]
+    bodies = [page(body=f'<div property="content:encoded"><p>{text}</p></div>') for text, _ in cases]
+    docs = [(str(i), body, f'https://fixture.test/{i}', 'html') for i, body in enumerate(bodies)]
+    rows = run(tmp_path, docs, bodies, queries=[dict(name='masked', sql="""
+        SELECT doc_key,selected_text,main_content['snippet'] AS snippet FROM document_page_metadata""")])['masked']
+    assert len(rows) == len(cases)
+    for row in rows:
+        expected = cases[int(row['doc_key'])][1]
+        assert row['selected_text'] == row['snippet'] == expected, row['doc_key']
+
+
 def test_dates_labels_and_main_content(tmp_path):
     from congress_api.models.html_metadata import SNIPPET_CHARS
     marked = (Path(__file__).parents[2] / 'congress_api/tests/fixtures/html_metadata/marked-testimony.html').read_bytes()

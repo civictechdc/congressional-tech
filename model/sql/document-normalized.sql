@@ -57,10 +57,14 @@ SELECT d.document_id AS doc_key,true AS body_expected,s.can_download,
   ),make_array(''))
  ))) AS chambers,
  cast(coalesce(
-  fc.congress,x.congress,ml.congress,
-  try_cast((regexp_match(coalesce(CASE WHEN NOT coalesce(pk.bill_package_conflict,false) AND NOT coalesce(bd.package_withheld,false) THEN coalesce(pk.package_id,x.package_id) END,''),'(?i)^(?:CHRG|CRPT|CPRT|CDOC|BILLS)-([1-9][0-9]{0,2})'))[1] AS INT)
+  {{SAVED_CONGRESS}},{{COPY_CONGRESS}},{{MEETING_CONGRESS}},
+  {{PACKAGE_CONGRESS}}
  ) AS SMALLINT) AS congress,s.format,
- fc.filename_date AS fc_date,a.content_date,ml.meeting_date,pmf.mods_date,x.filename_date AS x_date,
+ CASE WHEN fc.filename_date {{DATE_LIMIT}} THEN fc.filename_date END AS fc_date,
+ CASE WHEN a.content_date {{DATE_LIMIT}} THEN a.content_date END AS content_date,
+ CASE WHEN ml.meeting_date {{DATE_LIMIT}} THEN ml.meeting_date END AS meeting_date,
+ CASE WHEN pmf.mods_date {{DATE_LIMIT}} THEN pmf.mods_date END AS mods_date,
+ CASE WHEN x.filename_date {{DATE_LIMIT}} THEN x.filename_date END AS x_date,
  cast(m.first_fetched AS DATE) AS first_captured,
  CASE WHEN m.first_fetched IS NOT NULL THEN 'captured' WHEN m.in_archive_since IS NOT NULL THEN 'import_day' ELSE 'unknown' END AS date_kind,
  'original' AS saved_kind,false AS hidden,

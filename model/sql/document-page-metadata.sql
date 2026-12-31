@@ -12,11 +12,59 @@ WITH content AS (
  FROM (SELECT body_sha,unnest(fields) AS f FROM html_metadata_readings)
  WHERE starts_with(f['field'],'main_content:') OR f['field']='detail_facts_limit' GROUP BY body_sha
 ),
-reading AS (
+raw_reading AS (
  -- A reading without a main-content outcome (reader error, size limit) is failed, not unread.
  SELECT h.body_sha,h.parser_version,h.status,h.base_href,h.text_bytes,h.text_head,coalesce(c.outcome,'failed') AS outcome,
   c.selector,c.text_sha256,c.selected_text,coalesce(c.reason,h.error_type) AS reason,c.detail_facts_limit
  FROM html_metadata_readings h LEFT JOIN content c ON c.body_sha=h.body_sha
+),
+-- Ring 0 affects the public text and snippet only. The raw reading and saved body
+-- remain the evidence. Work on the snippet alone if the reader omitted a long body.
+mail AS (
+ SELECT *,regexp_replace(coalesce(selected_text,text_head),
+  '(?i)[a-z0-9.!#$%&''*+/=?^_\x60{|}~-]+@(?:(?:gmail|yahoo|hotmail|aol|outlook|icloud)\.com|(?:comcast|verizon)\.net)(--|\.\.|[.,]?(?:[^a-z0-9_.-]|$))',
+  '[email redacted]\1','g') AS masked_mail
+ FROM raw_reading
+),
+residence AS (
+ -- Require an address label or a preceding personal mailbox. In particular,
+ -- "my" and "home" occur routinely in testimony before a number or year.
+ SELECT *,regexp_replace(masked_mail,
+  '(?i)(\b(?:(?:home|residential|residence|personal|my)\s+(?:street\s+)?address\s*[:=-]?|(?:home|residence|residential)\s*:)\s*|\[email redacted\][\s.,|;-]+(?:address:?\s*)?)\b[0-9]{1,6}\s+(?:\d*\p{L}[\p{L}0-9.''-]*\s+){1,5}(?:street|st|road|rd|avenue|ave|lane|ln|drive|dr|boulevard|blvd|court|ct|way|place|pl|terrace|trail|circle|parkway|pkwy)\b\.?(?:[ ,]+(?:apt\.?|apartment|unit|#)\s*#?[\w-]+)?',
+  '\1[address redacted]','g') AS masked_home
+ FROM mail
+),
+unlabelled AS (
+ -- Without a label require a street name and either an apartment or a
+ -- following personal mailbox. Exclude Court only from the Unit branch
+ -- so a court's numbered unit cannot be mistaken for an apartment.
+ SELECT *,regexp_replace(masked_home,
+  '(?i)\b[0-9]{1,6}\s+(?:\d*(?-i:\p{Lu})[\p{L}0-9.''-]*\s+){1,5}(?:(?:street|st|road|rd|avenue|ave|lane|ln|drive|dr|boulevard|blvd|ct|way|place|pl|terrace|trail|circle|parkway|pkwy)\b\.?[ ,]+unit\s*#?[\w-]+|(?:street|st|road|rd|avenue|ave|lane|ln|drive|dr|boulevard|blvd|court|ct|way|place|pl|terrace|trail|circle|parkway|pkwy)\b\.?(?:[ ,]+(?:apt\.?|apartment)\s*#?[\w-]+|([,\s]+[\p{L} .-]{1,40},?\s+[a-z]{2}\s+\d{5}(?:-\d{4})?)?([\s.,|;-]+\[email redacted\])))',
+  '[address redacted]\1\2','g') AS masked_address
+ FROM residence
+),
+personal_phones AS (
+ -- Match each explicit personal label independently, including consecutive
+ -- fields and phones listed before a street address or after an email.
+ SELECT *,regexp_replace(masked_address,
+  '(?i)(\b(?:(?:home|personal)\s+(?:phone|tel(?:ephone)?|cell|mobile)|(?:cell|mobile)(?:\s*phone)?|home\s*:)\s*[:.-]?\s*)(?:\+?1[ .-]?)?(?:\([2-9]\d{2}\)|[2-9]\d{2})[ .-]?\d{3}[ .-]?\d{4}\b',
+  '\1[phone redacted]','g') AS masked_personal
+ FROM unlabelled
+),
+contacts AS (
+ -- An unqualified Phone field needs the stronger signal of a home address.
+ SELECT *,regexp_replace(masked_personal,
+  '(?i)(\[address redacted\](?:[,\s]+[\p{L} .-]{1,40},?\s+[a-z]{2}\s+\d{5}(?:-\d{4})?)?[\s,;|.-]*(?:(?:phone|tel(?:ephone)?)\s*[:.-]?\s*)?)(?:\+?1[ .-]?)?(?:\([2-9]\d{2}\)|[2-9]\d{2})[ .-]?\d{3}[ .-]?\d{4}\b',
+  '\1[phone redacted]','g') AS public_text
+ FROM personal_phones
+),
+reading AS (
+ SELECT * EXCLUDE(text_sha256,text_bytes,text_head,selected_text),
+  CASE WHEN selected_text IS NOT NULL THEN encode(sha256(public_text),'hex') ELSE text_sha256 END AS text_sha256,
+  CASE WHEN selected_text IS NOT NULL THEN cast(octet_length(public_text) AS INT) ELSE text_bytes END AS text_bytes,
+  CASE WHEN public_text<>coalesce(selected_text,text_head) THEN substr(public_text,1,280) ELSE text_head END AS text_head,
+  CASE WHEN selected_text IS NOT NULL THEN public_text END AS selected_text
+ FROM contacts
 ),
 decisions AS (
  SELECT u.body_sha256,u.id,u.parser_version,u.reason,row_number() OVER (

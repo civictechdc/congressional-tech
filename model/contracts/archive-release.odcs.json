@@ -272,7 +272,7 @@
           },
           "physicalType": "Int16",
           "required": false,
-          "description": "Congress number when unambiguous"
+          "description": "Congress number from the 74th through the Congress in session two years after the UTC build date. Modern HHRG names cannot identify a Congress before the 90th."
         },
         {
           "name": "format",
@@ -296,7 +296,7 @@
           },
           "physicalType": "Date32",
           "required": false,
-          "description": "Date of the document as read; document_date_status says whether it is accepted or suspect"
+          "description": "Document date from March 4, 1789 through two years after the UTC build date. Source readings retain the original values."
         },
         {
           "name": "document_date_status",
@@ -523,6 +523,25 @@
           },
           "required": true,
           "description": "Hex endpoint keys shared by editions"
+        },
+        {
+          "name": "list_row",
+          "logicalType": "integer",
+          "logicalTypeOptions": {
+            "format": "i64"
+          },
+          "physicalType": "Int64",
+          "required": true,
+          "description": "Zero-based release-local physical row position; readers add this column",
+          "customProperties": [
+            {
+              "vendor": "congressional-tech",
+              "property": "virtual",
+              "value": true
+            }
+          ],
+          "primaryKey": true,
+          "primaryKeyPosition": 1
         }
       ],
       "customProperties": [
@@ -1238,13 +1257,13 @@
                 "format": "i32"
               },
               "physicalType": "Int32",
-              "description": "Text byte count supplied by the HTML metadata reading."
+              "description": "UTF-8 byte count of the published text when available, otherwise the count from the reading."
             },
             {
               "name": "snippet",
               "logicalType": "string",
               "physicalType": "Utf8",
-              "description": "Bounded text head retained for marked or marked_no_content readings."
+              "description": "Bounded preview with the same contact masking as selected_text for marked or marked_no_content readings."
             },
             {
               "name": "reader_version",
@@ -1304,7 +1323,7 @@
           "logicalType": "string",
           "physicalType": "Utf8",
           "required": false,
-          "description": "Bounded plain text from the cited marked element. Load only on request. Its SHA-256 and length are in main_content. The original remains available for larger or unselected pages."
+          "description": "Bounded plain text from the cited marked element with common personal webmail and residential contact details masked. Load only on request. The digest and byte count describe the published text. The saved body retains the original."
         },
         {
           "name": "filename",
@@ -1423,7 +1442,7 @@
           },
           "physicalType": "Int16",
           "required": false,
-          "description": "Congress number when unambiguous"
+          "description": "Congress number from the 74th through the Congress in session two years after the UTC build date. Modern HHRG names cannot identify a Congress before the 90th."
         },
         {
           "name": "format",
@@ -1447,7 +1466,7 @@
           },
           "physicalType": "Date32",
           "required": false,
-          "description": "Date of the document as read; document_date_status says whether it is accepted or suspect"
+          "description": "Document date from March 4, 1789 through two years after the UTC build date. Source readings retain the original values."
         },
         {
           "name": "document_date_status",
@@ -4268,7 +4287,7 @@
             }
           ],
           "required": false,
-          "description": "Witness classification: the source's (house_xml's own witness type), for GovInfo prints statement_for_record, member_statement or record_material when the entry is a statement, not a witness, and member_appearance when the archive matched a sitting Member of Congress acting officially (matched_bioguide_id, match_basis), or member_statement when that Member sits, by the pinned rosters, on the hearing's committee or its parent committee in the Congress of the hearing and the row says opening statement (a committee member's own opening statement). For member_appearance rows, and member_statement rows with a matched_bioguide_id, this is the archive's classification and replaces the source's value, which stays in the appearance record (appearance_records lake, witness_type) and the raw source body (record_sha). The archive assigns member_statement to named Senate Banking cards under the publisher’s Majority Statements or Minority Statements heading. directory_evidence marks a directory card. postponed_listing marks a named roster on a verified postponed notice. written_statement identifies a reviewed written submission when another person testified. Directory cards, postponed notices and these submissions preserve the source and contribute zero appearances or hearings."
+          "description": "The archive keeps non-person labels as record_material for source evidence and excludes them from person assignment. GovInfo statements may be statement_for_record or member_statement. The archive uses member_appearance for a sitting Member acting officially and member_statement for an opening statement by a Member on the hearing committee or its parent committee, using the rosters for that Congress. For member_appearance rows, and member_statement rows with a matched_bioguide_id, this is the archive's classification and replaces the source's value, which stays in the appearance record (appearance_records lake, witness_type) and the raw source body (record_sha). The archive assigns member_statement to named Senate Banking cards under the publisher’s Majority Statements or Minority Statements heading. directory_evidence marks a directory card. postponed_listing marks a named roster on a verified postponed notice. written_statement identifies a reviewed written submission when another person testified. Directory cards, postponed notices and these submissions preserve the source and contribute zero appearances or hearings."
         },
         {
           "name": "testified",

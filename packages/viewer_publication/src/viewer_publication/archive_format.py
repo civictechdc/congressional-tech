@@ -1,4 +1,6 @@
 """Shared native release layout; application models supply complete document rows."""
+from calendar import monthrange
+from datetime import UTC, date, datetime, timedelta
 from hashlib import md5, sha256
 from congress_shared.custody import write_atomic_bytes
 
@@ -91,10 +93,65 @@ DETAIL_COLUMNS = ['link_key', 'saved_body', 'saved_suffix', 'saved_media_type', 
     'src_start', 'src_len', 'rec_start', 'rec_len', 'alternates', 'package_id', 'facts', *PAGE_COLUMNS]
 
 
+def document_as_of(value=None):
+    """Take the UTC calendar day once, before any work on the release."""
+    if value is None:
+        return datetime.now(UTC).date()
+    if isinstance(value, datetime):
+        if value.tzinfo is None:
+            raise ValueError('A release timestamp must specify a timezone')
+        return value.astimezone(UTC).date()
+    if not isinstance(value, date):
+        raise ValueError('Expected a release date')
+    return value
+
+
+def document_limits(as_of=None):
+    """Use the same two-year horizon for dates and Congresses, including leap days."""
+    day = document_as_of(as_of)
+    last = day.replace(year=day.year + 2, day=min(day.day, monthrange(day.year + 2, day.month)[1]))
+    congress = 1 + ((last - timedelta(days=2)).year - 1789) // 2
+    return f"BETWEEN 74 AND {congress}", f"BETWEEN DATE '1789-03-04' AND DATE '{last.isoformat()}'"
+
+
+def checked_congress(number, day, filename, limits):
+    """Allow historical prints back to the inference floor. HHRG is a modern convention."""
+    congress, dates = limits
+    return f"""CASE WHEN {number} {congress} AND ({number}>=90 OR (
+        NOT regexp_like(coalesce({filename},''),'(?i)(^|[.])hhrg-')
+        AND ({day} IS NULL OR {day} NOT {dates}
+             OR date_part('year',{day}) BETWEEN 2*{number}+1786 AND 2*{number}+1790)))
+        THEN {number} END"""
+
+
+def document_sql(name, *, root=ROOT, as_of):
+    """Validate source candidates before ranking, aggregation and fallback selection."""
+    limits = document_limits(as_of)
+    congress, dates = limits
+    sql = (Path(root) / 'model/sql' / (name + '.sql')).read_text()
+    if '{{PACKAGE_CONGRESS}}' in sql:
+        package = ('a.package_id' if name == 'document-recovery-normalized' else
+                   'CASE WHEN NOT coalesce(pk.bill_package_conflict,false) AND NOT coalesce(bd.package_withheld,false) '
+                   'THEN coalesce(pk.package_id,x.package_id) END')
+        number = (f"try_cast((regexp_match(coalesce({package},''),"
+                  "'(?i)^(?:CHRG|CRPT|CPRT|CDOC|BILLS)-([1-9][0-9]{0,2})'))[1] AS INT)")
+        sql = sql.replace('{{PACKAGE_CONGRESS}}', f'CASE WHEN {number} {congress} THEN {number} END')
+    return (sql.replace('{{DATE_LIMIT}}', dates)
+            .replace('{{READING_CONGRESS}}', checked_congress('f.congress', 'f.filename_date', 'f.congress_name', limits))
+            .replace('{{LINK_CONGRESS}}', checked_congress('a.congress', 'a.filename_date', 'f.filename', limits))
+            .replace('{{COPY_CONGRESS}}', checked_congress('x.congress', 'x.filename_date', 'x.filename', limits))
+            .replace('{{SAVED_CONGRESS}}', checked_congress('fc.congress', 'fc.filename_date', 's.filename', limits))
+            .replace('{{MEETING_CONGRESS}}', checked_congress('ml.congress', 'ml.meeting_date', 'NULL', limits)))
+
+
+def document_filename_sql(root=ROOT, *, as_of=None):
+    return document_sql('document-filename-facts', root=root, as_of=as_of)
+
+
 # A filename date is suspect when it is more than 30 days after the archive's first capture
 # (committees post hearing documents ahead of the hearing date), or its year falls outside the
 # tagged Congress's two years with one year of margin (Congress n begins in 1789+2(n-1)).
-# Content and meeting dates are always accepted. The literal date stays in document_date.
+# This status applies only after removing out-of-range dates from every source.
 DOCUMENT_DATE_STATUS = """CASE WHEN document_date IS NULL THEN NULL
     WHEN document_date_source='filename' AND (document_date>first_captured+INTERVAL '30 days' OR (congress IS NOT NULL AND (
         date_part('year',document_date)<1789+2*(cast(congress AS INT)-1)-1
@@ -174,12 +231,25 @@ CORE_RELATIONS = {'list': 'ordered', 'detail': 'details', 'links': 'links', 'url
     'sources': 'source_rows', 'recoveries': 'recovery_rows'}
 
 
-def _core(steps, output,*,lookup_extra=None):
+def _core(steps, output,*,lookup_extra=None, as_of=None):
     order = ['filename', 'document_date', 'first_captured', 'doc_key']
     detail_inputs = ','.join('o.'+name for name in dict.fromkeys([*order,*LIST_COLUMNS,'list_row',
         'document_date_source','document_date_status','title_source','in_archive_since','removed_on','review_note','review_decided_at',
         'alternates','package_id','facts',*PAGE_COLUMNS]))
-    steps += [_step('ordered', f"SELECT *,{DOCUMENT_DATE_STATUS} AS document_date_status,cast(row_number() OVER(ORDER BY filename,document_date NULLS LAST,first_captured NULLS LAST,doc_key)-1 AS INT) AS list_row FROM normalized", materialize=True),
+    # Also cover recovered copies, package IDs and inferred dates. Sort on the
+    # published values so list_row stays aligned with both native exports.
+    limits = document_limits(as_of)
+    congress = checked_congress("congress", "document_date", "filename", limits)
+    _, cutoff = limits
+    steps += [_step('ordered', f"""WITH checked AS (
+            SELECT * EXCLUDE(congress,document_date,document_date_source),
+                {congress} AS congress,
+                CASE WHEN document_date {cutoff} THEN document_date END AS document_date,
+                CASE WHEN document_date {cutoff} THEN document_date_source END AS document_date_source
+            FROM normalized)
+        SELECT *,{DOCUMENT_DATE_STATUS} AS document_date_status,
+            cast(row_number() OVER(ORDER BY filename,document_date NULLS LAST,first_captured NULLS LAST,doc_key)-1 AS INT) AS list_row
+        FROM checked""", materialize=True),
         _step('source_rows', """SELECT o.list_row,s.*,cast(row_number() OVER(PARTITION BY o.list_row ORDER BY s.is_saved DESC,s.first_seen NULLS LAST,s.url,s.member_path NULLS LAST)-1 AS INT) AS ordinal,
             cast(row_number() OVER(ORDER BY o.list_row,s.is_saved DESC,s.first_seen NULLS LAST,s.url,s.member_path NULLS LAST)-1 AS INT) AS source_index
             FROM (SELECT doc_key,list_row FROM ordered) o JOIN source_input s ON s.doc_key=o.doc_key""", materialize=True),
@@ -271,13 +341,13 @@ SPICY_PRODUCER_FAMILIES = {
 }
 
 
-def _execute(inputs, steps, *, output, scratch, engine, origin, auxiliary=None, capture_scope=None, extra_outputs=(), diagnostics=(), metadata_queries=(), content_files=None, lookup_extra=None, entity_digests=None):
+def _execute(inputs, steps, *, as_of=None, output, scratch, engine, origin, auxiliary=None, capture_scope=None, extra_outputs=(), diagnostics=(), metadata_queries=(), content_files=None, lookup_extra=None, entity_digests=None):
     output.mkdir(parents=True, exist_ok=False)
     # DocSpec owns ordering, key validation and the native result. Its export
     # profiles cannot emit page statistics on every leaf of a bounded group.
     sorted_dir = scratch / 'sorted-release'
     sorted_dir.mkdir()
-    outputs = _core(steps, sorted_dir,lookup_extra=lookup_extra)
+    outputs = _core(steps, sorted_dir,lookup_extra=lookup_extra, as_of=as_of)
     # Entity files and the capture fixture have their full declared schema,
     # including when this documents-only input provides no rows for them.
     aux_items = list(_auxiliary() if auxiliary is None else auxiliary)
