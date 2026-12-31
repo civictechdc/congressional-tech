@@ -827,7 +827,9 @@ def test_bounded_export_round_trips_through_pointer_and_readers(tmp_path):
                                 versions=VERSIONS, max_shard_bytes=limit)
     assert pointer['version'] == 2 and 'key' not in pointer and len(pointer['shards']) > 1
     assert not (work / 'export.parquet').exists()
+    (work / 'export.parquet').write_bytes(b'stale single-file export')
     reader = BodyTextSSOT(work, verify_file_sha256=True)
+    assert reader.export_path == (work / 'current.json').resolve()
     expected = {r['body_sha']: r['text'] for r in rows}
     assert [(r.saved_body, r.text) for r in reader.iter_records()] == list(expected.items())
     assert {k: r.text for k, r in reader.get_many(expected).items()} == expected
@@ -838,11 +840,14 @@ def test_bounded_export_round_trips_through_pointer_and_readers(tmp_path):
         for i in range(group.num_columns):
             col = group.column(i)
             assert col.compression == 'ZSTD' and col.has_offset_index and col.has_column_index and not col.has_dictionary_page
-    stream = spicyengine_release._BodyTextShardStream(reader.export_paths, ['00'])
+    with pytest.raises(ValueError, match='at least one'):
+        spicyengine_release._BodyTextShardStream([], ['00'])
+    stream = spicyengine_release._BodyTextShardStream(tuple(reader.export_paths), ['00'])
     assert stream.next_shard('00')['text'].to_pylist() == list(expected.values())
     bucket = Bucket(page_size=2)
+    stages = []
     kwargs = dict(bucket='archive', export_path=work / 'export.parquet', expected_pointer_etag=None,
-                  journal=lambda stage: None)
+                  journal=stages.append)
     bad = dict(pointer, shards=pointer['shards'][::-1])
     with pytest.raises(ValueError, match='manifest'):
         export.publish(bucket, pointer=bad, **kwargs)
@@ -855,6 +860,8 @@ def test_bounded_export_round_trips_through_pointer_and_readers(tmp_path):
     missing.rename(last)
     export.publish(bucket, pointer=pointer, **kwargs)
     assert set(bucket.objects) == {'derived/body_text/current.json', *(p['key'] for p in pointer['shards'])}
+    assert {stage['key'] for stage in stages if stage['stage'] == 'uploading'} == {p['key'] for p in pointer['shards']}
+    assert all(stage['id'] and stage['key'] in bucket.objects for stage in stages)
     assert bucket.calls[-1][0] == 'put'
     assert body_text_publish.verify_body_text_pointer(bucket, bucket='archive', release_id='a' * 64)[0] == pointer
     binding = archive_ddk_sidecar.validate_body_text_ssot_binding(pointer, release_id='a' * 64, manifest={'files': []})
@@ -870,3 +877,96 @@ def test_single_body_too_large_fails_before_pointer(tmp_path):
         with pytest.raises(ValueError, match='single body_text row'):
             export.export(engine=engine, work=tmp_path / 'export', body_text=source, detail=detail, max_shard_bytes=1)
     assert not (tmp_path / 'export/current.json').exists()
+
+
+def _one_part(work, *, prefix='derived/body_text/', statistics=True):
+    text = 'test'
+    key = digest(text)
+    path = work / 'export.parquet'
+    table = pa.table({'saved_body': [key], 'text': [text], 'page_offsets': [[0]], 'text_sha256': [digest(text)]})
+    pq.write_table(table, path, write_statistics=statistics)
+    facts = export.file_facts(path)
+    name = facts['sha256'] + '.parquet'
+    part = dict(key=prefix + name, sha256=facts['sha256'], bytes=facts['size'], rows=1,
+                footer_sha256=export.footer_sha256(path), first=key.hex(), last=key.hex())
+    path.rename(work / name)
+    pointer = dict(version=2, shards=[part], rows=1, bytes=part['bytes'], sha256=export._shard_digest([part]))
+    (work / 'current.json').write_text(json.dumps(pointer))
+    return pointer
+
+
+@pytest.mark.parametrize('version', [True, False, 2.0])
+def test_export_version_requires_a_json_integer(tmp_path, version):
+    pointer = _one_part(tmp_path) if version == 2 else {'key': 'single.parquet'}
+    with pytest.raises(ValueError, match='version'):
+        export.export_parts(dict(pointer, version=version))
+
+
+def test_shard_without_key_statistics_fails_validation(tmp_path):
+    from viewer_publication.body_text_ssot import verify_ssot_export
+
+    _one_part(tmp_path, statistics=False)
+    with pytest.raises(ValueError, match='statistics'):
+        verify_ssot_export(tmp_path)
+
+
+def test_failed_split_keeps_completed_parts_private(tmp_path, monkeypatch):
+    source = tmp_path / 'export.parquet'
+    pq.write_table(pa.table({'saved_body': [digest('test')], 'text': ['test']}), source)
+    write_parts = export._write_parts
+
+    def interrupted(*args, **kwargs):
+        yield from write_parts(*args, **kwargs)
+        raise RuntimeError('interrupted after first part')
+
+    monkeypatch.setattr(export, '_write_parts', interrupted)
+
+    def split(rows=1):
+        return export._shard_export(source, dict(row_group_rows=1, rows=rows), prefix='test/', limit=1 << 20)
+
+    with pytest.raises(RuntimeError, match='interrupted'):
+        split()
+    assert list(tmp_path.iterdir()) == [source]
+    monkeypatch.setattr(export, '_write_parts', write_parts)
+    with pytest.raises(ValueError, match='rows total'):
+        split(rows=2)
+    assert list(tmp_path.iterdir()) == [source]
+
+    unlink = type(source).unlink
+
+    def fail_after_moves(path, **kwargs):
+        if path == source:
+            raise OSError('source still in use')
+        unlink(path, **kwargs)
+
+    monkeypatch.setattr(type(source), 'unlink', fail_after_moves)
+    with pytest.raises(OSError, match='source still in use'):
+        split()
+    assert list(tmp_path.iterdir()) == [source]
+
+
+def test_custom_prefix_round_trips_through_upload_reuse_and_live_proof(tmp_path):
+    from viewer_publication import body_text_publish
+    from viewer_publication.body_text_ssot import BodyTextSSOT
+
+    prefix = 'fixture/text/'
+    definition = dict(export.load_definition(), prefix=prefix, pointer=prefix + 'current.json')
+    pointer = _one_part(tmp_path, prefix=prefix)
+    assert BodyTextSSOT(tmp_path, prefix=prefix).rows == 1
+    bucket = Bucket()
+    sel_sha = 'a' * 64
+    accepted = dict(identity={'sha256': sel_sha}, versions={'pdf_text': 'v1'},
+                    overrides=[dict(parser='pdf_text', parser_version='ov1')])
+    pin = dict(metadata_location='s3://b/m.json', table_uuid='u', schema_id=0, snapshot=1)
+    detail = dict(sha256='b' * 64, size=1)
+    pointer.update(body_text=pin, selection=accepted['identity'], parser_versions=accepted['versions'],
+                   detail=detail, incremental_versions={}, release_id='c' * 64)
+    export.publish(bucket, bucket='b', export_path=tmp_path / 'export.parquet', pointer=pointer,
+                   expected_pointer_etag=None, journal=lambda stage: None, definition=definition)
+    assert body_text_publish.verify_body_text_pointer(
+        bucket, bucket='b', release_id=pointer['release_id'], definition=definition)[0] == pointer
+    assert body_text_publish._export_is_current(
+        bucket, bucket='b', current_pointer=pointer, release_id=pointer['release_id'], detail_pin=detail,
+        body_text_pin=pin, selection_sha256=sel_sha, incremental_versions={}, definition=definition)
+    assert body_text_publish._live_text_proof(pointer, accepted, sel_sha, prefix=prefix) is not None
+    assert body_text_publish._live_text_proof(pointer, accepted, sel_sha, prefix='wrong/') is None

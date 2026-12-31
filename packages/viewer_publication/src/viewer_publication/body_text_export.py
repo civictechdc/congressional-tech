@@ -20,6 +20,7 @@ Joins keep text off build sides (§6.6, AGENTS.md): the saved-body set and the n
 keys build, the text rows probe. Cost: one pass over the selected text, materialized once to
 scratch and sorted by the writer with spill; the counts read narrow steps.
 """
+from contextlib import ExitStack
 from hashlib import md5, sha256
 import json
 from pathlib import Path
@@ -223,14 +224,19 @@ def _shard_digest(shards):
     return sha256(json.dumps(shards, sort_keys=True, separators=(',', ':')).encode()).hexdigest()
 
 
-def export_parts(pointer, *, prefix='derived/body_text/'):
+def export_parts(pointer, *, prefix=None):
     """Validate a v2 manifest before using its paths, uploading, or retiring anything."""
-    if pointer.get('version', 1) == 1 and 'shards' not in pointer:
+    version = pointer.get('version', 1)
+    if type(version) is not int:  # noqa: E721 - JSON booleans and floats compare equal to integers.
+        raise ValueError('Invalid body_text pointer version')
+    if version == 1 and 'shards' not in pointer:
         return [pointer]
     parts = pointer.get('shards')
-    if (pointer.get('version') != 2 or 'key' in pointer or not isinstance(parts, list)
+    if (version != 2 or 'key' in pointer or not isinstance(parts, list)
             or not parts or pointer.get('sha256') != _shard_digest(parts)):
         raise ValueError('Invalid body_text shard manifest')
+    if prefix is None:
+        prefix = load_definition()['prefix']
     previous = ''
     for part in parts:
         if (not isinstance(part, dict)
@@ -248,7 +254,7 @@ def export_parts(pointer, *, prefix='derived/body_text/'):
     return parts
 
 
-def _write_parts(source, directory, scratch, *, prefix, limit, group_rows, depth=0):
+def _write_parts(source, scratch, *, prefix, limit, group_rows, depth=0):
     """Stream sorted groups. Split again if the closed file (including its footer) overshoots."""
     with pq.ParquetFile(source) as parquet:
         # Decode at most a few of the 15 MiB texts at once. On an overshoot,
@@ -278,25 +284,33 @@ def _write_parts(source, directory, scratch, *, prefix, limit, group_rows, depth
             if size > limit:
                 if rows == 1:
                     raise ValueError('A single body_text row exceeds max_shard_bytes')
-                yield from _write_parts(temp, directory, scratch, prefix=prefix, limit=limit,
+                yield from _write_parts(temp, scratch, prefix=prefix, limit=limit,
                                         group_rows=group_rows, depth=depth + 1)
                 temp.unlink()
                 continue
             digest = sink.sha256.hexdigest()
             name = digest + '.parquet'
-            temp.replace(directory / name)
+            temp.replace(scratch / name)
             yield dict(key=prefix + name, sha256=digest, bytes=size, rows=rows,
-                       footer_sha256=footer_sha256(directory / name), first=first, last=last)
+                       footer_sha256=footer_sha256(scratch / name), first=first, last=last)
 
 
 def _shard_export(output, pointer, *, prefix, limit):
-    with TemporaryDirectory(dir=output.parent) as scratch:
-        parts = list(_write_parts(output, output.parent, Path(scratch), prefix=prefix,
-                                  limit=limit, group_rows=pointer['row_group_rows']))
-    result = {k: v for k, v in pointer.items() if k not in ('key', 'footer_sha256')}
-    result.update(version=2, shards=parts, sha256=_shard_digest(parts), bytes=sum(p['bytes'] for p in parts))
-    export_parts(result, prefix=prefix)
-    output.unlink()
+    with TemporaryDirectory(dir=output.parent) as staging:
+        scratch = Path(staging)
+        parts = list(_write_parts(output, scratch, prefix=prefix, limit=limit,
+                                  group_rows=pointer['row_group_rows']))
+        result = {k: v for k, v in pointer.items() if k not in ('key', 'footer_sha256')}
+        result.update(version=2, shards=parts, sha256=_shard_digest(parts), bytes=sum(p['bytes'] for p in parts))
+        # Keep the source intact and all parts private until the complete manifest passes.
+        with ExitStack() as rollback:
+            for part in export_parts(result, prefix=prefix):
+                name = Path(part['key']).name
+                destination = output.parent / name
+                (scratch / name).replace(destination)
+                rollback.callback(destination.unlink)
+            output.unlink()
+            rollback.pop_all()
     return result
 
 
@@ -417,7 +431,7 @@ def export(*, engine, work, body_text, detail, readings_table=None, unreadable_f
 
 
 def publish(client, *, bucket, export_path, pointer, expected_pointer_etag, journal, pointer_key=None, retire=True,
-            facts=None, max_workers=None):
+            facts=None, max_workers=None, definition=None):
     """HEAD content-addressed key first; upload create-only by single-pass concurrent multipart, then CAS pointer.
 
     Checks ``HEAD`` on ``derived/body_text/<sha256>.parquet`` before reading or uploading so
@@ -430,7 +444,7 @@ def publish(client, *, bucket, export_path, pointer, expected_pointer_etag, jour
     prefix stay intact until promotion.
     """
     from viewer_publication.client import publish_manifest_pointer
-    definition = load_definition()
+    definition = load_definition() if definition is None else definition
     parts = export_parts(pointer, prefix=definition['prefix'])
     outcomes = []
     for part in parts:
@@ -493,7 +507,7 @@ def _upload_part(client, bucket, export_path, pointer, definition, journal, fact
                 facts=transfer_facts,
                 content_type=CONTENT_TYPE,
                 cache_control=IMMUTABLE,
-                record=journal,
+                record=lambda stage: journal(dict(stage, key=pointer['key'])),
                 on_transport=computed.update,
                 **transfer_kwargs,
             )
@@ -615,7 +629,7 @@ def main(argv=None, *, client=None):
         client = client or connect_r2(bucket=bucket, connect_timeout=15, read_timeout=180,
                                       retries={'total_max_attempts': 1})
         result.update(status='published', published=publish(client, bucket=bucket, export_path=work / 'export.parquet',
-            pointer=pointer, expected_pointer_etag=_pointer_etag(client, bucket=bucket, key=definition['pointer']),
+            pointer=pointer, definition=definition, expected_pointer_etag=_pointer_etag(client, bucket=bucket, key=definition['pointer']),
             journal=lambda stage: durable_json(work / 'upload-journal.json', stage)))
     print(json.dumps(result, default=str, sort_keys=True))
     return 0

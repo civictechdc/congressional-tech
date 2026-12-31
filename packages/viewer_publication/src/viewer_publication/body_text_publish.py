@@ -231,7 +231,7 @@ def promote_staged_body_text(client, *, bucket: str, release_id: str, detail_ent
 
 def _export_is_current(client, *, bucket: str, current_pointer: dict | None, release_id: str,
                        detail_pin: dict, body_text_pin: dict, selection_sha256: str,
-                       incremental_versions: dict[str, str]) -> bool:
+                       incremental_versions: dict[str, str], definition: dict | None = None) -> bool:
     if not isinstance(current_pointer, dict):
         return False
     detail = current_pointer.get('detail')
@@ -248,8 +248,9 @@ def _export_is_current(client, *, bucket: str, current_pointer: dict | None, rel
             or current_pointer.get('incremental_versions') != dict(sorted(incremental_versions.items()))):
         return False
     try:
-        parts = body_text_export.export_parts(current_pointer)
-        limit = body_text_export.load_definition()['max_shard_bytes']
+        definition = body_text_export.load_definition() if definition is None else definition
+        parts = body_text_export.export_parts(current_pointer, prefix=definition['prefix'])
+        limit = definition['max_shard_bytes']
         for part in parts:
             key = part.get('key')
             size = part.get('bytes')
@@ -262,7 +263,7 @@ def _export_is_current(client, *, bucket: str, current_pointer: dict | None, rel
     return True
 
 
-def _live_text_proof(live_bt_pointer, accepted, selection_sha256):
+def _live_text_proof(live_bt_pointer, accepted, selection_sha256, *, prefix=None):
     """Build a partition-scoped validation proof from a valid live pointer, or None."""
     from congress_api.lake.reading_versions import WORD_TEXT_PARSERS
 
@@ -271,7 +272,7 @@ def _live_text_proof(live_bt_pointer, accepted, selection_sha256):
             or live_bt_pointer.get('version') not in (1, 2)):
         return None
     try:
-        body_text_export.export_parts(live_bt_pointer)
+        body_text_export.export_parts(live_bt_pointer, prefix=prefix)
     except ValueError:
         return None
     selection_meta = live_bt_pointer.get('selection')
@@ -386,7 +387,7 @@ def sync_and_publish(
         live_bt_pointer, _ = _read_optional_pointer(
             read_client, bucket=bucket, key=definition['pointer']
         )
-        live_text_proof = _live_text_proof(live_bt_pointer, accepted, selection_sha256)
+        live_text_proof = _live_text_proof(live_bt_pointer, accepted, selection_sha256, prefix=definition['prefix'])
 
         stage_start = time.monotonic()
         reviewed_status = apply_reviewed_rows(
@@ -494,6 +495,7 @@ def sync_and_publish(
         if _export_is_current(
             read_client,
             bucket=bucket,
+            definition=definition,
             current_pointer=current_bt_pointer,
             release_id=release_id,
             detail_pin=detail_entry,
@@ -535,6 +537,7 @@ def sync_and_publish(
             if _export_is_current(
                 read_client,
                 bucket=bucket,
+                definition=definition,
                 current_pointer=fresh_live_bt_pointer,
                 release_id=release_id,
                 detail_pin=detail_entry,
@@ -606,7 +609,7 @@ def sync_and_publish(
             validation_expected_bucket=bucket,
             validation_diagnostics=export_text_diagnostics,
         )
-        verify_ssot_export(export_work, require_pointer=True, verify_file_sha256=False)
+        verify_ssot_export(export_work, require_pointer=True, verify_file_sha256=False, prefix=definition['prefix'])
         export_s = round(time.monotonic() - export_start, 3)
 
         export_job_spec = export_work / 'job/job.json'
@@ -629,11 +632,12 @@ def sync_and_publish(
             expected_pointer_etag=expected_etag,
             journal=lambda stage: durable_json(export_work / 'upload-journal.json', stage),
             pointer_key=target_pointer_key,
+            definition=definition,
             retire=not stage_only,
         )
         upload_s = round(time.monotonic() - upload_start, 3)
         if not keep_export:
-            for part in body_text_export.export_parts(pointer):
+            for part in body_text_export.export_parts(pointer, prefix=definition['prefix']):
                 name = 'export.parquet' if part is pointer else Path(part['key']).name
                 (export_work / name).unlink(missing_ok=True)
 

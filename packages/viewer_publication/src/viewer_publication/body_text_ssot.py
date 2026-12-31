@@ -1,4 +1,4 @@
-"""Release-bound `body_text` Parquet (`export.parquet` + `current.json`) reader and consumer helpers.
+"""Read a release-bound body_text export, either a single file or the shards in current.json.
 
 Provides verified, zero-drift consumption of the published/staged `body_text` export across:
   1. Reader & page-view consumers (exact UTF-8 byte-offset `slice_pages` respecting truncated rows).
@@ -98,17 +98,11 @@ def resolve_ssot_paths(path_or_dir: str | Path) -> tuple[Path, Path | None]:
     target = Path(path_or_dir).resolve()
     if target.is_dir():
         pointer_path = target / "current.json"
+        if pointer_path.is_file():
+            return resolve_ssot_paths(pointer_path)
         export_path = target / "export.parquet"
         if export_path.is_file():
-            return export_path, pointer_path if pointer_path.is_file() else None
-        if pointer_path.is_file():
-            pointer = json.loads(pointer_path.read_text(encoding="utf-8"))
-            if pointer.get("version") == 2:
-                return pointer_path, pointer_path
-            named = Path(pointer.get("key", "")).name
-            cand = target / named
-            if named and cand.is_file():
-                return cand, pointer_path
+            return export_path, None
         raise FileNotFoundError(f"No export.parquet or pointer-named Parquet found in {target}")
 
     if target.name == "current.json" and target.is_file():
@@ -136,6 +130,7 @@ def verify_ssot_export(
     *,
     require_pointer: bool = True,
     verify_file_sha256: bool = True,
+    prefix: str | None = None,
 ) -> dict[str, Any]:
     """Verify the schema, footer, row count and optional full file digest of every part."""
     export_path, pointer_path = resolve_ssot_paths(path_or_dir)
@@ -143,7 +138,7 @@ def verify_ssot_export(
         raise ValueError(f"Missing current.json pointer alongside {export_path}")
 
     pointer = json.loads(pointer_path.read_text(encoding="utf-8")) if pointer_path else None
-    parts = export_parts(pointer) if pointer is not None else [None]
+    parts = export_parts(pointer, prefix=prefix) if pointer is not None else [None]
     paths = []
     rows = groups = size = 0
     for part in parts:
@@ -167,11 +162,15 @@ def verify_ssot_export(
                 raise ValueError(f"Export row count mismatch: pointer={part.get('rows')} actual={meta.num_rows}")
             if part.get("footer_sha256") != actual_footer:
                 raise ValueError(f"Export footer_sha256 mismatch for {path.name}")
-            if part is not pointer and (
-                meta.row_group(0).column(0).statistics.min.hex() != part["first"]
-                or meta.row_group(meta.num_row_groups - 1).column(0).statistics.max.hex() != part["last"]
-            ):
-                raise ValueError(f"Export key range mismatch for {path.name}")
+            if part is not pointer:
+                if not meta.num_row_groups:
+                    raise ValueError(f"Missing row groups for {path.name}")
+                first = meta.row_group(0).column(0).statistics
+                last = meta.row_group(meta.num_row_groups - 1).column(0).statistics
+                if any(stats is None or not stats.has_min_max for stats in (first, last)):
+                    raise ValueError(f"Missing saved_body range statistics for {path.name}")
+                if first.min.hex() != part["first"] or last.max.hex() != part["last"]:
+                    raise ValueError(f"Export key range mismatch for {path.name}")
             if verify_file_sha256 and file_facts(path)["sha256"] != part.get("sha256"):
                 raise ValueError(f"Export sha256 mismatch for {path.name}")
 
@@ -239,11 +238,13 @@ class BodyTextSSOT:
         *,
         require_pointer: bool = True,
         verify_file_sha256: bool = False,
+        prefix: str | None = None,
     ) -> None:
         info = verify_ssot_export(
             path_or_dir,
             require_pointer=require_pointer,
             verify_file_sha256=verify_file_sha256,
+            prefix=prefix,
         )
         self.export_path = Path(info["export_path"])
         self.export_paths = info["export_paths"]

@@ -228,7 +228,10 @@ class _BodyTextShardStream:
     BODY_COLUMNS = ("saved_body", "text", "text_sha256", "page_offsets")
 
     def __init__(self, path, needed_shards):
-        files = [pq.ParquetFile(item) for item in (path if isinstance(path, list) else [path])]
+        paths = path if isinstance(path, (list, tuple)) else [path]
+        if not paths:
+            raise ValueError("Expected at least one body-text part")
+        files = [pq.ParquetFile(item) for item in paths]
         schema = files[0].schema_arrow
         if any(pf.schema_arrow != schema for pf in files):
             raise ValueError("Body-text part schemas disagree")
