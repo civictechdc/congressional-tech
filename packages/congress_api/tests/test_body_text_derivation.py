@@ -64,6 +64,32 @@ def test_the_declared_rule_recognizes_only_the_textless_page_and_records_it():
         derive(scanned_pdf(), 'pdf_text')
 
 
+def test_pdf_routes_garbled_native_text_to_ocr_before_stripping_controls(monkeypatch):
+    from spicy_docs.extraction import NativeText, Observation, PageContent, Recognition, TextBlock
+
+    original = NativeText.extract
+
+    def damaged_layer(self, page):
+        if page.number != 1:
+            return original(self, page)
+        text = 'Testi\x00mony'
+        blocks = (TextBlock(text, observation='native'),)
+        return PageContent(blocks, (Observation('native', text, {}, None, blocks),))
+
+    class PaddedBackend:
+        def recognize(self, image):
+            return Recognition('Hearing\x00 record', {'macos_build': '25Y111'}, None)
+
+    monkeypatch.setattr(NativeText, 'extract', damaged_layer)
+    data = two_page_pdf()
+    with pytest.raises(bt.OcrRequired):
+        derive(data, 'pdf_text')
+    reading = derive(data, 'pdf_text', strategy=bt.page_rule(PaddedBackend()))
+    assert reading.ocr_pages == (1,)
+    assert reading.text == 'Hearing record\n' + PAGE_TWO
+    assert reading.page_offsets == (0, len(b'Hearing record\n'))
+
+
 def footer_over_scan():
     """A GPO hearing page whose body is an inserted scan: only the VerDate footer is native text."""
     import pymupdf
@@ -365,6 +391,18 @@ def test_web_page_text_has_no_script_or_css_and_block_elements_do_not_glue_words
                  'schema.org', 'dataLayer', 'margin', 'Hearings | Committee'):
         assert mark.encode() in WEB_PAGE and mark not in reading.text
     assert derive(warc_member(WEB_PAGE), 'warc').text == reading.text
+
+
+def test_html_controls_preserve_block_breaks_and_original_identity():
+    import json
+    source = b'<html><p>Open\x00ing</p>\x00\x1f<p>Testimony\x1a</p></html>'
+    reading = derive(source, 'html_text')
+    assert reading.text == 'Opening\nTestimony'
+    assert reading.fields['source_sha256'] == hashlib.sha256(source).hexdigest()
+    assert json.loads(reading.fields['markup_cleanup'])['end_of_text_markers'] == 1
+    assert derive(warc_member(source), 'warc').text == reading.text
+    assert derive(b'<html><pre>A\x00B\f\nC</pre></html>', 'html_text').text == 'AB\f\nC'
+    assert derive(b'<hearing>A\x00B</hearing>', 'xml_text').status == 'error'
 
 
 def test_html_tags_gpo_never_closes_do_not_refuse_the_body():

@@ -408,6 +408,20 @@ refreshed `model/reading-version-diagnostics.json` records the new evidence.
 The opt-in Tesseract and native-spacing recovery versions are not redeclared.
 Re-reading PDF bodies under the new ID is part of the full-corpus rebuild.
 
+The `spicy-docs==0.85.0+readers.20261231.4` wheel introduces derivation
+`009`. It removes NUL padding and other non-layout controls from HTML and PDF
+text. A control between HTML blocks can no longer create a line of its own.
+For PDFs, the archive checks the native text for signs of a broken font map
+before cleanup can erase them. Those pages still require optical character
+recognition (OCR). The final cleanup also applies to recognized text.
+
+New readings use new IDs for `html_text`, `pdf_text`, the `warc` reader that
+dispatches to them, and the HTML and PDF selection and recovery paths that
+use the same cleanup. XML rejects these controls before cleanup and Word
+bypasses it. Both keep their IDs. All 14 fixed reader samples kept their
+digests. Separate tests exercise the affected controls and the OCR decision.
+The historical selection manifests still pin their reviewed rows.
+
 The 2026-11-16 opt-in CMS selection and PDF recovery policies also retain all
 default reading versions. `markup_text` routes `select_publisher_content` to
 `congressional-cms-main-content/001` only when explicitly requested, and

@@ -488,6 +488,27 @@ def test_cfr_coverage_keeps_paragraphs_and_part_only_readings_distinct(tmp_path)
         generation.close()
 
 
+def test_order_and_register_spans_exclude_the_year_and_refuse_zero_serials(tmp_path):
+    text = "Executive Order 14028, 2021, 86 FR 26633. FR Doc. 2023-24283 and FR Doc. 2023-00000."
+    generation = citations.CitationGeneration(
+        tmp_path, tmp_path / "reads.sqlite", {"coverage": {"truncated": 0}}, {},
+        kinds=("executive_order", "federal_register_cite", "federal_register_document"), record_misses=True,
+    )
+    try:
+        status, error, entries, misses, *_ = generation._find_with_triage(
+            text, "saved", sha256(text.encode()).hexdigest(), None, pdf=False,
+        )
+        assert (status, error) == ("completed", None)
+        assert [(e["cited_reference"], text[e["span_start"]:e["span_end"]]) for e in entries] == [
+            ("executive_order:14028", "Executive Order 14028"),
+            ("federal_register_cite:86-26633", "86 FR 26633"),
+            ("federal_register_document:2023-24283", "2023-24283"),
+        ]
+        assert [(m.matched_text, m.reason) for m in misses] == [("2023-00000", "context_refused")]
+    finally:
+        generation.close()
+
+
 def test_printed_page_coverage_keeps_compound_and_lookalike_words_separate(tmp_path):
     statute = "statutes_at_large:37-736"
     register = "federal_register_cite:81-78701"

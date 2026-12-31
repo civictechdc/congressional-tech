@@ -61,6 +61,13 @@ def test_extract_deterministic_signals_citations_dates_errata_and_stub_tail() ->
     assert stub_tail.is_blank_or_stub_head_tail is True
 
 
+def test_executive_order_list_excludes_the_year_and_register_volume() -> None:
+    sample = "Executive Orders 21, 22 and 23. Executive Order 14028, 2021, 86 FR 26633."
+    assert extract_deterministic_signals(sample).executive_orders == (
+        "E.O. 21", "E.O. 22", "E.O. 23", "E.O. 14028",
+    )
+
+
 def test_build_v7_text_window_1to1_parity_with_release_contract_and_optional_rescue_parquet() -> None:
     pages = [
         "\u202dU.S. GOVERNMENT PUBLISHING OFFICE\u202c\nCommittee on Energy and Commerce",
