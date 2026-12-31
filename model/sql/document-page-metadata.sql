@@ -22,39 +22,40 @@ raw_reading AS (
 -- remain the evidence. Work on the snippet alone if the reader omitted a long body.
 mail AS (
  SELECT *,regexp_replace(coalesce(selected_text,text_head),
-  '(?i)[a-z0-9.!#$%&''*+/=?^_\x60{|}~-]+@(?:(?:gmail|yahoo|hotmail|aol|outlook|icloud)\.com|(?:comcast|verizon)\.net)([.,]?(?:[^a-z0-9_.-]|$))',
+  '(?i)[a-z0-9.!#$%&''*+/=?^_\x60{|}~-]+@(?:(?:gmail|yahoo|hotmail|aol|outlook|icloud)\.com|(?:comcast|verizon)\.net)(--|\.\.|[.,]?(?:[^a-z0-9_.-]|$))',
   '[email redacted]\1','g') AS masked_mail
  FROM raw_reading
 ),
 residence AS (
- -- A street number by itself does not identify a home. Require a residential
- -- label, an apartment, or a personal mailbox in the same contact block.
+ -- Require an address label or a preceding personal mailbox. In particular,
+ -- "my" and "home" occur routinely in testimony before a number or year.
  SELECT *,regexp_replace(masked_mail,
-  '(?i)(\b(?:home|residential|residence|personal|my)\s*(?:street\s*)?(?:address)?\s*[:=-]?\s*|\[email redacted\][\s,|;-]+(?:address:?\s*)?)\b[0-9]{1,6}\s+(?:\d*\p{L}[\p{L}0-9.''-]*\s+){1,5}(?:street|st|road|rd|avenue|ave|lane|ln|drive|dr|boulevard|blvd|court|ct|way|place|pl|terrace|trail|circle|parkway|pkwy)\b\.?(?:[ ,]+(?:apt\.?|apartment|unit|#)\s*#?[\w-]+)?',
+  '(?i)(\b(?:(?:home|residential|residence|personal|my)\s+(?:street\s+)?address\s*[:=-]?|(?:home|residence|residential)\s*:)\s*|\[email redacted\][\s.,|;-]+(?:address:?\s*)?)\b[0-9]{1,6}\s+(?:\d*\p{L}[\p{L}0-9.''-]*\s+){1,5}(?:street|st|road|rd|avenue|ave|lane|ln|drive|dr|boulevard|blvd|court|ct|way|place|pl|terrace|trail|circle|parkway|pkwy)\b\.?(?:[ ,]+(?:apt\.?|apartment|unit|#)\s*#?[\w-]+)?',
   '\1[address redacted]','g') AS masked_home
  FROM mail
 ),
-apartments AS (
+unlabelled AS (
+ -- Without a label require a street name and either an apartment or a
+ -- following personal mailbox. A court's numbered unit is not an apartment.
  SELECT *,regexp_replace(masked_home,
-  '(?i)\b[0-9]{1,6}\s+(?:\d*\p{L}[\p{L}0-9.''-]*\s+){1,5}(?:street|st|road|rd|avenue|ave|lane|ln|drive|dr|boulevard|blvd|court|ct|way|place|pl|terrace|trail|circle|parkway|pkwy)\b\.?[ ,]+(?:apt\.?|apartment|unit)\s*#?[\w-]+',
-  '[address redacted]','g') AS masked_address
+  '(?i)\b[0-9]{1,6}\s+(?:\d*(?-i:\p{Lu})[\p{L}0-9.''-]*\s+){1,5}(?:(?:street|st|road|rd|avenue|ave|lane|ln|drive|dr|boulevard|blvd|ct|way|place|pl|terrace|trail|circle|parkway|pkwy)\b\.?(?:[ ,]+(?:apt\.?|apartment|unit)\s*#?[\w-]+|([,\s]+[\p{L} .-]{1,40},?\s+[a-z]{2}\s+\d{5}(?:-\d{4})?)?([\s.,|;-]+\[email redacted\]))|court[ ,]+(?:apt\.?|apartment)\s*#?[\w-]+)',
+  '[address redacted]\1\2','g') AS masked_address
  FROM residence
 ),
-phones_first AS (
- -- A personal phone can precede the address. Require an explicit personal
- -- label here so a preceding office phone cannot be mistaken for a home line.
+personal_phones AS (
+ -- Match each explicit personal label independently, including consecutive
+ -- fields and phones listed before a street address or after an email.
  SELECT *,regexp_replace(masked_address,
-  '(?i)(\b(?:home|cell|mobile|personal)\s*(?:phone)?\s*[:.-]?\s*)(?:\+?1[ .-]?)?(?:\([2-9]\d{2}\)|[2-9]\d{2})[ .-]?\d{3}[ .-]?\d{4}\b([\s,;|.-]*(?:(?:home|residential|residence|personal|my)\s*(?:street\s*)?(?:address)?\s*[:=-]?\s*)?\[address redacted\])',
-  '\1[phone redacted]\2','g') AS masked_before
- FROM apartments
+  '(?i)(\b(?:(?:home|personal)\s+(?:phone|tel(?:ephone)?|cell|mobile)|(?:cell|mobile)(?:\s*phone)?|home\s*:)\s*[:.-]?\s*)(?:\+?1[ .-]?)?(?:\([2-9]\d{2}\)|[2-9]\d{2})[ .-]?\d{3}[ .-]?\d{4}\b',
+  '\1[phone redacted]','g') AS masked_personal
+ FROM unlabelled
 ),
 contacts AS (
- -- Limit phone matching to adjacent contact fields. Never scan arbitrary numbers
- -- elsewhere on the page, including office lines, bill numbers and citations.
- SELECT *,regexp_replace(masked_before,
-  '(?i)(\[address redacted\](?:[,\s]+[\p{L} .-]{1,40},?\s+[a-z]{2}\s+\d{5}(?:-\d{4})?)?[\s,;|.-]*(?:(?:home|cell|mobile|personal|phone|tel(?:ephone)?)\s*(?:phone)?\s*[:.-]?\s*)?)(?:\+?1[ .-]?)?(?:\([2-9]\d{2}\)|[2-9]\d{2})[ .-]?\d{3}[ .-]?\d{4}\b',
+ -- An unqualified Phone field needs the stronger signal of a home address.
+ SELECT *,regexp_replace(masked_personal,
+  '(?i)(\[address redacted\](?:[,\s]+[\p{L} .-]{1,40},?\s+[a-z]{2}\s+\d{5}(?:-\d{4})?)?[\s,;|.-]*(?:(?:phone|tel(?:ephone)?)\s*[:.-]?\s*)?)(?:\+?1[ .-]?)?(?:\([2-9]\d{2}\)|[2-9]\d{2})[ .-]?\d{3}[ .-]?\d{4}\b',
   '\1[phone redacted]','g') AS public_text
- FROM phones_first
+ FROM personal_phones
 ),
 reading AS (
  SELECT * EXCLUDE(text_sha256,text_bytes,text_head,selected_text),
