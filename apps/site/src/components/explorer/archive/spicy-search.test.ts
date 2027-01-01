@@ -137,4 +137,49 @@ test('passages load before archive info, recheck the release without refetching,
   assert.deepEqual(requests.slice(1).map(r=>[r.q,r.mode]),[['missing','hybrid'],['missing','fulltext']]);
   assert.match(container.querySelector('[data-passage-mode="fulltext"]')!.textContent!,/keyword.*unavailable/);
   assert.doesNotMatch(container.textContent!,/different archive release/);
+
+  // Citation lookups do not show the keyword mode banner.
+  await act(async()=>root.render(React.createElement(Harness,{key:'cite',query:'?mode=passages&q=cited_reference:bill:118-hr-1'})));
+  assert.ok(container.querySelector('[data-archive-passage-results]'));
+  assert.equal(container.querySelector('[data-passage-mode]'),null);
+  assert.doesNotMatch(container.textContent!,/Searched by keyword/);
+});
+
+test('partial-match banner renders only when partial rows appear on the current page',async t=>{
+  const {Workspace,readArchiveNavigation}=await workspaceModule();
+  const dom=new JSDOM('<div id="root"></div>',{url:'https://archive.test/'});
+  const previous={window:globalThis.window,document:globalThis.document,IS_REACT_ACT_ENVIRONMENT:globalThis.IS_REACT_ACT_ENVIRONMENT};
+  Object.assign(globalThis,{window:dom.window,document:dom.window.document,IS_REACT_ACT_ENVIRONMENT:true});
+  const container=document.getElementById('root')!;
+  const root=createRoot(container);
+  t.after(async()=>{
+    await act(async()=>root.unmount());
+    dom.window.close();
+    Object.assign(globalThis,previous);
+  });
+
+  const sampleRow=(list_row:number,title:string)=>({
+    list_row,title,filename:`doc-${list_row}.pdf`,format:'pdf',document_kind:[],committee_keys:[],
+    chambers:[],congress:119,document_date:'2025-01-01',first_captured:'2025-01-02',date_kind:'captured',saved_kind:'original',
+  });
+  let searchResult:any={total:3,partialCount:2,rows:[],next:null};
+  const client={request:async(kind:string)=>kind==='info'?{releaseId:'archive',committees:[],facets:[]}:searchResult};
+  function Harness({query}:{query:string}){
+    const [nav,setNav]=React.useState(()=>readArchiveNavigation(query));
+    return React.createElement(Workspace,{nav,client,rawBase:'https://archive.test/',navigate:change=>setNav(prev=>({...prev,...change}))});
+  }
+
+  // Out-of-range offset: partialCount > 0 but 0 rows on page -> no partial banner.
+  await act(async()=>root.render(React.createElement(Harness,{key:'oob',query:'?q=medicaid+eligibility&offset=999'})));
+  assert.doesNotMatch(container.textContent!,/Partial matches/);
+
+  // Exact-only page (1 exact on page, 2 partials on later page) -> no partial banner.
+  searchResult={total:3,partialCount:2,rows:[sampleRow(0,'Medicaid eligibility')],next:1};
+  await act(async()=>root.render(React.createElement(Harness,{key:'exact-only',query:'?q=medicaid+eligibility&offset=0'})));
+  assert.doesNotMatch(container.textContent!,/Partial matches/);
+
+  // Mixed page (1 exact + 1 partial on page) -> partial banner renders.
+  searchResult={total:3,partialCount:2,rows:[sampleRow(0,'Medicaid eligibility'),sampleRow(1,'Medicaid')],next:2};
+  await act(async()=>root.render(React.createElement(Harness,{key:'mixed',query:'?q=medicaid+eligibility&offset=0'})));
+  assert.match(container.textContent!,/Partial matches \(2\)/);
 });

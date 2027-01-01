@@ -978,22 +978,14 @@ export function Workspace({client,nav,navigate,rawBase,pilot}:WorkspaceProps & {
           searchId={accountabilityRows.value.searchId}
         />:<RequestMessage state={accountabilityRows.status==='ready'?missingResults:accountabilityRows} retry={retryAccountability} noun="archive changes"/>
       ):showingPassages?(
-        passages?<>
-          {passages.state==='ready'&&passages.query&&<p role="status" className="explorer-muted" data-passage-mode={passages.mode}>
-            {passages.mode==='hybrid'?'Searched for keywords and related ideas.':
-              passages.fallback==='timeout'?'Searched by keyword because the combined search took too long.':
-              passages.fallback==='503'?'Searched by keyword because the combined search was unavailable.':
-              'Searched by keyword.'}
-          </p>}
-          <PassageResults
-            data={passages}
-            activeReleaseId={activeReleaseId}
-            searchId={passages.searchId}
-            onOpenKey={key=>navigate({key})}
-            onRetry={retryPassageRows}
-            onSwitchToMetadata={()=>filter({mode:'metadata'})}
-          />
-        </>:<RequestMessage state={passageRows.status==='error'?passageRows:{status:'loading'}} retry={retryPassageRows} noun="passage search results"/>
+        passages?<PassageResults
+          data={passages}
+          activeReleaseId={activeReleaseId}
+          searchId={passages.searchId}
+          onOpenKey={key=>navigate({key})}
+          onRetry={retryPassageRows}
+          onSwitchToMetadata={()=>filter({mode:'metadata'})}
+        />:<RequestMessage state={passageRows.status==='error'?passageRows:{status:'loading'}} retry={retryPassageRows} noun="passage search results"/>
       ):isDocTab&&nav.mode==='top_orgs'?(
         topOrgs.status==='ready'&&topOrgs.value?<TopOrganizationsResults
           data={topOrgs.value}
@@ -1013,7 +1005,7 @@ export function Workspace({client,nav,navigate,rawBase,pilot}:WorkspaceProps & {
             </button>}
           </div>:<>
             {exactOnPage>0&&<ArchiveRows {...documentProps} rows={documents.rows.slice(0,exactOnPage)} offset={nav.offset}/>}
-            {documents.partialCount>0&&<>
+            {documents.partialCount>0&&documents.rows.length>exactOnPage&&<>
               <p className="archive-notice" role="status">
                 Partial matches ({integer(documents.partialCount)}) contain some of your search words. Rarer words rank higher.
               </p>

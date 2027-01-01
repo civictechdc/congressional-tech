@@ -52,3 +52,13 @@ Implemented token and quoted-phrase matching over the packed title and filename 
 All 45 focused checks, the TypeScript check and the 31-page site build passed. Local Chromium checks at 1440×900 and 390×844 used the archive fixture and simulated passage responses to verify the fallback, delayed release warning, partial matches and zero-result action. No production service or data changed.
 
 The full explorer suite passed 313 of 314 checks. The outstanding assertion in apps/site/scripts/archive-presentation.test.mjs:1222 requires zero requests while metadata loads. The new behavior sends one request and does not repeat it after metadata loads. That test is outside this change's authorized files. Keep this ticket open until the expectation is updated and the full suite passes.
+
+**2027-01-01T16:35:00Z**
+
+Updated the superseded Wave 2 presentation assertion in apps/site/scripts/archive-presentation.test.mjs:1222 to verify that deep-linked passage search starts immediately (one POST /v1/search while archive info is pending and zero repeats after info resolves). Addressed the three Round 2 review minor notes: equal-IDF partial matches in apps/site/src/components/explorer/reader/archive.ts now honor active query.sort (document_date, first_captured, filename); the passage mode/fallback status banner moved into apps/site/src/components/explorer/archive/PassageSearchResults.tsx (surfacing fallback mode on /archive/search/ as well and omitting the keyword banner on cited_reference queries); and the partial-match notice in ArchiveExplorer.tsx renders only when partial rows appear on the current page (documents.rows.length > exactOnPage).
+
+Verification on feat/cs-w1-ct-dq3d:
+- npm run test:explorer: 334/334 passing (0 fail, 0 skipped)
+- npx astro check: 0 errors, 0 warnings
+- npm run build: 31 pages built cleanly
+- Home-path leak check: 0 matches

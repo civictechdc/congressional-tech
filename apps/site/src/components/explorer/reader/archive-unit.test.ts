@@ -29,11 +29,17 @@ async function searchFixture(records: Record<string,unknown>[]) {
   const root='../../model/fixtures/archive-contract/current/';
   const manifest=JSON.parse(await readFile(root+'manifest.json','utf8'));
   const list=execFileSync('../../.venv/bin/python',['-c',`
-import json, sys
+import datetime, json, sys
 import pyarrow as pa, pyarrow.parquet as pq
 source = pq.read_table(sys.argv[1])
 base = dict(source.slice(0, 1).to_pylist()[0], filename='doc.pdf', meeting_keys=[])
-rows = [dict(base, **values) for values in json.load(sys.stdin)]
+def coerce(values):
+    row = dict(base, **values)
+    for field in ('document_date', 'first_captured'):
+        if isinstance(row.get(field), str):
+            row[field] = datetime.date.fromisoformat(row[field])
+    return row
+rows = [coerce(values) for values in json.load(sys.stdin)]
 pq.write_table(pa.Table.from_pylist(rows, schema=source.schema), sys.stdout.buffer)
 `,root+'list.parquet'],{input:JSON.stringify(records)});
   const hash=(bytes:string|Buffer)=>createHash('sha256').update(bytes).digest('hex');
@@ -103,6 +109,22 @@ test('metadata searches use packed labels and exact measure keys',async t=>{
       assert.equal(result.partialCount,0);
     }
     assert.equal((await reader.search({text:'medicaid medicaid'})).partialCount,0);
+  });
+  await t.test('equal-IDF partial matches honor active query.sort without overtaking rarer terms',async()=>{
+    const tied=await searchFixture([
+      {title:'Medicaid eligibility full',document_date:'2020-01-01',first_captured:'2020-01-01',filename:'z.pdf'},
+      {title:'Eligibility rare',document_date:'2019-01-01',first_captured:'2019-01-01',filename:'z-rare.pdf'},
+      {title:'Medicaid older',document_date:'2021-01-01',first_captured:'2024-01-01',filename:'c.pdf'},
+      {title:'Medicaid newest doc',document_date:'2024-06-01',first_captured:'2021-01-01',filename:'b.pdf'},
+      {title:'Medicaid undated',document_date:null,first_captured:'2025-02-01',filename:'01-punct.pdf'},
+      {title:'Medicaid alpha',document_date:'2023-03-01',first_captured:'2022-01-01',filename:'a.pdf'},
+    ]);
+    const byDocDate=await tied.search({text:'medicaid eligibility',sort:'document_date'});
+    assert.deepEqual(ids(byDocDate),[0,1,3,5,2,4]);
+    const byCaptured=await tied.search({text:'medicaid eligibility',sort:'first_captured'});
+    assert.deepEqual(ids(byCaptured),[0,1,4,2,5,3]);
+    const byFilename=await tied.search({text:'medicaid eligibility',sort:'filename'});
+    assert.deepEqual(ids(byFilename),[0,1,5,3,2,4]);
   });
 });
 

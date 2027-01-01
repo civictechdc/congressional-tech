@@ -321,7 +321,7 @@ export async function openArchive(pointerUrl: string, options: any = {}, entityF
     };
   }
 
-  async function scanMatches(query: any, allowedRows: Set<number>|null, accept: (row:number)=>void, signal?: AbortSignal) {
+  async function scanMatches(query: any, allowedRows: Set<number>|null, accept: (row:number)=>void, signal?: AbortSignal, tieBreak?: (a:number, b:number)=>number) {
     const eligible = rowFilter(query,allowedRows);
     const text = String(query.text??'').trim();
     if (!text) {
@@ -385,7 +385,7 @@ export async function openArchive(pointerUrl: string, options: any = {}, entityF
       const i=partial[k];
       for (let j=0; j<words.length; j++) if (has(i,j)) scores[i]+=weights[j];
     }
-    return partial.sort((a,b)=>scores[b]-scores[a] || a-b);
+    return partial.sort((a,b)=>scores[b]-scores[a] || (tieBreak ? tieBreak(a,b) : a-b));
   }
   const documentRank=(i:number)=>rankDocumentDateEpoch(columns.get('document_date').packed[i],maxPlausibleDateEpoch,
     value('document_date_status',i),columns.get('first_captured').packed[i]);
@@ -708,6 +708,33 @@ export async function openArchive(pointerUrl: string, options: any = {}, entityF
       const filenameSorted=query.sort==='filename';
       const dateRank=query.sort==='document_date'?documentRank:(i:number)=>rankDocumentDateEpoch(columns.get('first_captured').packed[i],maxPlausibleDateEpoch);
       const targetCount=offset+limit;
+      const filenameKeys=new Map<number,{group:number;key:string}>();
+      const filenameKey=(i:number)=>{
+        let entry=filenameKeys.get(i);
+        if(!entry){
+          const fname=String(value('filename',i)??'').replace(/^[0-9a-f]{64}\./i,'').trim();
+          const key=fname.toLowerCase();
+          entry=/^[a-z]/i.test(fname)?{group:0,key}
+            :(fname||value('title',i))?{group:1,key:key||String(value('title',i)??'').trim().toLowerCase()}
+            :{group:2,key:''};
+          filenameKeys.set(i,entry);
+        }
+        return entry;
+      };
+      const partialTie=dateSorted
+        ?(a:number,b:number)=>{
+          const ra=dateRank(a),rb=dateRank(b);
+          return ra===rb?a-b:rb>ra?1:-1;
+        }
+        :filenameSorted
+          ?(a:number,b:number)=>{
+            const ka=filenameKey(a),kb=filenameKey(b);
+            if(ka.group!==kb.group)return ka.group-kb.group;
+            if(ka.group===0)return ka.key<kb.key?-1:ka.key>kb.key?1:a-b;
+            if(ka.group===1)return ka.key.localeCompare(kb.key)||a-b;
+            return a-b;
+          }
+          :undefined;
       const alphaRows:Array<{i:number;key:string}>=[],punctRows:Array<{i:number;key:string}>=[],fallbackBlank:number[]=[];
       const partial=await scanMatches(query,allowedRows,i=>{
         total++;
@@ -738,7 +765,7 @@ export async function openArchive(pointerUrl: string, options: any = {}, entityF
         }else if(total>offset&&selected.length<limit){
           selected.push(i);
         }
-      },signal);
+      },signal,partialTie);
       if(filenameSorted){
         for(const item of alphaRows){if(selected.length>=targetCount)break;selected.push(item.i);}
         if(selected.length<targetCount){
