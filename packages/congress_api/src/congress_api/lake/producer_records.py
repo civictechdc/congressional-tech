@@ -71,6 +71,59 @@ PIN_FIELDS = ('metadata_location', 'table_uuid', 'snapshot', 'schema_id')
 RECORD_BYTES = 1 << 20
 METADATA_BYTES = 64 << 20
 
+# Audited one-time migration for commit 6c0ecb79 (PR #445), which replaced absolute local
+# checkout prefixes with portable paths in checked-in import anchors under model/jobs/producers/
+# without altering any selector, snapshot, table_uuid, commit, job, or source digest. Live
+# create-once R2 records under lake/producers/<table_uuid>/<snapshot>.json permanently pin the
+# pre-6c0ecb79 (sha256, size) in base.record. Keys bind exact (input, table_uuid, snapshot,
+# portable_sha256, portable_size) -> exact (legacy_sha256, legacy_size) and apply only to
+# checked-in IMPORT anchors.
+REDACTED_IMPORT_ANCHOR_PINS = {
+    ('appearance_records', '01a1d14c-9b33-7950-9d0c-3e0a0bfcc881', 7505565958227071448,
+     '10f4eb7c87e5f745b4a50ca2e4d249558dc982233170fde71cb5383a9074164d', 2024):
+        ('ebfed1e88141ae1e5eb5ccd32a466ad96f6999eedffc766734c6ea2736b17abc', 2147),
+    ('captures', '01a1d311-21a3-7110-8a99-a7632a7b93c9', 4841796116729777945,
+     'e67984cea7c4a756b490a882286ec99c0a0f5f6242b3194dc9396d5647f33337', 1780):
+        ('de6441afaf40884642d52064043481b56d33824ebf9748490775062f0bdde7d3', 1903),
+    ('committee_records', '01a1d14c-c68f-7701-93fb-65e6a799185e', 4209633858763154714,
+     '58a72b837a55a24e88928b99bad1d857fa29033394024d09bad51c54dfbdf82d', 3734):
+        ('5bf65c4556b0c4a0fddcd0498792074566fb4c197b12631ae00047b770036331', 4103),
+    ('filename_readings', '01a1d14c-e368-7b22-bd83-299b59435a37', 5941740380136230381,
+     '99d245b09412e1f5f3b423397aa49e2117ac6bffa4e193b7bdf364ad489f54c6', 2012):
+        ('9baebbd4152e71cc05ae96517550c71794a055e13f466f7ae68c5d16934c8e03', 2135),
+    ('meeting_records', '01a22d19-2f6b-7dd2-9428-7f3a041f36b3', 2705778484217614640,
+     '9140763a8a1514a03b8086846642d4cb008d5bee66ce4004a48dc5cc788a6b25', 4037):
+        ('5d2c1097e694449a580af6478f6fa45ef981cd9509b7f2c4c93522afc376853c', 4093),
+    ('playlist_records', '01a1adb1-19bb-7421-901b-f03c541a3c01', 387616457107628486,
+     '0cef46e00fb62efc7050d3bd397c2fdf1640c2a24a420e2225aaaa2c88223bd3', 2470):
+        ('b91a49c7f748c3cdf95f1441e85024a3d8bb9f3f2bb88e4a2f7ba11404694512', 2675),
+    ('readings', '01a1cd80-8888-7632-9a00-2f51f88af451', 5394364687916217001,
+     '282a6dbabc3947c87dc3585f678537775240dc63fb5ba08e27c4510f0024d213', 2370):
+        ('df87da0a69d8fee56bd626a664f62fba61f519fdbfeda2778ec7f055fcd38dbc', 2452),
+    ('transcript_headings', '01a1d14d-50bf-74f1-a086-1e145360b249', 1521016025579643986,
+     '601821288da75898f61f3e007b5fe29f2f6e54b2273f49dc38dc41f2567c0d88', 2411):
+        ('02fb9ea1f3cdfa5a7650c103e970b8b1be921af750d8b2fba64d17bb452f356f', 2616),
+    ('video_records', '01a1a36c-dac3-70d3-94aa-f571c0017da8', 5595115807617726608,
+     '5b0882e48ad88c32cc03a479a532852530b1ed45c2e6a7727693249119c5a7fb', 1982):
+        ('5a5a8bb9c7095c9ebd6f4a8fcee848548294e9736674b0d42e01d5e1633ac065', 2105),
+}
+
+
+def _matches_base_pin(name, selector, prior, reference, pinned):
+    """True when `reference` matches `pinned`, or is an audited 6c0ecb79 redacted IMPORT anchor."""
+    if not isinstance(pinned, dict) or type(pinned.get('size')) is not int:
+        return False
+    actual = (reference.get('sha256'), reference.get('size'))
+    expected = (pinned.get('sha256'), pinned.get('size'))
+    if actual == expected:
+        return True
+    if reference.get('anchor') != name or prior.get('job') != IMPORT or prior.get('input') != name:
+        return False
+    legacy = REDACTED_IMPORT_ANCHOR_PINS.get(
+        (name, selector.get('table_uuid'), selector.get('snapshot'), actual[0], actual[1])
+    )
+    return legacy is not None and expected == legacy
+
 
 def pin_of(selector):
     return {k: selector.get(k) for k in PIN_FIELDS}
@@ -445,8 +498,7 @@ def base_problems(name, base, records, root, *, label, lineage=None, full=False)
             return [f'producer proof: {label}: the base chain repeats a snapshot']
         seen.add(selector['snapshot'])
         found = records.find(name, selector)
-        if (found is None or not isinstance(pinned, dict)
-                or {k: found[1].get(k) for k in ('sha256', 'size')} != {k: pinned.get(k) for k in ('sha256', 'size')}):
+        if found is None or not _matches_base_pin(name, selector, found[0], found[1], pinned):
             return [f'producer proof: {label}: the record of base snapshot {selector["snapshot"]} is missing or differs from its pin']
         prior, reference = found
         if pin_of(prior.get('selector') or {}) != pin_of(selector):
