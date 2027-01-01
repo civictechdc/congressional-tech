@@ -38,14 +38,27 @@ DEFAULT_SCOPE = ROOT / 'model/registries/capture-scope.json'
 MEETING_CHAMBERS = ('house', 'senate', 'nochamber')
 
 
+def _utc_now(now=None):
+    if now is None:
+        return datetime.now(timezone.utc)
+    if now.tzinfo is not None:
+        return now.astimezone(timezone.utc)
+    return now.replace(tzinfo=timezone.utc)
+
+
+def _congress_for_utc(moment):
+    """Congress number for a UTC timestamp using the constitutional Jan 3 boundary."""
+    return year_to_congress((moment - timedelta(days=2)).year)
+
+
 def recent_meeting_endpoints(since_days, *, now=None):
     """Committee-meeting list windows updated since `since_days` ago, per chamber and Congress."""
     if type(since_days) is not int or since_days < 1:
         raise ValueError('--since-days must be a positive integer')
-    now = now or datetime.now(timezone.utc)
+    now = _utc_now(now)
     start = now - timedelta(days=since_days)
     since = start.strftime('%Y-%m-%dT%H:%M:%SZ')
-    congresses = sorted({year_to_congress(start.year), year_to_congress(now.year)})
+    congresses = range(_congress_for_utc(start), _congress_for_utc(now) + 1)
     return [{'endpoint': f'https://api.congress.gov/v3/committee-meeting/{congress}/{chamber}',
              'from_date_time': since}
             for congress in congresses for chamber in MEETING_CHAMBERS]
@@ -55,7 +68,7 @@ def recent_gpo_since(since_days, *, now=None):
     """GovInfo CHRG collections start timestamp `since_days` ago in UTC."""
     if type(since_days) is not int or since_days < 1:
         raise ValueError('--gpo-since-days must be a positive integer')
-    now = now or datetime.now(timezone.utc)
+    now = _utc_now(now)
     return (now - timedelta(days=since_days)).strftime('%Y-%m-%dT%H:%M:%SZ')
 
 
@@ -228,7 +241,7 @@ def run_meeting_fetchers(
     return summary
 
 
-def main(argv=None):
+def main(argv=None, *, now=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--spec', type=Path, help='JSON specification of B14 meeting targets to fetch')
     parser.add_argument('--local-store', type=Path, help='Local create-only body/receipt store root')
@@ -252,11 +265,12 @@ def main(argv=None):
         parser.error('--receipt-batch-size must be nonnegative')
 
     spec_data = json.loads(args.spec.read_text(encoding='utf-8')) if args.spec else {}
+    current_time = _utc_now(now)
     if args.since_days is not None:
         spec_data['congress_endpoints'] = [*spec_data.get('congress_endpoints', ()),
-                                           *recent_meeting_endpoints(args.since_days)]
+                                           *recent_meeting_endpoints(args.since_days, now=current_time)]
     if args.gpo_since_days is not None:
-        spec_data['gpo_since'] = recent_gpo_since(args.gpo_since_days)
+        spec_data['gpo_since'] = recent_gpo_since(args.gpo_since_days, now=current_time)
     if not args.apply and args.local_store is None:
         plan_report = {
             'status': 'planned',
