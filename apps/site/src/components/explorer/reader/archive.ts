@@ -45,8 +45,8 @@ export function lookupAlias(value: string): string {
 }
 
 /** Keep decoded list columns, never a retained catalog of row objects. */
-function column(values: Awaited<ReturnType<typeof parquetReadColumn>>, isArray: boolean) {
-  if (isArray || values.some(value => typeof value === 'string')) {
+function column(values: Awaited<ReturnType<typeof parquetReadColumn>>, isArray: boolean, isLabel = false) {
+  if (isArray || isLabel || values.some(value => typeof value === 'string')) {
     const dictionary: any[] = [null], lookup = new Map<any, number>([[null, 0]]);
     const code = (value: any) => { value ??= null; let id = lookup.get(value); if (id === undefined) { id = dictionary.length; dictionary.push(value); lookup.set(value, id); } return id; };
     if (isArray) {
@@ -54,18 +54,87 @@ function column(values: Awaited<ReturnType<typeof parquetReadColumn>>, isArray: 
       for (let i = 0; i < values.length; i++) { offsets[i] = length; length += (values[i] ?? []).length; } offsets[values.length] = length;
       const codes = new Uint32Array(length); let cursor = 0;
       for (const row of values) for (const value of row ?? []) codes[cursor++] = code(value);lookup.clear();
-      return { get: (i: number) => Array.from(codes.subarray(offsets[i], offsets[i + 1]), id => dictionary[id]),
+      return { dictionary, codes, offsets, get: (i: number) => Array.from(codes.subarray(offsets[i], offsets[i + 1]), id => dictionary[id]),
         matches: (i: number, wanted: any[]) => { for (let j = offsets[i]; j < offsets[i + 1]; j++) if (wanted.includes(dictionary[codes[j]])) return true; return false; },
         bytes: codes.byteLength + offsets.byteLength + retainedBytes(dictionary) };
     }
     const codes = Uint32Array.from(values, code);lookup.clear();
-    return { get: (i: number) => dictionary[codes[i]], matches: (i: number, wanted: any[]) => wanted.includes(dictionary[codes[i]]), bytes: codes.byteLength + retainedBytes(dictionary) };
+    return { dictionary, codes, get: (i: number) => dictionary[codes[i]], matches: (i: number, wanted: any[]) => wanted.includes(dictionary[codes[i]]), bytes: codes.byteLength + retainedBytes(dictionary) };
   }
   if(values.every(value=>typeof value==='boolean')){const codes=Uint8Array.from(values,Number);return {get:(i: number)=>Boolean(codes[i]),matches:(i: number,wanted:any[])=>wanted.includes(Boolean(codes[i])),bytes:codes.byteLength};}
   const dates = values.some(value => value instanceof Date);
   const packed = Float64Array.from(values, value => value == null ? NaN : Number(value));
   const get = (i: number) => Number.isNaN(packed[i]) ? null : dates ? new Date(packed[i]) : packed[i];
   return { get, packed, matches: (i: number, wanted: any[]) => { const v = get(i); return v != null && (wanted.includes(v) || wanted.includes(String(v))); }, bytes: packed.byteLength };
+}
+
+const stopWords = new Set('a an and are as at be by for from in is of on or the to with'.split(' '));
+const partialThreshold = 10;
+const normalizeLabel = (value: string) => value.normalize('NFKC').toLowerCase().replace(/\s+/g,' ').trim();
+
+function parseSearchText(raw: string) {
+  const text = normalizeLabel(raw);
+  const phrases: string[] = [];
+  const unquoted = text.replace(/["“]([^"”]+)["”]/gu, (_, phrase) => {
+    if (phrase.trim()) phrases.push(phrase.trim());
+    return ' ';
+  });
+  const measures: {congress?: string; suffix: string; literal: RegExp}[] = [];
+  const remainder = unquoted.replace(/\b(?:(\d{2,3})[\s/-]+)?(h\.?\s*r\.?|s\.?|[hs]\.?\s*(?:j\.?\s*|con\.?\s*)?res\.?|p\.?\s*n\.?)[\s.-]*(\d+(?:-\d+)*)\b/g,
+    (literal, congress, type, number) => {
+      // Only dots in the matched bill spelling are regex metacharacters. Do not
+      // interpret a longer bill number or another nomination part as this one.
+      const spelling = new RegExp(`\\b${literal.replaceAll('.','\\.')}\\b(?!-\\d)`);
+      measures.push({congress, suffix:'-'+type.replace(/[^a-z]/g,'')+'-'+number, literal:spelling});
+      return ' ';
+    });
+  const code = /^[a-z0-9_-]+$/.test(text) && /\d/.test(text) ? text : '';
+  const words = code && !measures.length ? [code] : [...new Set((remainder.match(/[\p{L}\p{N}]+/gu) ?? []).filter(word=>!stopWords.has(word)))];
+  // A nonempty search containing only punctuation or stop words must not select the whole archive.
+  if (!phrases.length && !words.length && !measures.length) phrases.push(text);
+  // Preserve fragment lookups for a single filename or code. In a multi-word
+  // query, a word such as "aid" must not match the end of "Medicaid".
+  const wordTests = words.map(word=>{
+    if (words.length===1 && !phrases.length && !measures.length) return (label:string)=>label.includes(word);
+    const token = new RegExp(`(?<![\\p{L}\\p{N}])${word}(?![\\p{L}\\p{N}])`,'u');
+    return (label:string)=>token.test(label);
+  });
+  const terms = [
+    ...wordTests,
+    ...phrases.map(phrase=>(label:string)=>label.includes(phrase)),
+    ...measures.map(m=>(label:string)=>m.literal.test(label)),
+  ];
+  return {phrases, measures, code, words, terms};
+}
+
+type PackedStrings = {dictionary: (string|null)[]; codes: Uint32Array};
+type PackedLists = PackedStrings & {offsets: Uint32Array};
+
+// Each label is normalized once per query. Only packed codes and bits are read in the row scan.
+// A phrase must occur within one field, but different terms can match different fields.
+async function labelMatches(column: PackedStrings, terms: Array<(label:string)=>boolean>, signal?: AbortSignal) {
+  const stride = Math.ceil(terms.length / 32);
+  const bits = new Uint32Array(column.dictionary.length * stride);
+  for (let id=1; id<column.dictionary.length; id++) {
+    if (id % scanBatchRows === 0) await yieldToMessages(signal);
+    const label = normalizeLabel(column.dictionary[id]!);
+    for (let j=0; j<terms.length; j++) {
+      if (terms[j](label)) bits[id*stride+(j>>>5)] |= 1<<(j&31);
+    }
+  }
+  return (row: number, term: number) => Boolean(bits[column.codes[row]*stride+(term>>>5)] & (1<<(term&31)));
+}
+
+async function keyMatches(column: PackedLists, test: (key: string)=>boolean, signal?: AbortSignal) {
+  const hits = new Uint8Array(column.dictionary.length);
+  for (let id=1; id<hits.length; id++) {
+    if (id % scanBatchRows === 0) await yieldToMessages(signal);
+    hits[id] = Number(test(String(column.dictionary[id]).toLowerCase()));
+  }
+  return (row: number) => {
+    for (let j=column.offsets[row]; j<column.offsets[row+1]; j++) if (hits[column.codes[j]]) return true;
+    return false;
+  };
 }
 
 export async function openArchive(pointerUrl: string, options: any = {}, entityFactory = createArchiveEntities) {
@@ -181,7 +250,7 @@ export async function openArchive(pointerUrl: string, options: any = {}, entityF
       for(const name of list.names){
         const values=await parquetReadColumn({...list,columns:[name],compressors});
         if(values.length!==count)throw new Error('Archive column row count failed verification.');
-        const packed=column(values,arrayFields.has(name));
+        const packed=column(values,arrayFields.has(name),name==='filename'||name==='title');
         peak=Math.max(peak,bytes+packed.bytes+retainedBytes(values));
         if(peak>heapBytes)throw new Error('Archive list exceeds the configured heap budget.');
         bytes+=packed.bytes;
@@ -233,45 +302,81 @@ export async function openArchive(pointerUrl: string, options: any = {}, entityF
   };
   const checkedRow=(index: number)=>{if(!Number.isSafeInteger(index)||index<0||index>=count)throw new Error('Invalid archive list row.');return row(index);};
   const captures=(a: any,b: any)=>(date(b.first_captured)??'').localeCompare(date(a.first_captured)??'')||a.list_row-b.list_row;
-  const parseSearchText=(raw: any)=>{
-    const text=String(raw??'').normalize('NFKC').toLowerCase().trim();
-    if(!text)return {text:'',billSuffix:'',billCongress:'',codeSearch:false};
-    const billMatch=/^(?:(\d{2,3})[\s/-]+)?(h\.?\s*r\.?|s\.?|h\.?\s*res\.?|s\.?\s*res\.?|h\.?\s*j\.?\s*res\.?|s\.?\s*j\.?\s*res\.?|h\.?\s*con\.?\s*res\.?|s\.?\s*con\.?\s*res\.?|p\.?\s*n\.?)[\s.-]*([0-9-]+)$/i.exec(text);
-    const billType=billMatch?billMatch[2].replace(/[^a-z]/gi,'').toLowerCase():'';
-    const billSuffix=billMatch?`-${billType}-${billMatch[3]}`:'';
-    const billCongress=billMatch?.[1]??'';
-    const codeSearch=Boolean(billSuffix||(/^[0-9a-z_-]+$/.test(text)&&/\d/.test(text)));
-    return {text,billSuffix,billCongress,codeSearch};
-  };
-  const matches=(i: number,query: any,parsed: ReturnType<typeof parseSearchText>,allowedRows: Set<number>|null=null)=>{
-    if(allowedRows!==null&&!allowedRows.has(i))return false;
-    if(!query.includeHidden&&value('hidden',i))return false;
-    if(parsed.text){
-      const inLabel=`${value('filename',i)??''} ${value('title',i)??''}`.normalize('NFKC').toLowerCase().includes(parsed.text);
-      if(!inLabel){
-        let inCodes=false;
-        if(parsed.codeSearch){
-          const measures:string[]=value('measure_keys',i)??[];
-          if(parsed.billSuffix){
-            const target=parsed.billCongress?`${parsed.billCongress}${parsed.billSuffix}`:parsed.billSuffix;
-            inCodes=measures.some(m=>parsed.billCongress?String(m).toLowerCase()===target:String(m).toLowerCase().endsWith(target));
-          }
-          if(!inCodes){
-            inCodes=measures.some(m=>String(m).toLowerCase().includes(parsed.text))
-              ||(value('meeting_keys',i)??[]).some((m:any)=>String(m).toLowerCase()===parsed.text)
-              ||(value('committee_keys',i)??[]).some((c:any)=>String(c).toLowerCase()===parsed.text)
-              ||(value('bioguide_ids',i)??[]).some((b:any)=>String(b).toLowerCase()===parsed.text)
-              ||(value('witness_keys',i)??[]).some((w:any)=>String(w).toLowerCase().includes(parsed.text));
-          }
-        }
-        if(!inCodes)return false;
+  function rowFilter(query: any, allowedRows: Set<number>|null) {
+    const filters = Object.entries(query).filter(([name,wanted])=>columns.has(name) && Array.isArray(wanted) && wanted.length);
+    return (i: number) => {
+      if (allowedRows && !allowedRows.has(i)) return false;
+      if (!query.includeHidden && value('hidden',i)) return false;
+      for (const [name,wanted] of filters) if (!columns.get(name).matches(i,wanted)) return false;
+      return true;
+    };
+  }
+
+  async function scanMatches(query: any, allowedRows: Set<number>|null, accept: (row:number)=>void, signal?: AbortSignal) {
+    const eligible = rowFilter(query,allowedRows);
+    const text = String(query.text??'').trim();
+    if (!text) {
+      for (let i=0; i<count; i++) {
+        if (i%scanBatchRows===0) await yieldToMessages(signal);
+        if (eligible(i)) accept(i);
+      }
+      return [];
+    }
+    const {words,phrases,measures,code,terms} = parseSearchText(text);
+    const filename = await labelMatches(columns.get('filename'),terms,signal);
+    const title = await labelMatches(columns.get('title'),terms,signal);
+    const has = (i:number,term:number) => filename(i,term) || title(i,term);
+    const keys: Array<(row:number)=>boolean> = [];
+    if (measures.length) {
+      keys.push(await keyMatches(columns.get('measure_keys'),key=>measures.some(({congress,suffix})=>
+        congress ? key===congress+suffix : key.endsWith(suffix)),signal));
+    }
+    // A compact Senate bill spelling can also be a Bioguide ID (e.g. S000510).
+    if (code) {
+      for (const name of ['measure_keys','meeting_keys','committee_keys','bioguide_ids','witness_keys']) {
+        if (measures.length && name==='measure_keys') continue;
+        const partial = name==='measure_keys'||name==='witness_keys';
+        keys.push(await keyMatches(columns.get(name),key=>partial ? key.includes(code) : key===code,signal));
       }
     }
-    for(const [name,wanted] of Object.entries(query) as [string,any][]){
-      if(columns.has(name)&&Array.isArray(wanted)&&wanted.length&&!columns.get(name).matches(i,wanted))return false;
+
+    const frequency = new Uint32Array(words.length);
+    const partial: number[] = [];
+    let exactCount=0, population=0;
+    rows: for (let i=0; i<count; i++) {
+      if (i%scanBatchRows===0) await yieldToMessages(signal);
+      if (!eligible(i)) continue;
+      for (let j=0; j<phrases.length; j++) if (!has(i,words.length+j)) continue rows;
+      for (const matches of keys) if (matches(i)) {
+        accept(i);
+        exactCount++;
+        continue rows;
+      }
+      for (let j=0; j<measures.length; j++) if (!has(i,words.length+phrases.length+j)) continue rows;
+      population++;
+      let matched=0;
+      for (let j=0; j<words.length; j++) if (has(i,j)) {
+        matched++;
+        frequency[j]++;
+      }
+      if (matched===words.length) {
+        accept(i);
+        exactCount++;
+      } else if (matched && words.length>=2 && exactCount<partialThreshold) partial.push(i);
     }
-    return true;
-  };
+    if (exactCount>=partialThreshold || !partial.length) return [];
+
+    // Smoothed inverse document frequency counts a word once per eligible row, even
+    // when it occurs in both fields. Full matches always precede these suggestions.
+    const weights = Array.from(frequency,df=>1+Math.log((1+population)/(1+df)));
+    const scores = new Float64Array(count);
+    for (let k=0; k<partial.length; k++) {
+      if (k%scanBatchRows===0) await yieldToMessages(signal);
+      const i=partial[k];
+      for (let j=0; j<words.length; j++) if (has(i,j)) scores[i]+=weights[j];
+    }
+    return partial.sort((a,b)=>scores[b]-scores[a] || a-b);
+  }
   const documentRank=(i:number)=>rankDocumentDateEpoch(columns.get('document_date').packed[i],maxPlausibleDateEpoch,
     value('document_date_status',i),columns.get('first_captured').packed[i]);
   const entry=async(index: number,signal?: AbortSignal)=>{
@@ -594,10 +699,7 @@ export async function openArchive(pointerUrl: string, options: any = {}, entityF
       const dateRank=query.sort==='document_date'?documentRank:(i:number)=>rankDocumentDateEpoch(columns.get('first_captured').packed[i],maxPlausibleDateEpoch);
       const targetCount=offset+limit;
       const alphaRows:Array<{i:number;key:string}>=[],punctRows:Array<{i:number;key:string}>=[],fallbackBlank:number[]=[];
-      const parsed=parseSearchText(query.text);
-      for(let i=0;i<count;i++){
-        if(i%scanBatchRows===0)await yieldToMessages(signal);
-        if(!matches(i,query,parsed,allowedRows))continue;
+      const partial=await scanMatches(query,allowedRows,i=>{
         total++;
         if(dateSorted){
           const s=dateRank(i);
@@ -626,7 +728,7 @@ export async function openArchive(pointerUrl: string, options: any = {}, entityF
         }else if(total>offset&&selected.length<limit){
           selected.push(i);
         }
-      }
+      },signal);
       if(filenameSorted){
         for(const item of alphaRows){if(selected.length>=targetCount)break;selected.push(item.i);}
         if(selected.length<targetCount){
@@ -638,16 +740,22 @@ export async function openArchive(pointerUrl: string, options: any = {}, entityF
         }
       }
       const pageRows=(dateSorted||filenameSorted)?selected.slice(offset,offset+limit):selected;
-      return {total,rows:pageRows.map(row),offset,next:offset+limit<total?offset+limit:null};
+      if(partial.length){
+        pageRows.push(...partial.slice(Math.max(0,offset-total),Math.max(0,offset+limit-total)));
+        total+=partial.length;
+      }
+      return {total,rows:pageRows.map(row),offset,next:offset+limit<total?offset+limit:null,partialCount:partial.length};
     },
     async facets(rawQuery: any={},signal?: AbortSignal){
       const {query,allowedRows}=await prepareQuery(rawQuery);
       const result=Object.fromEntries(facetFields.map(name=>[name,Object.create(null)])) as Record<string,Record<string,number>>;
-      const parsed=parseSearchText(query.text);
-      for(let i=0;i<count;i++){
-        if(i%scanBatchRows===0)await yieldToMessages(signal);
-        if(!matches(i,query,parsed,allowedRows))continue;
+      const add=(i:number)=>{
         for(const name of facetFields){const current=value(name,i);for(const item of new Set(Array.isArray(current)?current:[current]))if(item!=null){const key=String(item);result[name][key]=(result[name][key]??0)+1;}}
+      };
+      const partial=await scanMatches(query,allowedRows,add,signal);
+      for(let j=0;j<partial.length;j++){
+        if(j%scanBatchRows===0)await yieldToMessages(signal);
+        add(partial[j]);
       }
       return result;
     },
@@ -683,8 +791,8 @@ export async function openArchive(pointerUrl: string, options: any = {}, entityF
       signal?.throwIfAborted();const offset=rawQuery.offset??0,limit=rawQuery.limit??100;
       if(!Number.isSafeInteger(offset)||offset<0||!Number.isSafeInteger(limit)||limit<1||limit>1000)throw new Error('Invalid archive page.');
       const {query,allowedRows}=await prepareQuery(rawQuery);
-      const emptyText=parseSearchText('');
-      const found=(await reader.lookup(url)).filter(item=>matches(item.list_row,query,emptyText,allowedRows));
+      const eligible=rowFilter(query,allowedRows);
+      const found=(await reader.lookup(url)).filter(item=>eligible(item.list_row));
       if(query.sort==='document_date')found.sort((a,b)=>documentRank(b.list_row)-documentRank(a.list_row)||captures(a,b));else found.sort(captures);
       return {total:found.length,rows:found.slice(offset,offset+limit),offset,next:offset+limit<found.length?offset+limit:null};
     },

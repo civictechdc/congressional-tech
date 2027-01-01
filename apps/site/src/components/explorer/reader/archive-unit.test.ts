@@ -1,4 +1,6 @@
 import {test} from 'node:test';
+import {execFileSync} from 'node:child_process';
+import {createHash} from 'node:crypto';
 import assert from 'node:assert/strict';
 import {computeMaxPlausibleDateEpoch, dateLabels, detailProjection, lookupUrl, rankDocumentDateEpoch, recoveryLabel, savedCopy, openArchive} from './archive.ts';
 import {
@@ -21,6 +23,89 @@ import {
 import {rangeFile} from './range-file.ts';
 import {readFile} from 'node:fs/promises';
 import {ArchiveReleaseChangedError,byteCache} from './cache.ts';
+
+// Reuse the release schema and decoder. Only the in-memory list values change.
+async function searchFixture() {
+  const records = [
+    {title:'Hearing on Eligibility for Medicaid'},
+    {title:'Medicaid appeals'},
+    {title:'Medicaid appeals'},
+    {title:'Eligibility rules'},
+    {title:'Medicaid renewal',filename:'eligibility.pdf'},
+    {title:'Medicaid eligibility',hidden:true},
+    {title:'Authorization act',measure_keys:['118-hr-2670']},
+    {title:'H.R. 26701 Defense policy',measure_keys:['118-hr-26701']},
+    {title:'Other session',measure_keys:['119-hr-2670']},
+    {title:'Nominee',measure_keys:['118-pn-730-2']},
+    ...Array.from({length:10},()=>({title:'Tax reform'})),
+    {title:'Tax returns'},
+    {title:'Hearing on Medicaid',format:'html'},
+    {title:'Public works',committee_keys:['hspw00'],bioguide_ids:['S000510']},
+  ];
+  const root='../../model/fixtures/archive-contract/current/';
+  const manifest=JSON.parse(await readFile(root+'manifest.json','utf8'));
+  const list=execFileSync('../../.venv/bin/python',['-c',`
+import json, sys
+import pyarrow as pa, pyarrow.parquet as pq
+source = pq.read_table(sys.argv[1])
+base = dict(source.slice(0, 1).to_pylist()[0], filename='doc.pdf', meeting_keys=[])
+rows = [dict(base, **values) for values in json.load(sys.stdin)]
+pq.write_table(pa.Table.from_pylist(rows, schema=source.schema), sys.stdout.buffer)
+`,root+'list.parquet'],{input:JSON.stringify(records)});
+  const hash=(bytes:string|Buffer)=>createHash('sha256').update(bytes).digest('hex');
+  Object.assign(manifest.files.find(f=>f.name==='list.parquet'),{rows:records.length,size:list.length,sha256:hash(list)});
+  manifest.release_id=hash(JSON.stringify([manifest.schema_version,manifest.files.map(f=>[f.name,f.sha256,f.size,f.rows])]));
+  return openArchive('https://archive.test/manifest.json',{fetcher:async (url:string)=>{
+    if(url.endsWith('/manifest.json'))return Response.json(manifest);
+    assert(url.endsWith('/list.parquet'),url);
+    return new Response(list);
+  }});
+}
+
+test('metadata searches use packed labels and exact measure keys',async t=>{
+  const reader=await searchFixture();
+  const ids=(result:any)=>result.rows.map(row=>row.list_row);
+  await t.test('words can change order and span fields, but each quoted phrase stays intact',async()=>{
+    const result=await reader.search({text:'Medicaid and the eligibility'});
+    assert.deepEqual(ids(result).slice(0,result.total-result.partialCount),[0,4]);
+    assert.deepEqual(ids(await reader.search({text:'“Eligibility for Medicaid”'})),[0]);
+    assert.deepEqual(ids(await reader.search({text:'"Medicaid eligibility"'})),[]);
+    assert.deepEqual(ids(await reader.search({text:'"Medicaid eligibility"',includeHidden:true})),[5]);
+    assert.deepEqual(ids(await reader.search({text:'"hearing on" appeals medicaid'})),[0,21]);
+    assert.deepEqual(ids(await reader.search({text:'"eligibility.pdf medicaid"'})),[]);
+  });
+  await t.test('embedded measures take precedence over loose words and respect number and Congress',async()=>{
+    assert.deepEqual(ids(await reader.search({text:'H.R. 2670 defense'})),[6,8]);
+    assert.deepEqual(ids(await reader.search({text:'defense 118-HR-2670 authorization'})),[6]);
+    assert.deepEqual(ids(await reader.search({text:'confirmation P.N. 730-2'})),[9]);
+    assert.deepEqual(ids(await reader.search({text:'H.R. 267 defense'})),[]);
+    for(const text of ['HSPW00','s000510'])assert.deepEqual(ids(await reader.search({text})),[22]);
+  });
+  await t.test('full matches come first, then rarer terms, with stable paging and filtered facets',async()=>{
+    const query={text:'medicaid eligibility',sort:'document_date',format:['pdf']};
+    const first=await reader.search({...query,limit:3});
+    assert.equal(first.partialCount,3);
+    assert.deepEqual(ids(first),[0,4,3]);
+    assert.equal(first.next,3);
+    const last=await reader.search({...query,offset:first.next,limit:3});
+    assert.deepEqual(ids(last),[1,2]);
+    assert.equal(last.next,null);
+    const facets=await reader.facets(query);
+    assert.equal(facets.format.pdf,first.total);
+    assert.equal(facets.format.html,undefined);
+    const ten=await reader.search({text:'reform tax',limit:1});
+    assert.equal(ten.total,10);
+    assert.equal(ten.partialCount,0);
+  });
+  await t.test('unmatched words never produce suggestions, and a repeated term cannot trigger fallback',async()=>{
+    for(const text of ['qxzvvv zzqqyy','qxzvvv','aid qxzvvv','"absent phrase" medicaid eligibility']){
+      const result=await reader.search({text});
+      assert.equal(result.total,0);
+      assert.equal(result.partialCount,0);
+    }
+    assert.equal((await reader.search({text:'medicaid medicaid'})).partialCount,0);
+  });
+});
 
 test('a detail read requests only columns the packed list does not hold',()=>{
   assert.deepEqual(detailProjection(['link_key','saved_body','filename','title'],['filename','title','hidden']),['link_key','saved_body']);
