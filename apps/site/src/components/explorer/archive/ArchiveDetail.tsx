@@ -19,6 +19,7 @@ import {
   type CommitteeCatalogInput,
 } from './archive-metadata.ts';
 import {ArchiveRows, PublicLink, day, siteBase} from './ArchiveRows.tsx';
+import {trackAction} from '../telemetry.ts';
 import {ExplorerLink} from './ExplorerLink.tsx';
 import {validUrl} from '../browse/provenance.ts';
 import {CitableReceipt} from './CitableReceipt.tsx';
@@ -76,9 +77,18 @@ export const bodyDetail=(record:any,format:string)=>{
 function CopyLink({detail,label,rawBase,onOpenSaved,primary=false}:{detail:any;label:string;rawBase:string;onOpenSaved:(detail:any)=>void;primary?:boolean}){
   const saved=savedCopy(detail,rawBase),unpack=detail.saved_suffix==='.gz'&&!saved.compressedDownload;
   const size=formatBytes(detail.saved_bytes);
+  const itemId=detail?.link_key?keyHex(detail.link_key):detail?.saved_body?keyHex(detail.saved_body).slice(0,16):'';
   return <span className={primary?'archive-copy-link archive-copy-link-primary':'archive-copy-link'}>
     <a href={saved.url} target="_blank" rel="noreferrer" download={saved.compressedDownload||undefined}
-      onClick={unpack?event=>{event.preventDefault();onOpenSaved(detail);}:undefined}>{label}{saved.compressedDownload?' — compressed download (over 100 MB unpacked)':''}</a>
+      onClick={event=>{
+        trackAction({
+          surface:'archive',
+          route_template:'/archive/document',
+          action_name:'open_proof',
+          item_id:itemId,
+        });
+        if(unpack){event.preventDefault();onOpenSaved(detail);}
+      }}>{label}{saved.compressedDownload?' — compressed download (over 100 MB unpacked)':''}</a>
     {size&&<span className="archive-copy-size"> ({size})</span>}
   </span>;
 }
@@ -108,7 +118,11 @@ function SelectedText({
   markText?: string | null;
   markUnit?: string | null;
 }) {
-  const [state, retry] = useRequest(signal => load(index, signal), [index], expanded);
+  const [state, retry] = useRequest(signal => load(index, signal), [index], expanded, {
+    surface: 'archive',
+    routeTemplate: '/archive/document',
+    actionName: 'selected_text',
+  });
   if (!expanded) return null;
   if (state.status !== 'ready') {
     return <RequestMessage state={state} retry={retry} noun="selected text"/>;
@@ -123,7 +137,11 @@ function SelectedText({
 type LoadPageMetadata = (index: number, signal: AbortSignal) => Promise<any[]>;
 
 function PublisherDeclarations({index, load, expanded}: {index: number; load: LoadPageMetadata; expanded: boolean}) {
-  const [state, retry] = useRequest(signal => load(index, signal), [index], expanded);
+  const [state, retry] = useRequest(signal => load(index, signal), [index], expanded, {
+    surface: 'archive',
+    routeTemplate: '/archive/document',
+    actionName: 'page_metadata',
+  });
   if (!expanded) return null;
   if (state.status !== 'ready') return <RequestMessage state={state} retry={retry} noun="publisher evidence"/>;
   const declarations = state.value;
@@ -225,7 +243,18 @@ function PublisherPage({entry, original, onSelectedText, onPageMetadata, mark, m
         )
       ) : null}
       {content?.text_available && onSelectedText ? <>
-        <button type="button" className="explorer-button" aria-expanded={expanded} onClick={() => setExpanded(open => !open)}>
+        <button type="button" className="explorer-button" aria-expanded={expanded} onClick={() => {
+          const next = !expanded;
+          if (next) {
+            trackAction({
+              surface: 'archive',
+              route_template: '/archive/document',
+              action_name: 'expand_text',
+              item_id: detail?.link_key ? keyHex(detail.link_key) : '',
+            });
+          }
+          setExpanded(next);
+        }}>
           {expanded ? 'Hide selected text' : 'Read selected text'}
         </button>
         <SelectedText expanded={expanded} index={document.list_row} load={onSelectedText} citations={fullTextCitations} mark={mark} markText={markText} markUnit={markUnit}/>
@@ -368,14 +397,14 @@ export function ArchiveDetail({
       {labels.document&&<p><strong>Document date:</strong> {labels.document}</p>}
       <p>{labels.capture}</p>
       {presented.printNumber&&<p><strong>Print number:</strong> {presented.printNumber}</p>}
-      {packageId&&<p><strong>GovInfo package:</strong> {packageId} · <a href={`https://www.govinfo.gov/app/details/${encodeURIComponent(packageId)}`} target="_blank" rel="noreferrer">View on GovInfo</a></p>}
+      {packageId&&<p><strong>GovInfo package:</strong> {packageId} · <a href={`https://www.govinfo.gov/app/details/${encodeURIComponent(packageId)}`} target="_blank" rel="noreferrer" onClick={()=>trackAction({surface:'archive',route_template:'/archive/document',action_name:'outbound_source',item_id:'www.govinfo.gov'})}>View on GovInfo</a></p>}
       {allMeasures.length>0&&<p className="archive-dates-measures"><strong>Related legislation:</strong> <span className="archive-measure-list">{allMeasures.map(m=>{
         const key=m.subject_key??m.key;
         const text=m.short_title||m.title?`${m.label} (${m.short_title||m.title})`:m.label;
         const spicyUrl=spicyGovBillUrl(key);
         return <span key={key} className="archive-pill-group">
           {key?<ExplorerLink className="archive-measure-pill" tab="subjects" field="subject" value={key} onOpen={handleSubject}>{text}</ExplorerLink>:<span className="archive-measure-pill">{text}</span>}
-          {spicyUrl&&<a className="archive-measure-pill" href={spicyUrl} target="_blank" rel="noreferrer">Explore on SpicyGov →</a>}
+          {spicyUrl&&<a className="archive-measure-pill" href={spicyUrl} target="_blank" rel="noreferrer" onClick={()=>trackAction({surface:'archive',route_template:'/archive/document',action_name:'cross_site',item_id:'spicygov.ai'})}>Explore on SpicyGov →</a>}
         </span>;
       })}</span></p>}
       {witnessItems.length>0&&<p className="archive-dates-measures">

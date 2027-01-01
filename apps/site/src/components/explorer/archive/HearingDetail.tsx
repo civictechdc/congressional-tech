@@ -272,7 +272,7 @@ export function HearingDetail({
           const scopeTag=rec.recording_scope==='excerpt'?'excerpt':null;
           const metaParts=[scopeTag,duration].filter(Boolean);
           return <li key={rec.video_key||rec.video_id||i} data-recording-key={rec.video_key||undefined}>
-            {rec.url?<PublicLink url={rec.url}><span title={rec.title && rec.title!==meeting.title?rec.title:undefined}>{label}</span></PublicLink>:<strong>{label}</strong>}
+            {rec.url?<PublicLink url={rec.url} actionName="play_video"><span title={rec.title && rec.title!==meeting.title?rec.title:undefined}>{label}</span></PublicLink>:<strong>{label}</strong>}
             {metaParts.length>0&&<span className="archive-source-meta"> ({metaParts.join(', ')})</span>}
             {tracks.length>0&&<span className="archive-source-meta">
               <span aria-hidden="true"> · </span>
@@ -283,7 +283,7 @@ export function HearingDetail({
                 const savedPlaylist=savedUrl&&t?.format==='m3u8';
                 return <span key={ti}>
                   {ti>0&&', '}
-                  {url?<PublicLink url={url} download={Boolean(savedPlaylist)}>{savedPlaylist?'Download saved HLS playlist':tLabel}</PublicLink>:<span>{tLabel}</span>}
+                  {url?<PublicLink url={url} download={Boolean(savedPlaylist)} actionName={savedPlaylist?'download_captions':'open_captions'}>{savedPlaylist?'Download saved HLS playlist':tLabel}</PublicLink>:<span>{tLabel}</span>}
                   {savedPlaylist&&<span> ({tLabel}). Playback is unavailable here.</span>}
                 </span>;
               })}
@@ -309,8 +309,8 @@ export function HearingDetail({
           return <li key={tr.jacket_number||i}>
             {hasRow&&onSelect
               ?<button type="button" className="explorer-text-button" onClick={()=>onSelect(Number(tr.list_row))}>{label}</button>
-              :tr.url?<PublicLink url={tr.url}>{label}</PublicLink>
-                :tr.package_id?<PublicLink url={`https://www.govinfo.gov/app/details/${encodeURIComponent(tr.package_id)}`}>{label}</PublicLink>:<span>{label}</span>}
+              :tr.url?<PublicLink url={tr.url} actionName="open_transcript">{label}</PublicLink>
+                :tr.package_id?<PublicLink url={`https://www.govinfo.gov/app/details/${encodeURIComponent(tr.package_id)}`} actionName="open_transcript">{label}</PublicLink>:<span>{label}</span>}
             {tr.jacket_number&&tr.title&&<span className="archive-source-meta"> (Jacket {tr.jacket_number})</span>}
             <span className="archive-source-meta"> · {sourceContext}</span>
           </li>;

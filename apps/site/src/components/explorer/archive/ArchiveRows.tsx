@@ -9,6 +9,21 @@ import {
   presentDocument,
   type CommitteeCatalogInput,
 } from './archive-metadata.ts';
+import {
+  classifyOutboundTarget,
+  currentArchiveRouteTemplate,
+  trackAction,
+  trackResultClick,
+} from '../telemetry.ts';
+
+function rowItemId(row: any): string {
+  const key = row?.link_key;
+  if (typeof key === 'string' && key) return key;
+  if (key instanceof Uint8Array && key.length > 0) {
+    return [...key].map(v => v.toString(16).padStart(2, '0')).join('');
+  }
+  return row?.list_row != null ? `row:${row.list_row}` : '';
+}
 
 export function HearingLinks({keys=[]}:{keys?:readonly (string|number)[]|null}) {
   const events=[...new Set((keys??[]).map(k=>String(k??'').trim()).filter(Boolean))];
@@ -28,10 +43,26 @@ export const siteBase = () => {
   return String(raw).replace(/\/+$/, '');
 };
 
-export function PublicLink({url,children,download}:{url:any;children?:any;download?:boolean}){
+export function PublicLink({url,children,download,actionName,surface='archive'}:{
+  url:any;
+  children?:any;
+  download?:boolean;
+  actionName?:string;
+  surface?:string;
+}){
   const target=validUrl(url);
-  return target?<a className={target.origin===SPICYGOV_ORIGIN?'archive-measure-pill':undefined}
-    href={target.href} target="_blank" rel="noreferrer" download={download}>{children||target.href}</a>:null;
+  if (!target) return null;
+  const classified=classifyOutboundTarget(target.href);
+  return <a className={target.origin===SPICYGOV_ORIGIN?'archive-measure-pill':undefined}
+    href={target.href} target="_blank" rel="noreferrer" download={download}
+    onClick={classified?()=>{
+      trackAction({
+        surface,
+        route_template:currentArchiveRouteTemplate(),
+        action_name:actionName||classified.action_name,
+        item_id:classified.host,
+      });
+    }:undefined}>{children||target.href}</a>;
 }
 
 export function ArchiveRows({
@@ -39,13 +70,19 @@ export function ArchiveRows({
   committeesCatalog,
   sort,
   onSelect,
+  searchId,
+  offset=0,
+  surface='archive',
 }:{
   rows:any[];
   committeesCatalog?:CommitteeCatalogInput;
   sort?:string;
   onSelect:(row:number)=>void;
+  searchId?:string;
+  offset?:number;
+  surface?:string;
 }){
-  return <ul className="archive-rows">{rows.map(row=>{
+  return <ul className="archive-rows">{rows.map((row,index)=>{
     const labels=dateLabels(row,row);
     const presented=presentDocument(row,undefined,undefined,undefined,committeesCatalog);
     const showCapturedFirst=(sort==='first_captured'||row.document_date_status==='suspect')&&Boolean(row.first_captured)&&row.date_kind==='captured';
@@ -60,7 +97,17 @@ export function ArchiveRows({
     const hasMultipleVersions=Array.isArray(row.version_keys)&&row.version_keys.length>0;
     return <li key={row.list_row}>
       <div className="archive-row-main">
-        <button type="button" className="archive-document" onClick={()=>onSelect(row.list_row)}>
+        <button type="button" className="archive-document" onClick={()=>{
+          trackResultClick({
+            surface,
+            route_template:'/archive/documents',
+            result_kind:'document',
+            item_id:rowItemId(row),
+            rank:offset+index+1,
+            search_id:searchId,
+          });
+          onSelect(row.list_row);
+        }}>
           <strong>{presented.title}</strong>
         </button>
         {witness?.label && <ExplorerLink tab="witnesses" field={witness.person?'person':'witness'}

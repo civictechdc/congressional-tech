@@ -48,6 +48,18 @@ import {canonicalKind,mergeKindFacets} from '../reader/kind-synonyms.ts';
 import {formatRankedName} from '../reader/archive-entities.ts';
 
 import {ExplorerLink} from './ExplorerLink.tsx';
+import {
+  classifyErrorStatus,
+  classifyReferrer,
+  extractHttpStatus,
+  extractUrlHost,
+  newSearchId,
+  nowMs,
+  scrubArchiveQuery,
+  trackClientError,
+  trackSearch,
+  trackViewOpen,
+} from '../telemetry.ts';
 
 // Older notice labels disambiguate equal titles with a shortened link key.
 // Readers can identify each edition by its order and capture date instead.
@@ -154,10 +166,42 @@ export const readArchiveNavigation=(search:string=location.search):Navigation=>{
   };
 };
 
+export function buildArchiveViewFilters(nav: Navigation): string {
+  const parts: string[] = [`tab=${nav.tab}`];
+  if (nav.tab === 'documents') parts.push(`mode=${nav.mode}`);
+  if (nav.tab === 'accountability' && nav.churn && nav.churn !== 'all') parts.push(`churn=${nav.churn}`);
+  if (nav.congress) parts.push(`congress=${nav.congress}`);
+  if (nav.chamber) parts.push(`chamber=${nav.chamber}`);
+  if (nav.committee) parts.push(`committee=${nav.committee}`);
+  if (nav.kind) parts.push(`kind=${nav.kind}`);
+  if (nav.format) parts.push(`format=${nav.format}`);
+  if (nav.subjectKind) parts.push(`subject_kind=${nav.subjectKind}`);
+  return parts.join('&');
+}
+
+export function describeArchiveView(nav: Navigation): {
+  route_template: string;
+  item_id: string;
+  filters: string;
+} {
+  const filters = buildArchiveViewFilters(nav);
+  if (nav.key) return { route_template: '/archive/document', item_id: nav.key, filters };
+  if (nav.tab === 'hearings' && nav.hearing) return { route_template: '/archive/hearing', item_id: nav.hearing, filters };
+  if (nav.tab === 'committees' && nav.committee) return { route_template: '/archive/committee', item_id: nav.committee, filters };
+  if (nav.tab === 'witnesses' && (nav.person || nav.witness)) {
+    return { route_template: '/archive/witness', item_id: nav.person || nav.witness, filters };
+  }
+  if (nav.tab === 'organizations' && nav.org) return { route_template: '/archive/organization', item_id: nav.org, filters };
+  if (nav.tab === 'members' && nav.member) return { route_template: '/archive/member', item_id: nav.member, filters };
+  if (nav.tab === 'subjects' && nav.subject) return { route_template: '/archive/subject', item_id: nav.subject, filters };
+  return { route_template: `/archive/${nav.tab}`, item_id: '', filters };
+}
+
 export default function ArchiveExplorer({pointerUrl,rawBase,pilotUrl,pilotKeys}:{pointerUrl:string;rawBase:string;pilotUrl?:string;pilotKeys?:string[]}){
   const [historyEpoch,setHistoryEpoch]=useState(0);
   const [client,setClient]=useState<ReturnType<typeof createArchiveClient>>();
   const [nav,setNav]=useState<Navigation>(emptyNavigation);
+  const lastViewKeyRef=useRef('');
   useEffect(()=>{
     setNav(readArchiveNavigation());const connection=createArchiveClient(new URL(pointerUrl,location.href).href,new URL(rawBase,location.href).href,()=>location.reload(),
       pilotUrl?new URL(pilotUrl,location.href).href:undefined, pilotKeys?.includes('*'));setClient(connection);
@@ -165,6 +209,21 @@ export default function ArchiveExplorer({pointerUrl,rawBase,pilotUrl,pilotKeys}:
     const dispose=()=>connection.dispose();const hide=(event:PageTransitionEvent)=>{if(!event.persisted)dispose();};window.addEventListener('pagehide',hide);
     return ()=>{window.removeEventListener('popstate',pop);window.removeEventListener('pagehide',hide);dispose();};
   },[pointerUrl,rawBase,pilotUrl,pilotKeys]);
+  useEffect(()=>{
+    if(!client)return;
+    const view=describeArchiveView(nav);
+    const viewKey=`${view.route_template}|${view.item_id}|${nav.tab}|${nav.mode}`;
+    if(viewKey===lastViewKeyRef.current)return;
+    const isInitial=lastViewKeyRef.current==='';
+    lastViewKeyRef.current=viewKey;
+    trackViewOpen({
+      surface:'archive',
+      route_template:view.route_template,
+      item_id:view.item_id,
+      filters:view.filters,
+      referrer_kind:isInitial?classifyReferrer():'internal',
+    });
+  },[client,nav]);
   function navigate(change:Partial<Navigation>,replace=false){
     setNav(previous=>{
       const next={...previous,...change};
@@ -224,7 +283,7 @@ function WitnessPilotRoute({lookup,...props}:WorkspaceProps & {lookup:ReturnType
     signal.throwIfAborted();
     redirect.current=profile?.person?.redirected_from ? {from:requested,to:profile.person.person_key} : null;
     return profile;
-  },[lookup,props.client,requested]);
+  },[lookup,props.client,requested],true,{surface:'archive',routeTemplate:'/archive/witness',actionName:'witness_pilot'});
   if (state.status!=='ready') return <RequestMessage state={state} retry={retry} noun="this witness profile"/>;
   return <Workspace {...props} pilot={state.value ?? undefined}/>;
 }
@@ -236,7 +295,7 @@ export function Workspace({client,nav,navigate,rawBase,pilot}:WorkspaceProps & {
   const [selection,setSelection]=useState<number|null>(null),[savedError,setSavedError]=useState('');
   const [info,retryInfo]=useRequest(signal=>pilot
     ? Promise.resolve({releaseId:pilot.releaseId,count:pilot.entityCounts.list,committees:pilot.committees,entityCounts:pilot.entityCounts})
-    : client.request('info',{view:'workspace'},signal),[client,pilot]);
+    : client.request('info',{view:'workspace'},signal),[client,pilot],true,{surface:'archive',routeTemplate:'/archive',actionName:'archive_info'});
   const allFacets:any[]=info.status==='ready'?info.value.facets??[]:[];
   const committeeRows=info.status==='ready'?info.value.committees:undefined;
   const committeesCatalog=useMemo(()=>indexCommittees(committeeRows),[committeeRows]);
@@ -273,6 +332,10 @@ export function Workspace({client,nav,navigate,rawBase,pilot}:WorkspaceProps & {
   },[activeTab,entityCounts]);
   const hasOrganizations=typeof entityCounts?.organizations==='number';
 
+  const docSearchRef=useRef<{sig:string;id:string}>({sig:'',id:''});
+  const accountabilitySearchRef=useRef<{sig:string;id:string}>({sig:'',id:''});
+  const entitySearchRef=useRef<{sig:string;id:string}>({sig:'',id:''});
+
   const [rows,retryRows]=useRequest(async signal=>{
     if(!isDocTab||nav.mode!=='metadata')return null;
     const committeeKeys=nav.committee?expandCommitteeKeys(nav.committee,committeeFacets,committeesCatalog):[];
@@ -292,12 +355,58 @@ export function Workspace({client,nav,navigate,rawBase,pilot}:WorkspaceProps & {
       limit:pageSize,
     };
     const trimmed=nav.text.trim();
-    if(/^https?:\/\//i.test(trimmed)){
+    const hasFilter=Boolean(
+      nav.congress||nav.committee||nav.kind||nav.hearing||nav.subject||nav.witness||nav.person||nav.org||nav.member||nav.format,
+    );
+    const isUrlLookup=/^https?:\/\//i.test(trimmed);
+    const isSearch=isUrlLookup||Boolean(trimmed)||hasFilter;
+    const querySig=JSON.stringify([
+      nav.text,nav.congress,nav.committee,nav.kind,nav.hearing,nav.subject,nav.witness,nav.person,nav.org,nav.member,nav.format,effectiveSort,
+    ]);
+    if(!isSearch)docSearchRef.current={sig:'',id:''};
+    const shouldEmit=isSearch&&docSearchRef.current.sig!==querySig;
+    const searchId=isSearch
+      ?(shouldEmit?newSearchId():docSearchRef.current.id||newSearchId())
+      :undefined;
+    const started=nowMs();
+    if(isUrlLookup){
       const result=await client.request('lookup',{url:trimmed,query:filterArgs},signal);
-      return {...result,completedQuery:nav.text};
+      if(!signal.aborted&&shouldEmit){
+        if(searchId)docSearchRef.current={sig:querySig,id:searchId};
+        const host=extractUrlHost(trimmed);
+        const total=Number(result?.total??result?.rows?.length??0);
+        trackSearch({
+          surface:'archive',
+          route_template:'/archive/documents',
+          engine_path:'url-lookup',
+          item_id:host,
+          query_norm:host?`url:${host}`:'[redacted]',
+          result_count:total,
+          status:total===0?'zero':'ok',
+          latency_ms:nowMs()-started,
+          search_id:searchId,
+          filters:buildArchiveViewFilters(nav),
+        });
+      }
+      return {...result,completedQuery:nav.text,searchId};
     }
     const result=await client.request('search',{text:nav.text,...filterArgs},signal);
-    return {...result,completedQuery:nav.text};
+    if(!signal.aborted&&shouldEmit){
+      if(searchId)docSearchRef.current={sig:querySig,id:searchId};
+      const total=Number(result?.total??0);
+      trackSearch({
+        surface:'archive',
+        route_template:'/archive/documents',
+        engine_path:'archive-worker',
+        query_norm:scrubArchiveQuery(trimmed),
+        result_count:total,
+        status:total===0?'zero':'ok',
+        latency_ms:nowMs()-started,
+        search_id:searchId,
+        filters:buildArchiveViewFilters(nav),
+      });
+    }
+    return {...result,completedQuery:nav.text,searchId};
   },[
     client,
     isDocTab,
@@ -316,24 +425,108 @@ export function Workspace({client,nav,navigate,rawBase,pilot}:WorkspaceProps & {
     effectiveSort,
     nav.offset,
     nav.committee?committeeFacets.length:0,
-  ],!isDetail && (!nav.committee || info.status==='ready'));
+  ],!isDetail && (!nav.committee || info.status==='ready'),{surface:'archive',routeTemplate:'/archive/documents',actionName:'document_search'});
 
   const isReady=info.status==='ready';
   const activeReleaseId=isReady?info.value.releaseId:undefined;
   const [passageRows,retryPassageRows]=useRequest(async signal=>{
     if(!isDocTab||nav.mode!=='passages'||!isReady)return null;
-    return searchSpicyPassages(nav.text,{expectedReleaseId:activeReleaseId,limit:10,signal});
-  },[isDocTab,nav.mode,nav.text,isReady,activeReleaseId],!isDetail && isReady);
+    const trimmed=nav.text.trim();
+    const searchId=trimmed?newSearchId():undefined;
+    const started=nowMs();
+    const result=await searchSpicyPassages(nav.text,{expectedReleaseId:activeReleaseId,limit:10,signal});
+    if(!signal.aborted&&trimmed){
+      const elapsed=nowMs()-started;
+      if(result.state==='unavailable'){
+        trackSearch({
+          surface:'archive',
+          route_template:'/archive/documents',
+          engine_path:'spicyengine',
+          query_norm:scrubArchiveQuery(trimmed),
+          status:'unavailable',
+          latency_ms:elapsed,
+          search_id:searchId,
+          filters:'mode=passages',
+        });
+        trackClientError({
+          surface:'archive',
+          route_template:'/archive/documents',
+          action_name:'passage_search',
+          status:classifyErrorStatus(result.reason),
+          http_status:extractHttpStatus(result.reason),
+        });
+      }else{
+        const total=Number(result.total??result.results.length);
+        const latencyMs=result.tookMs!=null&&Number.isFinite(result.tookMs)&&result.tookMs>0?result.tookMs:elapsed;
+        trackSearch({
+          surface:'archive',
+          route_template:'/archive/documents',
+          engine_path:'spicyengine',
+          query_norm:scrubArchiveQuery(trimmed),
+          result_count:total,
+          status:total===0?'zero':'ok',
+          latency_ms:latencyMs,
+          search_id:searchId,
+          filters:'mode=passages',
+        });
+      }
+    }
+    return {...result,searchId};
+  },[isDocTab,nav.mode,nav.text,isReady,activeReleaseId],!isDetail && isReady,{surface:'archive',routeTemplate:'/archive/documents',actionName:'passage_search'});
 
   const [topOrgs,retryTopOrgs]=useRequest(async signal=>{
     if(!isDocTab||nav.mode!=='top_orgs')return null;
-    return client.topOrganizations({topic:nav.text,congress:nav.congress||undefined,limit:20,includeIdentifiers:false},signal);
-  },[client,isDocTab,nav.mode,nav.text,nav.congress],!isDetail);
+    const trimmed=nav.text.trim();
+    const searchId=trimmed?newSearchId():undefined;
+    const started=nowMs();
+    const result=await client.topOrganizations({topic:nav.text,congress:nav.congress||undefined,limit:20,includeIdentifiers:false},signal);
+    if(!signal.aborted&&trimmed){
+      const unavailable=result?.state==='unavailable';
+      const total=unavailable?undefined:Number(result?.totalOrgs??result?.rows?.length??0);
+      trackSearch({
+        surface:'archive',
+        route_template:'/archive/documents',
+        engine_path:'archive-worker',
+        query_norm:scrubArchiveQuery(trimmed),
+        result_count:total,
+        status:unavailable?'unavailable':total===0?'zero':'ok',
+        latency_ms:nowMs()-started,
+        search_id:searchId,
+        filters:nav.congress?`mode=top_orgs&congress=${nav.congress}`:'mode=top_orgs',
+      });
+    }
+    return result?{...result,searchId}:result;
+  },[client,isDocTab,nav.mode,nav.text,nav.congress],!isDetail,{surface:'archive',routeTemplate:'/archive/documents',actionName:'top_orgs'});
 
   const [accountabilityRows,retryAccountability]=useRequest(async signal=>{
     if(!isAccountabilityTab)return null;
-    return client.accountability({kind:nav.churn||'all',q:nav.text||undefined,congress:nav.congress||undefined,offset:nav.offset,limit:pageSize},signal);
-  },[client,isAccountabilityTab,nav.churn,nav.text,nav.congress,nav.offset],!isDetail);
+    const trimmed=nav.text.trim();
+    const isSearch=Boolean(trimmed)||nav.churn!=='all'||Boolean(nav.congress);
+    const querySig=JSON.stringify([nav.text,nav.churn,nav.congress]);
+    if(!isSearch)accountabilitySearchRef.current={sig:'',id:''};
+    const shouldEmit=isSearch&&accountabilitySearchRef.current.sig!==querySig;
+    const searchId=isSearch
+      ?(shouldEmit?newSearchId():accountabilitySearchRef.current.id||newSearchId())
+      :undefined;
+    const started=nowMs();
+    const result=await client.accountability({kind:nav.churn||'all',q:nav.text||undefined,congress:nav.congress||undefined,offset:nav.offset,limit:pageSize},signal);
+    if(!signal.aborted&&shouldEmit){
+      if(searchId)accountabilitySearchRef.current={sig:querySig,id:searchId};
+      const total=Number(result?.total??0);
+      trackSearch({
+        surface:'archive',
+        route_template:'/archive/accountability',
+        engine_path:'archive-worker',
+        query_norm:scrubArchiveQuery(trimmed),
+        result_count:total,
+        status:total===0?'zero':'ok',
+        latency_ms:nowMs()-started,
+        search_id:searchId,
+        filters:buildArchiveViewFilters(nav),
+      });
+    }
+    return result?{...result,searchId}:result;
+  },[client,isAccountabilityTab,nav.churn,nav.text,nav.congress,nav.offset],!isDetail,{surface:'archive',routeTemplate:'/archive/accountability',actionName:'accountability'});
 
   const entityBrowseKind=nav.tab==='hearings'
     ?'meetings'
@@ -362,7 +555,16 @@ export function Workspace({client,nav,navigate,rawBase,pilot}:WorkspaceProps & {
 
   const [entityRows,retryEntityRows]=useRequest(async signal=>{
     if(isDocTab||isAccountabilityTab||isInspectingEntity)return null;
-    return client.listEntities(entityBrowseKind,{
+    const trimmed=nav.text.trim();
+    const isSearch=Boolean(trimmed)||Boolean(nav.congress||nav.chamber||(nav.tab!=='committees'&&nav.committee)||nav.subjectKind);
+    const querySig=JSON.stringify([nav.tab,entityBrowseKind,nav.text,nav.congress,nav.chamber,nav.committee,nav.subjectKind]);
+    if(!isSearch)entitySearchRef.current={sig:'',id:''};
+    const shouldEmit=isSearch&&entitySearchRef.current.sig!==querySig;
+    const searchId=isSearch
+      ?(shouldEmit?newSearchId():entitySearchRef.current.id||newSearchId())
+      :undefined;
+    const started=nowMs();
+    const result=await client.listEntities(entityBrowseKind,{
       view:'cards',
       q:nav.text||undefined,
       congress:nav.congress||undefined,
@@ -371,6 +573,22 @@ export function Workspace({client,nav,navigate,rawBase,pilot}:WorkspaceProps & {
       offset:nav.offset,
       limit:pageSize,
     },signal);
+    if(!signal.aborted&&shouldEmit){
+      if(searchId)entitySearchRef.current={sig:querySig,id:searchId};
+      const total=Number(result?.total??0);
+      trackSearch({
+        surface:'archive',
+        route_template:`/archive/${nav.tab}`,
+        engine_path:'archive-worker',
+        query_norm:scrubArchiveQuery(trimmed),
+        result_count:total,
+        status:total===0?'zero':'ok',
+        latency_ms:nowMs()-started,
+        search_id:searchId,
+        filters:buildArchiveViewFilters(nav),
+      });
+    }
+    return result?{...result,searchId}:result;
   },[
     client,
     isDocTab,
@@ -382,7 +600,7 @@ export function Workspace({client,nav,navigate,rawBase,pilot}:WorkspaceProps & {
     nav.chamber,
     nav.committee,
     nav.offset,
-  ],!isDetail && !isInspectingEntity);
+  ],!isDetail && !isInspectingEntity,{surface:'archive',routeTemplate:`/archive/${nav.tab}`,actionName:'entity_list'});
 
   // Replacing an index or retired key with its verified canonical URL keeps the already opened document.
   const openedTarget=useRef<{canonical:string;request:string}|null>(null);
@@ -398,7 +616,7 @@ export function Workspace({client,nav,navigate,rawBase,pilot}:WorkspaceProps & {
     const canonical=result?.entry?.detail?.link_key;
     openedTarget.current=canonical ? {canonical:keyHex(canonical),request:target} : null;
     return result;
-  },[client,target,pilot]);
+  },[client,target,pilot],true,{surface:'archive',routeTemplate:'/archive/document',actionName:'document_detail'});
 
   const [entityView,retryEntityView]=useRequest(async signal=>{
     const viewing = (tab: string) => isDocTab || nav.tab === tab;
@@ -417,7 +635,7 @@ export function Workspace({client,nav,navigate,rawBase,pilot}:WorkspaceProps & {
       nav.committee&&viewing('committees')?inlinePreview(client.getCommittee(nav.committee,{congress:nav.congress||undefined},signal)):Promise.resolve(null),
     ]);
     return {meeting,subject,witness,person,org,member,committee};
-  },[client,isDocTab,nav.tab,nav.hearing,nav.subject,nav.witness,nav.person,nav.org,nav.member,nav.committee,nav.congress,pilot],!isDetail);
+  },[client,isDocTab,nav.tab,nav.hearing,nav.subject,nav.witness,nav.person,nav.org,nav.member,nav.committee,nav.congress,pilot],!isDetail,{surface:'archive',routeTemplate:describeArchiveView(nav).route_template,actionName:'entity_detail'});
 
   const [redirectNote,setRedirectNote]=useState('');
   useEffect(()=>{if(detail.status==='ready'&&detail.value&&detail.value.entry&&detail.value.entry.detail.link_key&&!nav.key){navigate({key:keyHex(detail.value.entry.detail.link_key)},true);setSelection(null);}},[detail]);
@@ -464,7 +682,17 @@ export function Workspace({client,nav,navigate,rawBase,pilot}:WorkspaceProps & {
   async function openSaved(record:any){
     const tab=window.open('about:blank','_blank');if(tab)tab.opener=null;
     try{const result=await readSavedCopy(record,rawBase);if(result.blob){if(!tab)throw new Error('Allow a new tab to open this saved file.');await openSavedBlob(tab,result.blob);}else if(tab)tab.location.href=result.url;}
-    catch(error){tab?.close();setSavedError(error instanceof Error?error.message:String(error));}
+    catch(error){
+      tab?.close();
+      trackClientError({
+        surface:'archive',
+        route_template:'/archive/document',
+        action_name:'open_proof',
+        status:classifyErrorStatus(error),
+        http_status:extractHttpStatus(error),
+      });
+      setSavedError(error instanceof Error?error.message:String(error));
+    }
   }
   const filter=(change:Partial<Navigation>)=>{setSelection(null);navigate({...change,key:'',mark:'',mt:'',offset:0});};
 
@@ -739,11 +967,13 @@ export function Workspace({client,nav,navigate,rawBase,pilot}:WorkspaceProps & {
           offset={nav.offset}
           pageSize={pageSize}
           onOffsetChange={offset=>navigate({offset})}
+          searchId={accountabilityRows.value.searchId}
         />:<RequestMessage state={accountabilityRows.status==='ready'?missingResults:accountabilityRows} retry={retryAccountability} noun="archive changes"/>
       ):isDocTab&&nav.mode==='passages'?(
         passageRows.status==='ready'&&passageRows.value?<PassageResults
           data={passageRows.value}
           activeReleaseId={activeReleaseId}
+          searchId={passageRows.value.searchId}
           onOpenKey={key=>navigate({key})}
           onRetry={retryPassageRows}
           onSwitchToMetadata={()=>filter({mode:'metadata'})}
@@ -751,12 +981,13 @@ export function Workspace({client,nav,navigate,rawBase,pilot}:WorkspaceProps & {
       ):isDocTab&&nav.mode==='top_orgs'?(
         topOrgs.status==='ready'&&topOrgs.value?<TopOrganizationsResults
           data={topOrgs.value}
+          searchId={topOrgs.value.searchId}
           onInspectOrganization={inspectOrganization}
           onSwitchToMetadata={()=>filter({mode:'metadata'})}
         />:<RequestMessage state={topOrgs.status==='ready'?missingResults:topOrgs} retry={retryTopOrgs} noun="top testifying organizations"/>
       ):isDocTab?(
         rows.status==='ready'&&rows.value?<section aria-label="Document results" data-archive-query={rows.value.completedQuery}><div className="archive-results-bar"><p className="archive-total" data-archive-total>{rows.value.total===1?'1 document':`${integer(rows.value.total)} documents`}</p></div>{rows.value.total===0?<p className="explorer-muted">No matching documents found.</p>:<>
-          <ArchiveRows rows={rows.value.rows} committeesCatalog={committeesCatalog} sort={effectiveSort} onSelect={select}/>
+          <ArchiveRows rows={rows.value.rows} committeesCatalog={committeesCatalog} sort={effectiveSort} onSelect={select} searchId={rows.value.searchId} offset={nav.offset}/>
           <nav className="explorer-pagination" aria-label="Document pages"><button type="button" className="explorer-button" disabled={!nav.offset} onClick={()=>navigate({offset:Math.max(0,nav.offset-pageSize)})}>Previous</button><span>{rows.value.total?integer(nav.offset+1):0}–{integer(Math.min(nav.offset+rows.value.rows.length,rows.value.total))} of {integer(rows.value.total)}</span><button type="button" className="explorer-button" disabled={rows.value.next===null} onClick={()=>navigate({offset:rows.value.next})}>Next</button></nav>
         </>}</section>:<RequestMessage state={rows.status==='ready'?missingResults:rows} retry={retryRows} noun="document results"/>
       ):isInspectingEntity?(
@@ -859,7 +1090,7 @@ export function Workspace({client,nav,navigate,rawBase,pilot}:WorkspaceProps & {
             <ArchiveEntityRows tab={activeTab} rows={entityRows.value.rows} committeesCatalog={committeesCatalog}
               onInspectHearing={inspectHearing} onInspectCommittee={inspectCommittee} onInspectWitness={inspectWitness}
               onInspectPerson={inspectPerson} onInspectOrganization={inspectOrganization} onInspectMember={inspectMember} onInspectSubject={inspectSubject}
-              onFilterDocuments={openDocumentFilter}/>
+              onFilterDocuments={openDocumentFilter} searchId={entityRows.value.searchId} offset={nav.offset}/>
             {entityRows.value.total>0&&<nav className="explorer-pagination" aria-label={`${activeTabMeta.label} pages`}>
               <button type="button" className="explorer-button" disabled={!nav.offset} onClick={()=>navigate({offset:Math.max(0,nav.offset-pageSize)})}>Previous</button>
               <span>{integer(nav.offset+1)}–{integer(Math.min(nav.offset+entityRows.value.rows.length,entityRows.value.total))} of {integer(entityRows.value.total)}</span>

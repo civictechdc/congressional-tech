@@ -1,4 +1,5 @@
 import {useState} from 'react';
+import {trackAction} from '../telemetry.ts';
 
 export function releaseParquetBase(rawBase: string | undefined, releaseId: string | undefined): string {
   const origin = rawBase && /^https?:\/\//i.test(rawBase)
@@ -99,6 +100,12 @@ export function CitableReceipt({
   }, null, 2);
 
   async function copy(text: string, mode: 'sql' | 'json') {
+    trackAction({
+      surface: 'archive',
+      route_template: `/archive/${kind}`,
+      action_name: mode === 'sql' ? 'copy_sql' : 'copy_citation',
+      item_id: canonicalId ?? '',
+    });
     try {
       if (!navigator.clipboard) return;
       await navigator.clipboard.writeText(text);

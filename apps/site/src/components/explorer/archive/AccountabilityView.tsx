@@ -9,6 +9,7 @@ import {HearingLinks, PublicLink, day, siteBase} from './ArchiveRows.tsx';
 import {recoveryLabel} from '../reader/archive-display.ts';
 import {ExplorerLink} from './ExplorerLink.tsx';
 import {integer} from '../view/request-state.tsx';
+import {trackResultClick} from '../telemetry.ts';
 
 export type AccountabilityKind = 'all' | 'removed' | 'review' | 'retired' | 'recovered' | 'identity_notes' | 'multi_edition';
 
@@ -102,6 +103,7 @@ export function AccountabilityView({
   offset,
   pageSize,
   onOffsetChange,
+  searchId,
 }: {
   data: any;
   committeesCatalog?: CommitteeCatalogInput;
@@ -111,6 +113,7 @@ export function AccountabilityView({
   offset: number;
   pageSize: number;
   onOffsetChange: (nextOffset: number) => void;
+  searchId?: string;
 }) {
   if (!data) return null;
   const counts = data.counts ?? {};
@@ -147,9 +150,20 @@ export function AccountabilityView({
     ) : (
       <>
         <ul className="archive-rows archive-accountability-rows">
-          {rows.map(item => {
+          {rows.map((item, index) => {
+            const rank = offset + index + 1;
             if (item.churn_kind==='retired_removed'||item.churn_kind==='retired_redirected') {
-              return <RetiredRecord key={item.link_key} item={item} catalog={committeesCatalog} onNavigateKey={onNavigateKey}/>;
+              return <RetiredRecord key={item.link_key} item={item} catalog={committeesCatalog} onNavigateKey={key => {
+                trackResultClick({
+                  surface: 'archive',
+                  route_template: '/archive/accountability',
+                  result_kind: 'accountability',
+                  item_id: key,
+                  rank,
+                  search_id: searchId,
+                });
+                onNavigateKey(key);
+              }}/>;
             }
             const labels=(item.churn_kinds??[item.churn_kind]).map((kind:string)=>CHURN_LABELS[kind]);
             const doc = item.document ?? {};
@@ -166,7 +180,17 @@ export function AccountabilityView({
             return <li key={item.list_row}>
               <div className="archive-row-main">
                 <span className="archive-row-context">{context.join(' · ')}</span>
-                <button type="button" className="archive-document" onClick={() => onSelect(item.list_row)}>
+                <button type="button" className="archive-document" onClick={() => {
+                  trackResultClick({
+                    surface: 'archive',
+                    route_template: '/archive/accountability',
+                    result_kind: 'accountability',
+                    item_id: typeof item.link_key === 'string' && item.link_key ? item.link_key : `row:${item.list_row}`,
+                    rank,
+                    search_id: searchId,
+                  });
+                  onSelect(item.list_row);
+                }}>
                   <strong>{presented.title}</strong>
                   {doc.edition_title && <span className="archive-document-subtitle">Title from linked edition</span>}
                   {presented.generatedTitle && presented.subtitle && <span className="archive-document-subtitle">{presented.subtitle}</span>}

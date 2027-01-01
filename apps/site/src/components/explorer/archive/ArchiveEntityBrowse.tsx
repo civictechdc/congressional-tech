@@ -17,6 +17,7 @@ import {profileRoles} from './profile-roles.ts';
 import {day} from './ArchiveRows.tsx';
 import {integer} from '../view/request-state.tsx';
 import type {WitnessDirectoryRow} from '../reader/witness-directory.ts';
+import {trackResultClick} from '../telemetry.ts';
 
 export type ArchiveTab = 'documents' | 'hearings' | 'committees' | 'witnesses' | 'organizations' | 'members' | 'subjects' | 'accountability';
 
@@ -112,6 +113,8 @@ export function ArchiveEntityRows({
   onInspectMember,
   onInspectSubject,
   onFilterDocuments,
+  searchId,
+  offset = 0,
 }: {
   tab: Exclude<ArchiveTab, 'documents' | 'accountability'>;
   rows: any[];
@@ -124,7 +127,23 @@ export function ArchiveEntityRows({
   onInspectMember: (bioguideId: string) => void;
   onInspectSubject: (key: string) => void;
   onFilterDocuments?: (field: ResultLink['field'], value: string) => void;
+  searchId?: string;
+  offset?: number;
 }) {
+  function withRankClick(resultKind: string, rank: number, handler?: (key: string) => void) {
+    if (!handler) return undefined;
+    return (value: string) => {
+      trackResultClick({
+        surface: 'archive',
+        route_template: `/archive/${tab}`,
+        result_kind: resultKind,
+        item_id: value,
+        rank,
+        search_id: searchId,
+      });
+      handler(value);
+    };
+  }
   function documentCount(count: number | undefined, field: ResultLink['field'], value: string) {
     if (!count || !value) return null;
     return <ExplorerLink tab="documents" field={field} value={value}
@@ -149,7 +168,7 @@ export function ArchiveEntityRows({
       const documents = item.documentCount ?? item.list_rows?.length ?? 0;
       const witnesses = item.witnessCount ?? item.witnesses?.length ?? 0;
       const status = meetingStatusLabel(item);
-      return <DirectoryResult key={id || idx} link={{tab,field:'hearing',value:id,onOpen:onInspectHearing}}
+      return <DirectoryResult key={id || idx} link={{tab,field:'hearing',value:id,onOpen:withRankClick('hearing',offset+idx+1,onInspectHearing)}}
         title={item.title || 'Untitled hearing'} context={context}
         actions={id && (documents>0 || item.outcome==='held') && <HearingMaterials event={id} listing={item}/>}>
         <span>{item.meeting_date ? day(item.meeting_date) : 'Date unavailable'}</span>
@@ -162,7 +181,7 @@ export function ArchiveEntityRows({
     if (tab === 'committees') {
       const code = String(item.committee_key ?? item.system_code ?? '').toLowerCase();
       const context = [formatChamber(item.chamber), formatCommitteeType(item.type || item.committee_type)].filter(Boolean).join(' · ');
-      return <DirectoryResult key={code || idx} link={{tab,field:'committee',value:code,onOpen:onInspectCommittee}}
+      return <DirectoryResult key={code || idx} link={{tab,field:'committee',value:code,onOpen:withRankClick('committee',offset+idx+1,onInspectCommittee)}}
         title={item.current_name || item.name || code.toUpperCase()} context={context} subtitle={item.jurisdiction}>
         {item.parent_key && <ExplorerLink tab={tab} field="committee" value={item.parent_key} onOpen={onInspectCommittee}>
           Parent: {committeeShortLabel(item.parent_key,committeesCatalog)}
@@ -178,7 +197,7 @@ export function ArchiveEntityRows({
       const roles = profileRoles(entry.positions);
       const orgs = [...new Map(entry.organizations.map(name=>[name.toLowerCase().replace(/^the /,''),name])).values()];
       return <DirectoryResult key={entry.kind+entry.key}
-        link={{tab,field:entry.kind,value:entry.key,onOpen:entry.kind === 'person' ? onInspectPerson : onInspectWitness}}
+        link={{tab,field:entry.kind,value:entry.key,onOpen:withRankClick(entry.kind === 'person' ? 'person' : 'witness',offset+idx+1,entry.kind === 'person' ? onInspectPerson : onInspectWitness)}}
         title={entry.label} context={orgs.slice(0,2).join(' · ')} subtitle={roles.slice(0,2).join(' · ')}>
         <span>{resultCount(entry.hearing_count,'listed hearing')}</span>
         {documentCount(entry.document_count,entry.kind,entry.key)}
@@ -187,7 +206,7 @@ export function ArchiveEntityRows({
 
     if (tab === 'organizations') {
       const id = String(item.org_id ?? '');
-      return <DirectoryResult key={id || idx} link={{tab,field:'org',value:id,onOpen:onInspectOrganization}}
+      return <DirectoryResult key={id || idx} link={{tab,field:'org',value:id,onOpen:withRankClick('organization',offset+idx+1,onInspectOrganization)}}
         title={item.display_name || 'Unnamed organization'} context={organizationType(item.kind)}>
         {item.appearance_count > 0 && <span>{resultCount(item.appearance_count,'witness listing')}</span>}
       </DirectoryResult>;
@@ -197,7 +216,7 @@ export function ArchiveEntityRows({
       const id = String(item.bioguide_id ?? '');
       const district = item.district != null && item.state ? item.state+'-'+item.district : item.state;
       const terms = item.termCount ?? item.terms?.length ?? 0;
-      return <DirectoryResult key={id || idx} link={{tab,field:'member',value:id,onOpen:onInspectMember}}
+      return <DirectoryResult key={id || idx} link={{tab,field:'member',value:id,onOpen:withRankClick('member',offset+idx+1,onInspectMember)}}
         title={item.name || 'Unnamed member'} context={[item.party,district,formatChamber(item.chamber)].filter(Boolean).join(' · ')}>
         {terms > 0 && <span>{resultCount(terms,'term')}</span>}
         {documentCount(item.documentCount ?? item.list_rows?.length,'member',id)}
@@ -211,7 +230,7 @@ export function ArchiveEntityRows({
     const context = [congressLabel(item.congress), isNom ? 'Presidential nomination' : 'Legislation',
       formatBillStage(item.status || item.stage),item.policy_area].filter(Boolean).join(' · ');
     const date = item.latest_action_date || item.introduced_date || item.received_date;
-    return <DirectoryResult key={id || idx} link={{tab,field:'subject',value:id,onOpen:onInspectSubject}}
+    return <DirectoryResult key={id || idx} link={{tab,field:'subject',value:id,onOpen:withRankClick(isNom ? 'nomination' : 'bill',offset+idx+1,onInspectSubject)}}
       title={heading && heading !== label ? label+' — '+heading : label} context={context}
       subtitle={item.sponsor_name && <>Sponsor · {item.sponsor_member_key
         ? <ExplorerLink tab="members" field="member" value={item.sponsor_member_key} onOpen={onInspectMember}>{item.sponsor_name}</ExplorerLink>

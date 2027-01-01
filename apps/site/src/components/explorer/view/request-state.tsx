@@ -1,18 +1,44 @@
 import { useEffect, useRef, useState, type DependencyList } from 'react';
 import { PAGE_SIZE } from '../browse/query-utils.ts';
 import { BackIcon, ForwardIcon } from './icons';
+import {
+  classifyErrorStatus,
+  currentArchiveRouteTemplate,
+  extractHttpStatus,
+  trackClientError,
+} from '../telemetry.ts';
 
 export { PAGE_SIZE };
 export const integer = (value: number) => value.toLocaleString('en-US');
 export type RequestState<T> = { status: 'loading' } | { status: 'error'; message: string } | { status: 'ready'; value: T };
 
+export interface RequestTelemetryContext {
+  surface?: string;
+  routeTemplate?: string;
+  actionName?: string;
+}
+
+function isAbortError(error: unknown): boolean {
+  if (typeof DOMException !== 'undefined' && error instanceof DOMException && error.name === 'AbortError') {
+    return true;
+  }
+  return Boolean(error && typeof error === 'object' && (error as { name?: unknown }).name === 'AbortError');
+}
+
 /** Each request owns cancellation so an older response cannot replace a new selection. */
-export function useRequest<T>(load: (signal: AbortSignal) => Promise<T>, dependencies: DependencyList, enabled=true): [RequestState<T>, () => void] {
+export function useRequest<T>(
+  load: (signal: AbortSignal) => Promise<T>,
+  dependencies: DependencyList,
+  enabled = true,
+  telemetry?: RequestTelemetryContext,
+): [RequestState<T>, () => void] {
   const [state, setState] = useState<RequestState<T>>({ status: 'loading' });
   const [retry, setRetry] = useState(0);
   const request = [...dependencies, retry];
   const previous = useRef(request);
   const completed = useRef<DependencyList | null>(null);
+  const telemetryRef = useRef(telemetry);
+  telemetryRef.current = telemetry;
   const same = previous.current.length === request.length && previous.current.every((item, index) => Object.is(item, request[index]));
 
   useEffect(() => {
@@ -25,7 +51,19 @@ export function useRequest<T>(load: (signal: AbortSignal) => Promise<T>, depende
     load(controller.signal).then(value => {
       if (!controller.signal.aborted) { completed.current=request; setState({ status: 'ready', value }); }
     }).catch((error: unknown) => {
-      if (!controller.signal.aborted) setState({ status: 'error', message: error instanceof Error ? error.message : String(error) });
+      if (!controller.signal.aborted) {
+        if (!isAbortError(error)) {
+          const ctx = telemetryRef.current;
+          trackClientError({
+            surface: ctx?.surface ?? 'archive',
+            route_template: ctx?.routeTemplate ?? currentArchiveRouteTemplate(),
+            action_name: ctx?.actionName ?? 'request',
+            status: classifyErrorStatus(error),
+            http_status: extractHttpStatus(error),
+          });
+        }
+        setState({ status: 'error', message: error instanceof Error ? error.message : String(error) });
+      }
     });
     return () => controller.abort();
   }, [...dependencies, retry, enabled]);
