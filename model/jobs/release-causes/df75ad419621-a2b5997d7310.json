@@ -1,0 +1,1260 @@
+{
+ "version": 1,
+ "base_release_id": "df75ad419621ba0a4caa7b15ad72de48882ab330dd82426708e23dd29923027f",
+ "candidate_release_id": "a2b5997d7310041229e6ad14637b1e71bbb51a55735d5a7cd4e01a8b3f7ec5b5",
+ "notes": {
+  "identifiers": [
+   {
+    "statement": "Combines PR #439/#444/#446/#448/#449 (spicy_docs_persons 0.1.3 -> 0.1.8 witness/person matching and non-person classification, with tracked false-positive follow-up ct-hp7c for compound committee/agency prefix+honorific strings), PR #443 (e72f7c20: Parquet dictionary-page cap, blank requested_url guard in url-state.sql, and date-plausible Congress ranking), PR #445 (6c0ecb79: future/impossible date and Congress bounds, Ring-0 public contact masking, record_material witness classification, and virtual list PK schema sync), appearance_records SOURCE_PARSER_VERSIONS bumps across PR #445 (v2/mods:v6), PR #448 (v3/mods:v7), and PR #449 (b9bf7bb3: congress_gov:v4, house_xml:v4, senate_page:v4, mods:v8 updating congress_gov_detail_observation.proof_parser_version), PR #447 (9c243b0c: unified contact-masking policy on page text/body exports/video descriptions, separation of recording_matches.video_key vs recording_key, uncollected YouTube upload URL preservation and removal of 127 uncollected youtube: rows from recordings.parquet, and historical_match_document referential integrity removing 5 orphan historical_recording_matches rows), PR #454 (ccfaa135: audited 6c0ecb79 redacted IMPORT anchor pins in Gate 5), and routine Dec 29-Jan 1 UTC archive captures (5,278 new receipt records across 9 2027-01-01 UTC receipt batches) in run 53100969897 (link_rule.ok = true; 0 broken, changed, or demoted live links).",
+    "decision": "PR #439; PR #443; PR #444; PR #445; PR #446; PR #447; PR #448; PR #449; PR #454; ct-hp7c"
+   }
+  ]
+ },
+ "groups": [
+  {
+   "id": "detail.parquet|added rows|no surviving link key",
+   "count": 594,
+   "disposition": "explained",
+   "cause": "Routine Dec 29-Jan 1 UTC archive captures (+594 documents from 5,278 new receipt records) in run 53100969897 (stopped for sign-off because model SQL and release-schema.json changed in PRs #443, #445, #447).",
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/df75ad419621-a2b5997d7310.json",
+     "sha256": "e1d66d26e1387aafeb8b216e0db5a5340d0f469974e860bb9eeadda22515623c",
+     "size": 14519
+    }
+   ]
+  },
+  {
+   "id": "detail.parquet|changed committee_keys|value differs on matched key",
+   "count": 1,
+   "disposition": "explained",
+   "cause": "Routine Dec 29-Jan 1 UTC captures linked document 7ab6a883f259d5f4 to meeting 109804 (hspw05) via newly ingested printed hearing CHRG-116hhrg37561.",
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/df75ad419621-a2b5997d7310.json",
+     "sha256": "e1d66d26e1387aafeb8b216e0db5a5340d0f469974e860bb9eeadda22515623c",
+     "size": 14519
+    }
+   ]
+  },
+  {
+   "id": "detail.parquet|changed congress|value differs on matched key",
+   "count": 3,
+   "disposition": "explained",
+   "cause": "PR #443 (e72f7c20) and PR #445 (6c0ecb79) enforce date-plausible Congress ranking and valid Congress bounds in document-filename-facts.sql and document-normalized.sql (3 rows: 14 -> 114, 12 -> null, 117 -> 118).",
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/df75ad419621-a2b5997d7310.json",
+     "sha256": "e1d66d26e1387aafeb8b216e0db5a5340d0f469974e860bb9eeadda22515623c",
+     "size": 14519
+    }
+   ]
+  },
+  {
+   "id": "detail.parquet|changed document_date|value differs on matched key",
+   "count": 10,
+   "disposition": "explained",
+   "cause": "PR #445 (6c0ecb79) enforces single-UTC-horizon date bounds in document-filename-facts.sql and document-normalized.sql, clearing 10 impossible future filename dates (e.g. 2031-01-19, 2112-06-17 -> null) and re-evaluating source/status on 1-2 rows with valid content/filename fallbacks.",
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/df75ad419621-a2b5997d7310.json",
+     "sha256": "e1d66d26e1387aafeb8b216e0db5a5340d0f469974e860bb9eeadda22515623c",
+     "size": 14519
+    }
+   ]
+  },
+  {
+   "id": "detail.parquet|changed document_date_source|value differs on matched key",
+   "count": 12,
+   "disposition": "explained",
+   "cause": "PR #445 (6c0ecb79) enforces single-UTC-horizon date bounds in document-filename-facts.sql and document-normalized.sql, clearing 10 impossible future filename dates (e.g. 2031-01-19, 2112-06-17 -> null) and re-evaluating source/status on 1-2 rows with valid content/filename fallbacks.",
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/df75ad419621-a2b5997d7310.json",
+     "sha256": "e1d66d26e1387aafeb8b216e0db5a5340d0f469974e860bb9eeadda22515623c",
+     "size": 14519
+    }
+   ]
+  },
+  {
+   "id": "detail.parquet|changed document_date_status|value differs on matched key",
+   "count": 11,
+   "disposition": "explained",
+   "cause": "PR #445 (6c0ecb79) enforces single-UTC-horizon date bounds in document-filename-facts.sql and document-normalized.sql, clearing 10 impossible future filename dates (e.g. 2031-01-19, 2112-06-17 -> null) and re-evaluating source/status on 1-2 rows with valid content/filename fallbacks.",
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/df75ad419621-a2b5997d7310.json",
+     "sha256": "e1d66d26e1387aafeb8b216e0db5a5340d0f469974e860bb9eeadda22515623c",
+     "size": 14519
+    }
+   ]
+  },
+  {
+   "id": "detail.parquet|changed main_content|value differs on matched key",
+   "count": 6,
+   "disposition": "explained",
+   "cause": "PR #445 (6c0ecb79) and PR #447 (9c243b0c) apply the unified Ring-0 public contact-masking policy ({{PUBLIC_PAGE_TEXT}}) in document-page-metadata.sql to mask personal emails, addresses, and phones in public snippets while keeping raw readings intact (6 rows).",
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/df75ad419621-a2b5997d7310.json",
+     "sha256": "e1d66d26e1387aafeb8b216e0db5a5340d0f469974e860bb9eeadda22515623c",
+     "size": 14519
+    }
+   ]
+  },
+  {
+   "id": "detail.parquet|changed meeting_keys|value differs on matched key",
+   "count": 1,
+   "disposition": "explained",
+   "cause": "Routine Dec 29-Jan 1 UTC captures linked document 7ab6a883f259d5f4 to meeting 109804 (hspw05) via newly ingested printed hearing CHRG-116hhrg37561.",
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/df75ad419621-a2b5997d7310.json",
+     "sha256": "e1d66d26e1387aafeb8b216e0db5a5340d0f469974e860bb9eeadda22515623c",
+     "size": 14519
+    }
+   ]
+  },
+  {
+   "id": "detail.parquet|changed selected_text|value differs on matched key",
+   "count": 6,
+   "disposition": "explained",
+   "cause": "PR #445 (6c0ecb79) and PR #447 (9c243b0c) apply the unified Ring-0 public contact-masking policy ({{PUBLIC_PAGE_TEXT}}) in document-page-metadata.sql to mask personal emails, addresses, and phones in public snippets while keeping raw readings intact (6 rows).",
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/df75ad419621-a2b5997d7310.json",
+     "sha256": "e1d66d26e1387aafeb8b216e0db5a5340d0f469974e860bb9eeadda22515623c",
+     "size": 14519
+    }
+   ]
+  },
+  {
+   "id": "detail.parquet|changed title|value differs on matched key",
+   "count": 125,
+   "disposition": "explained",
+   "cause": "Routine Dec 29-Jan 1 UTC captures filled 125 previously blank document titles (0 cleared, 0 modified) from link_text and copy_link_text.",
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/df75ad419621-a2b5997d7310.json",
+     "sha256": "e1d66d26e1387aafeb8b216e0db5a5340d0f469974e860bb9eeadda22515623c",
+     "size": 14519
+    }
+   ]
+  },
+  {
+   "id": "detail.parquet|changed title_source|value differs on matched key",
+   "count": 125,
+   "disposition": "explained",
+   "cause": "Routine Dec 29-Jan 1 UTC captures filled 125 previously blank document titles (0 cleared, 0 modified) from link_text and copy_link_text.",
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/df75ad419621-a2b5997d7310.json",
+     "sha256": "e1d66d26e1387aafeb8b216e0db5a5340d0f469974e860bb9eeadda22515623c",
+     "size": 14519
+    }
+   ]
+  },
+  {
+   "id": "detail.parquet|changed witness_keys|value differs on matched key",
+   "count": 10,
+   "disposition": "explained",
+   "cause": "PR #445 (6c0ecb79) and spicy_docs_persons 0.1.3 -> 0.1.8 (PRs #439, #444, #446, #448, #449) reclassified non-person listings as record_material (with compound committee/agency prefix false positives tracked in ct-hp7c) and updated witness matching alongside Dec 29-Jan 1 UTC meeting captures (10 rows).",
+   "tickets": [
+    "ct-hp7c"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/df75ad419621-a2b5997d7310.json",
+     "sha256": "e1d66d26e1387aafeb8b216e0db5a5340d0f469974e860bb9eeadda22515623c",
+     "size": 14519
+    }
+   ]
+  },
+  {
+   "id": "historical_recording_matches.parquet|removed keys|no evidence given",
+   "count": -5,
+   "disposition": "explained",
+   "cause": "PR #447 (9c243b0c, archive_model.py:3761-3762) enforces required historical_match_document referential integrity (package_id present in detail.parquet) in release-schema.json, dropping 5 orphan historical matcher rows (snapshot 77d6119a..., 1-based ordinals 2085, 4666, 34497, 34539, 34540) whose packages are absent from detail.",
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/df75ad419621-a2b5997d7310.json",
+     "sha256": "e1d66d26e1387aafeb8b216e0db5a5340d0f469974e860bb9eeadda22515623c",
+     "size": 14519
+    }
+   ]
+  },
+  {
+   "id": "links.parquet|added keys|no evidence given",
+   "count": 826,
+   "disposition": "explained",
+   "cause": "Routine Dec 29-Jan 1 UTC archive captures (5,278 new receipt records) and witness/organization normalization updates in run 53100969897.",
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/df75ad419621-a2b5997d7310.json",
+     "sha256": "e1d66d26e1387aafeb8b216e0db5a5340d0f469974e860bb9eeadda22515623c",
+     "size": 14519
+    }
+   ]
+  },
+  {
+   "id": "list.parquet|added rows|no surviving link key",
+   "count": 594,
+   "disposition": "explained",
+   "cause": "Routine Dec 29-Jan 1 UTC archive captures (+594 documents from 5,278 new receipt records) in run 53100969897 (stopped for sign-off because model SQL and release-schema.json changed in PRs #443, #445, #447).",
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/df75ad419621-a2b5997d7310.json",
+     "sha256": "e1d66d26e1387aafeb8b216e0db5a5340d0f469974e860bb9eeadda22515623c",
+     "size": 14519
+    }
+   ]
+  },
+  {
+   "id": "list.parquet|changed committee_keys|value differs on matched key",
+   "count": 1,
+   "disposition": "explained",
+   "cause": "Routine Dec 29-Jan 1 UTC captures linked document 7ab6a883f259d5f4 to meeting 109804 (hspw05) via newly ingested printed hearing CHRG-116hhrg37561.",
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/df75ad419621-a2b5997d7310.json",
+     "sha256": "e1d66d26e1387aafeb8b216e0db5a5340d0f469974e860bb9eeadda22515623c",
+     "size": 14519
+    }
+   ]
+  },
+  {
+   "id": "list.parquet|changed congress|value differs on matched key",
+   "count": 3,
+   "disposition": "explained",
+   "cause": "PR #443 (e72f7c20) and PR #445 (6c0ecb79) enforce date-plausible Congress ranking and valid Congress bounds in document-filename-facts.sql and document-normalized.sql (3 rows: 14 -> 114, 12 -> null, 117 -> 118).",
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/df75ad419621-a2b5997d7310.json",
+     "sha256": "e1d66d26e1387aafeb8b216e0db5a5340d0f469974e860bb9eeadda22515623c",
+     "size": 14519
+    }
+   ]
+  },
+  {
+   "id": "list.parquet|changed document_date|value differs on matched key",
+   "count": 10,
+   "disposition": "explained",
+   "cause": "PR #445 (6c0ecb79) enforces single-UTC-horizon date bounds in document-filename-facts.sql and document-normalized.sql, clearing 10 impossible future filename dates (e.g. 2031-01-19, 2112-06-17 -> null) and re-evaluating source/status on 1-2 rows with valid content/filename fallbacks.",
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/df75ad419621-a2b5997d7310.json",
+     "sha256": "e1d66d26e1387aafeb8b216e0db5a5340d0f469974e860bb9eeadda22515623c",
+     "size": 14519
+    }
+   ]
+  },
+  {
+   "id": "list.parquet|changed document_date_status|value differs on matched key",
+   "count": 11,
+   "disposition": "explained",
+   "cause": "PR #445 (6c0ecb79) enforces single-UTC-horizon date bounds in document-filename-facts.sql and document-normalized.sql, clearing 10 impossible future filename dates (e.g. 2031-01-19, 2112-06-17 -> null) and re-evaluating source/status on 1-2 rows with valid content/filename fallbacks.",
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/df75ad419621-a2b5997d7310.json",
+     "sha256": "e1d66d26e1387aafeb8b216e0db5a5340d0f469974e860bb9eeadda22515623c",
+     "size": 14519
+    }
+   ]
+  },
+  {
+   "id": "list.parquet|changed meeting_keys|value differs on matched key",
+   "count": 1,
+   "disposition": "explained",
+   "cause": "Routine Dec 29-Jan 1 UTC captures linked document 7ab6a883f259d5f4 to meeting 109804 (hspw05) via newly ingested printed hearing CHRG-116hhrg37561.",
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/df75ad419621-a2b5997d7310.json",
+     "sha256": "e1d66d26e1387aafeb8b216e0db5a5340d0f469974e860bb9eeadda22515623c",
+     "size": 14519
+    }
+   ]
+  },
+  {
+   "id": "list.parquet|changed title|value differs on matched key",
+   "count": 125,
+   "disposition": "explained",
+   "cause": "Routine Dec 29-Jan 1 UTC captures filled 125 previously blank document titles (0 cleared, 0 modified) from link_text and copy_link_text.",
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/df75ad419621-a2b5997d7310.json",
+     "sha256": "e1d66d26e1387aafeb8b216e0db5a5340d0f469974e860bb9eeadda22515623c",
+     "size": 14519
+    }
+   ]
+  },
+  {
+   "id": "list.parquet|changed witness_keys|value differs on matched key",
+   "count": 10,
+   "disposition": "explained",
+   "cause": "PR #445 (6c0ecb79) and spicy_docs_persons 0.1.3 -> 0.1.8 (PRs #439, #444, #446, #448, #449) reclassified non-person listings as record_material (with compound committee/agency prefix false positives tracked in ct-hp7c) and updated witness matching alongside Dec 29-Jan 1 UTC meeting captures (10 rows).",
+   "tickets": [
+    "ct-hp7c"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/df75ad419621-a2b5997d7310.json",
+     "sha256": "e1d66d26e1387aafeb8b216e0db5a5340d0f469974e860bb9eeadda22515623c",
+     "size": 14519
+    }
+   ]
+  },
+  {
+   "id": "meeting_coverage.parquet|changed basis|value differs on matched key",
+   "count": 2,
+   "disposition": "explained",
+   "cause": "Downstream meeting coverage recomputation from PR #445 (reclassifying non-person witness listings as record_material, with compound committee/agency prefix false positives tracked in ct-hp7c), PR #447 (recording_key and 64 recording_without_video_record caption reasons after removing 127 uncollected youtube: recordings), and routine Dec 29-Jan 1 UTC captures.",
+   "tickets": [
+    "ct-hp7c"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/df75ad419621-a2b5997d7310.json",
+     "sha256": "e1d66d26e1387aafeb8b216e0db5a5340d0f469974e860bb9eeadda22515623c",
+     "size": 14519
+    }
+   ]
+  },
+  {
+   "id": "meeting_coverage.parquet|changed count|value differs on matched key",
+   "count": 244,
+   "disposition": "explained",
+   "cause": "Downstream meeting coverage recomputation from PR #445 (reclassifying non-person witness listings as record_material, with compound committee/agency prefix false positives tracked in ct-hp7c), PR #447 (recording_key and 64 recording_without_video_record caption reasons after removing 127 uncollected youtube: recordings), and routine Dec 29-Jan 1 UTC captures.",
+   "tickets": [
+    "ct-hp7c"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/df75ad419621-a2b5997d7310.json",
+     "sha256": "e1d66d26e1387aafeb8b216e0db5a5340d0f469974e860bb9eeadda22515623c",
+     "size": 14519
+    }
+   ]
+  },
+  {
+   "id": "meeting_coverage.parquet|changed reason|value differs on matched key",
+   "count": 113,
+   "disposition": "explained",
+   "cause": "Downstream meeting coverage recomputation from PR #445 (reclassifying non-person witness listings as record_material, with compound committee/agency prefix false positives tracked in ct-hp7c), PR #447 (recording_key and 64 recording_without_video_record caption reasons after removing 127 uncollected youtube: recordings), and routine Dec 29-Jan 1 UTC captures.",
+   "tickets": [
+    "ct-hp7c"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/df75ad419621-a2b5997d7310.json",
+     "sha256": "e1d66d26e1387aafeb8b216e0db5a5340d0f469974e860bb9eeadda22515623c",
+     "size": 14519
+    }
+   ]
+  },
+  {
+   "id": "meeting_coverage.parquet|changed state|value differs on matched key",
+   "count": 88,
+   "disposition": "explained",
+   "cause": "Downstream meeting coverage recomputation from PR #445 (reclassifying non-person witness listings as record_material, with compound committee/agency prefix false positives tracked in ct-hp7c), PR #447 (recording_key and 64 recording_without_video_record caption reasons after removing 127 uncollected youtube: recordings), and routine Dec 29-Jan 1 UTC captures.",
+   "tickets": [
+    "ct-hp7c"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/df75ad419621-a2b5997d7310.json",
+     "sha256": "e1d66d26e1387aafeb8b216e0db5a5340d0f469974e860bb9eeadda22515623c",
+     "size": 14519
+    }
+   ]
+  },
+  {
+   "id": "meetings.parquet|changed congress_gov_detail_observation|value differs on matched key",
+   "count": 18101,
+   "disposition": "explained",
+   "cause": "appearance_records SOURCE_PARSER_VERSIONS bumped across PR #445 (6c0ecb79: v2/mods:v6), PR #448 (e8dd4989: v3/mods:v7), and PR #449 (b9bf7bb3: congress_gov:v4, house_xml:v4, senate_page:v4, mods:v8) as confirmed in model/jobs/publish-model.json and daily-summary.json, updating proof_parser_version inside congress_gov_detail_observation across 18,101 qualified meetings alongside Dec 29-Jan 1 UTC detail refreshes.",
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/df75ad419621-a2b5997d7310.json",
+     "sha256": "e1d66d26e1387aafeb8b216e0db5a5340d0f469974e860bb9eeadda22515623c",
+     "size": 14519
+    }
+   ]
+  },
+  {
+   "id": "meetings.parquet|changed outcome|value differs on matched key",
+   "count": 11,
+   "disposition": "explained",
+   "cause": "Routine Dec 29-Jan 1 UTC Congress.gov and GPO printed-hearing captures updating meeting outcomes (11 hearings promoted unknown -> held via published hearing prints) and status observations.",
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/df75ad419621-a2b5997d7310.json",
+     "sha256": "e1d66d26e1387aafeb8b216e0db5a5340d0f469974e860bb9eeadda22515623c",
+     "size": 14519
+    }
+   ]
+  },
+  {
+   "id": "meetings.parquet|changed outcome_basis|value differs on matched key",
+   "count": 12,
+   "disposition": "explained",
+   "cause": "Routine Dec 29-Jan 1 UTC Congress.gov and GPO printed-hearing captures updating meeting outcomes (11 hearings promoted unknown -> held via published hearing prints) and status observations.",
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/df75ad419621-a2b5997d7310.json",
+     "sha256": "e1d66d26e1387aafeb8b216e0db5a5340d0f469974e860bb9eeadda22515623c",
+     "size": 14519
+    }
+   ]
+  },
+  {
+   "id": "meetings.parquet|changed outcome_reason|value differs on matched key",
+   "count": 12,
+   "disposition": "explained",
+   "cause": "Routine Dec 29-Jan 1 UTC Congress.gov and GPO printed-hearing captures updating meeting outcomes (11 hearings promoted unknown -> held via published hearing prints) and status observations.",
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/df75ad419621-a2b5997d7310.json",
+     "sha256": "e1d66d26e1387aafeb8b216e0db5a5340d0f469974e860bb9eeadda22515623c",
+     "size": 14519
+    }
+   ]
+  },
+  {
+   "id": "meetings.parquet|changed outcome_source_reference|value differs on matched key",
+   "count": 12,
+   "disposition": "explained",
+   "cause": "Routine Dec 29-Jan 1 UTC Congress.gov and GPO printed-hearing captures updating meeting outcomes (11 hearings promoted unknown -> held via published hearing prints) and status observations.",
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/df75ad419621-a2b5997d7310.json",
+     "sha256": "e1d66d26e1387aafeb8b216e0db5a5340d0f469974e860bb9eeadda22515623c",
+     "size": 14519
+    }
+   ]
+  },
+  {
+   "id": "meetings.parquet|changed publisher_status_observations|value differs on matched key",
+   "count": 5,
+   "disposition": "explained",
+   "cause": "Routine Dec 29-Jan 1 UTC Congress.gov and GPO printed-hearing captures updating meeting outcomes (11 hearings promoted unknown -> held via published hearing prints) and status observations.",
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/df75ad419621-a2b5997d7310.json",
+     "sha256": "e1d66d26e1387aafeb8b216e0db5a5340d0f469974e860bb9eeadda22515623c",
+     "size": 14519
+    }
+   ]
+  },
+  {
+   "id": "meetings.parquet|changed transcripts|value differs on matched key",
+   "count": 93,
+   "disposition": "explained",
+   "cause": "Non-list_row meetings.transcripts changes across 93 meetings (release_comparison.py strips list_row before counting) combine (a) PR #447 (9c243b0c) removing 127 uncollected youtube: keys from recordings.parquet, which drops uncollected-upload VTT/SRT/TTML caption tracks read by entity-meetings.sql (consistent with 64 aspect=captions rows transitioning to recording_without_video_record in meeting_coverage.parquet), and (b) Dec 29-Jan 1 UTC captures ingesting newly published GPO CHRG-* printed hearings, govinfo/transcript-html formats, and 12 newly added recordings with event_ids.",
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/df75ad419621-a2b5997d7310.json",
+     "sha256": "e1d66d26e1387aafeb8b216e0db5a5340d0f469974e860bb9eeadda22515623c",
+     "size": 14519
+    }
+   ]
+  },
+  {
+   "id": "organization_ids.parquet|added keys|no evidence given",
+   "count": 29,
+   "disposition": "explained",
+   "cause": "Routine Dec 29-Jan 1 UTC archive captures (5,278 new receipt records) and witness/organization normalization updates in run 53100969897.",
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/df75ad419621-a2b5997d7310.json",
+     "sha256": "e1d66d26e1387aafeb8b216e0db5a5340d0f469974e860bb9eeadda22515623c",
+     "size": 14519
+    }
+   ]
+  },
+  {
+   "id": "organizations.parquet|added keys|no evidence given",
+   "count": 28,
+   "disposition": "explained",
+   "cause": "Routine Dec 29-Jan 1 UTC archive captures (5,278 new receipt records) and witness/organization normalization updates in run 53100969897.",
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/df75ad419621-a2b5997d7310.json",
+     "sha256": "e1d66d26e1387aafeb8b216e0db5a5340d0f469974e860bb9eeadda22515623c",
+     "size": 14519
+    }
+   ]
+  },
+  {
+   "id": "organizations.parquet|changed appearance_count|value differs on matched key",
+   "count": 96,
+   "disposition": "explained",
+   "cause": "Routine Dec 29-Jan 1 UTC archive captures (5,278 new receipt records) and witness/organization normalization updates in run 53100969897.",
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/df75ad419621-a2b5997d7310.json",
+     "sha256": "e1d66d26e1387aafeb8b216e0db5a5340d0f469974e860bb9eeadda22515623c",
+     "size": 14519
+    }
+   ]
+  },
+  {
+   "id": "organizations.parquet|changed bag_keys|value differs on matched key",
+   "count": 1,
+   "disposition": "explained",
+   "cause": "Routine Dec 29-Jan 1 UTC archive captures (5,278 new receipt records) and witness/organization normalization updates in run 53100969897.",
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/df75ad419621-a2b5997d7310.json",
+     "sha256": "e1d66d26e1387aafeb8b216e0db5a5340d0f469974e860bb9eeadda22515623c",
+     "size": 14519
+    }
+   ]
+  },
+  {
+   "id": "organizations.parquet|changed display_name|value differs on matched key",
+   "count": 2,
+   "disposition": "explained",
+   "cause": "Routine Dec 29-Jan 1 UTC archive captures (5,278 new receipt records) and witness/organization normalization updates in run 53100969897.",
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/df75ad419621-a2b5997d7310.json",
+     "sha256": "e1d66d26e1387aafeb8b216e0db5a5340d0f469974e860bb9eeadda22515623c",
+     "size": 14519
+    }
+   ]
+  },
+  {
+   "id": "organizations.parquet|changed string_keys|value differs on matched key",
+   "count": 2,
+   "disposition": "explained",
+   "cause": "Routine Dec 29-Jan 1 UTC archive captures (5,278 new receipt records) and witness/organization normalization updates in run 53100969897.",
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/df75ad419621-a2b5997d7310.json",
+     "sha256": "e1d66d26e1387aafeb8b216e0db5a5340d0f469974e860bb9eeadda22515623c",
+     "size": 14519
+    }
+   ]
+  },
+  {
+   "id": "people.parquet|removed keys|person_aliases states the key unresolved",
+   "count": -625,
+   "disposition": "explained",
+   "cause": "PR #445 (6c0ecb79) and spicy_docs_persons 0.1.3 -> 0.1.8 (PRs #439, #444, #446, #448, #449) classify non-person organizations, dates, and bare headers (e.g. American Consulting Engineers Council, April 20, Fate Therapeutics) as record_material without assigning person_key, retiring 625 keys as unresolved in person_aliases.parquet. A small false-positive subset includes named witnesses prefixed with an agency/committee title (e.g. 01a190901fb09332 'U.S. Department of Veterans Affairs: Hon. Robert T. Howard'); accepted for this release to ship Ring-0 masking and FK integrity immediately, with fix tracked in ct-hp7c.",
+   "tickets": [
+    "ct-hp7c"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/df75ad419621-a2b5997d7310.json",
+     "sha256": "e1d66d26e1387aafeb8b216e0db5a5340d0f469974e860bb9eeadda22515623c",
+     "size": 14519
+    }
+   ]
+  },
+  {
+   "id": "people.parquet|added keys|no evidence given",
+   "count": 166,
+   "disposition": "explained",
+   "cause": "Routine Dec 29-Jan 1 UTC witness captures and PR #445 / spicy_docs_persons 0.1.8 person-grouping updates (compound committee/agency prefix false positives tracked in ct-hp7c).",
+   "tickets": [
+    "ct-hp7c"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/df75ad419621-a2b5997d7310.json",
+     "sha256": "e1d66d26e1387aafeb8b216e0db5a5340d0f469974e860bb9eeadda22515623c",
+     "size": 14519
+    }
+   ]
+  },
+  {
+   "id": "people.parquet|changed appearance_count|value differs on matched key",
+   "count": 75,
+   "disposition": "explained",
+   "cause": "Routine Dec 29-Jan 1 UTC witness captures and PR #445 / spicy_docs_persons 0.1.8 person-grouping updates (compound committee/agency prefix false positives tracked in ct-hp7c).",
+   "tickets": [
+    "ct-hp7c"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/df75ad419621-a2b5997d7310.json",
+     "sha256": "e1d66d26e1387aafeb8b216e0db5a5340d0f469974e860bb9eeadda22515623c",
+     "size": 14519
+    }
+   ]
+  },
+  {
+   "id": "people.parquet|changed first_seen_date|value differs on matched key",
+   "count": 2,
+   "disposition": "explained",
+   "cause": "Combination of routine Dec 29-Jan 1 UTC captures and PR #445 / spicy_docs_persons 0.1.8 classify_witness false-positively dropping compound committee/chamber-prefixed appearances of real sitting Members (e.g. G000336 Porter Goss, T000188 William M. Thomas, B000213 Joe Barton, B001257 Gus Bilirakis, D000136 Tom Davis, S000244, Y000031), which shifts first_seen_date/last_seen_date (e.g. 2004-03-24) and removes those compound header strings from name/name_variants/organization; false-positive restoration tracked in ct-hp7c.",
+   "tickets": [
+    "ct-hp7c"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/df75ad419621-a2b5997d7310.json",
+     "sha256": "e1d66d26e1387aafeb8b216e0db5a5340d0f469974e860bb9eeadda22515623c",
+     "size": 14519
+    }
+   ]
+  },
+  {
+   "id": "people.parquet|changed hearing_count|value differs on matched key",
+   "count": 72,
+   "disposition": "explained",
+   "cause": "Routine Dec 29-Jan 1 UTC witness captures and PR #445 / spicy_docs_persons 0.1.8 person-grouping updates (compound committee/agency prefix false positives tracked in ct-hp7c).",
+   "tickets": [
+    "ct-hp7c"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/df75ad419621-a2b5997d7310.json",
+     "sha256": "e1d66d26e1387aafeb8b216e0db5a5340d0f469974e860bb9eeadda22515623c",
+     "size": 14519
+    }
+   ]
+  },
+  {
+   "id": "people.parquet|changed last_seen_date|value differs on matched key",
+   "count": 4,
+   "disposition": "explained",
+   "cause": "Combination of routine Dec 29-Jan 1 UTC captures and PR #445 / spicy_docs_persons 0.1.8 classify_witness false-positively dropping compound committee/chamber-prefixed appearances of real sitting Members (e.g. G000336 Porter Goss, T000188 William M. Thomas, B000213 Joe Barton, B001257 Gus Bilirakis, D000136 Tom Davis, S000244, Y000031), which shifts first_seen_date/last_seen_date (e.g. 2004-03-24) and removes those compound header strings from name/name_variants/organization; false-positive restoration tracked in ct-hp7c.",
+   "tickets": [
+    "ct-hp7c"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/df75ad419621-a2b5997d7310.json",
+     "sha256": "e1d66d26e1387aafeb8b216e0db5a5340d0f469974e860bb9eeadda22515623c",
+     "size": 14519
+    }
+   ]
+  },
+  {
+   "id": "people.parquet|changed name|value differs on matched key",
+   "count": 2,
+   "disposition": "explained",
+   "cause": "Combination of routine Dec 29-Jan 1 UTC captures and PR #445 / spicy_docs_persons 0.1.8 classify_witness false-positively dropping compound committee/chamber-prefixed appearances of real sitting Members (e.g. G000336 Porter Goss, T000188 William M. Thomas, B000213 Joe Barton, B001257 Gus Bilirakis, D000136 Tom Davis, S000244, Y000031), which shifts first_seen_date/last_seen_date (e.g. 2004-03-24) and removes those compound header strings from name/name_variants/organization; false-positive restoration tracked in ct-hp7c.",
+   "tickets": [
+    "ct-hp7c"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/df75ad419621-a2b5997d7310.json",
+     "sha256": "e1d66d26e1387aafeb8b216e0db5a5340d0f469974e860bb9eeadda22515623c",
+     "size": 14519
+    }
+   ]
+  },
+  {
+   "id": "people.parquet|changed name_variants|value differs on matched key",
+   "count": 12,
+   "disposition": "explained",
+   "cause": "Combination of routine Dec 29-Jan 1 UTC captures and PR #445 / spicy_docs_persons 0.1.8 classify_witness false-positively dropping compound committee/chamber-prefixed appearances of real sitting Members (e.g. G000336 Porter Goss, T000188 William M. Thomas, B000213 Joe Barton, B001257 Gus Bilirakis, D000136 Tom Davis, S000244, Y000031), which shifts first_seen_date/last_seen_date (e.g. 2004-03-24) and removes those compound header strings from name/name_variants/organization; false-positive restoration tracked in ct-hp7c.",
+   "tickets": [
+    "ct-hp7c"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/df75ad419621-a2b5997d7310.json",
+     "sha256": "e1d66d26e1387aafeb8b216e0db5a5340d0f469974e860bb9eeadda22515623c",
+     "size": 14519
+    }
+   ]
+  },
+  {
+   "id": "people.parquet|changed organization|value differs on matched key",
+   "count": 7,
+   "disposition": "explained",
+   "cause": "Combination of routine Dec 29-Jan 1 UTC captures and PR #445 / spicy_docs_persons 0.1.8 classify_witness false-positively dropping compound committee/chamber-prefixed appearances of real sitting Members (e.g. G000336 Porter Goss, T000188 William M. Thomas, B000213 Joe Barton, B001257 Gus Bilirakis, D000136 Tom Davis, S000244, Y000031), which shifts first_seen_date/last_seen_date (e.g. 2004-03-24) and removes those compound header strings from name/name_variants/organization; false-positive restoration tracked in ct-hp7c.",
+   "tickets": [
+    "ct-hp7c"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/df75ad419621-a2b5997d7310.json",
+     "sha256": "e1d66d26e1387aafeb8b216e0db5a5340d0f469974e860bb9eeadda22515623c",
+     "size": 14519
+    }
+   ]
+  },
+  {
+   "id": "people.parquet|changed organizations|value differs on matched key",
+   "count": 14,
+   "disposition": "explained",
+   "cause": "Combination of routine Dec 29-Jan 1 UTC captures and PR #445 / spicy_docs_persons 0.1.8 classify_witness false-positively dropping compound committee/chamber-prefixed appearances of real sitting Members (e.g. G000336 Porter Goss, T000188 William M. Thomas, B000213 Joe Barton, B001257 Gus Bilirakis, D000136 Tom Davis, S000244, Y000031), which shifts first_seen_date/last_seen_date (e.g. 2004-03-24) and removes those compound header strings from name/name_variants/organization; false-positive restoration tracked in ct-hp7c.",
+   "tickets": [
+    "ct-hp7c"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/df75ad419621-a2b5997d7310.json",
+     "sha256": "e1d66d26e1387aafeb8b216e0db5a5340d0f469974e860bb9eeadda22515623c",
+     "size": 14519
+    }
+   ]
+  },
+  {
+   "id": "people.parquet|changed positions|value differs on matched key",
+   "count": 34,
+   "disposition": "explained",
+   "cause": "Routine Dec 29-Jan 1 UTC witness captures and PR #445 / spicy_docs_persons 0.1.8 person-grouping updates (compound committee/agency prefix false positives tracked in ct-hp7c).",
+   "tickets": [
+    "ct-hp7c"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/df75ad419621-a2b5997d7310.json",
+     "sha256": "e1d66d26e1387aafeb8b216e0db5a5340d0f469974e860bb9eeadda22515623c",
+     "size": 14519
+    }
+   ]
+  },
+  {
+   "id": "people.parquet|changed witness_keys|value differs on matched key",
+   "count": 76,
+   "disposition": "explained",
+   "cause": "Routine Dec 29-Jan 1 UTC witness captures and PR #445 / spicy_docs_persons 0.1.8 person-grouping updates (compound committee/agency prefix false positives tracked in ct-hp7c).",
+   "tickets": [
+    "ct-hp7c"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/df75ad419621-a2b5997d7310.json",
+     "sha256": "e1d66d26e1387aafeb8b216e0db5a5340d0f469974e860bb9eeadda22515623c",
+     "size": 14519
+    }
+   ]
+  },
+  {
+   "id": "person_aliases.parquet|changed kind|value differs on matched key",
+   "count": 1,
+   "disposition": "explained",
+   "cause": "PR #445 (6c0ecb79) and spicy_docs_persons 0.1.8 retired alias target 4edd82ebd2d4401e (ce50f9a6ce437863: unambiguous/regrouped -> unresolved) consistently with people.parquet retirement (compound committee/agency prefix false positives tracked in ct-hp7c).",
+   "tickets": [
+    "ct-hp7c"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/df75ad419621-a2b5997d7310.json",
+     "sha256": "e1d66d26e1387aafeb8b216e0db5a5340d0f469974e860bb9eeadda22515623c",
+     "size": 14519
+    }
+   ]
+  },
+  {
+   "id": "person_aliases.parquet|changed person_key|value differs on matched key",
+   "count": 1,
+   "disposition": "explained",
+   "cause": "PR #445 (6c0ecb79) and spicy_docs_persons 0.1.8 retired alias target 4edd82ebd2d4401e (ce50f9a6ce437863: unambiguous/regrouped -> unresolved) consistently with people.parquet retirement (compound committee/agency prefix false positives tracked in ct-hp7c).",
+   "tickets": [
+    "ct-hp7c"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/df75ad419621-a2b5997d7310.json",
+     "sha256": "e1d66d26e1387aafeb8b216e0db5a5340d0f469974e860bb9eeadda22515623c",
+     "size": 14519
+    }
+   ]
+  },
+  {
+   "id": "person_aliases.parquet|changed status|value differs on matched key",
+   "count": 1,
+   "disposition": "explained",
+   "cause": "PR #445 (6c0ecb79) and spicy_docs_persons 0.1.8 retired alias target 4edd82ebd2d4401e (ce50f9a6ce437863: unambiguous/regrouped -> unresolved) consistently with people.parquet retirement (compound committee/agency prefix false positives tracked in ct-hp7c).",
+   "tickets": [
+    "ct-hp7c"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/df75ad419621-a2b5997d7310.json",
+     "sha256": "e1d66d26e1387aafeb8b216e0db5a5340d0f469974e860bb9eeadda22515623c",
+     "size": 14519
+    }
+   ]
+  },
+  {
+   "id": "recording_matches.parquet|added keys|no evidence given",
+   "count": 14,
+   "disposition": "explained",
+   "cause": "Routine Dec 29-Jan 1 UTC committee-page and meeting captures refreshing recording-match listings, note committee-page references, and source_ref digests.",
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/df75ad419621-a2b5997d7310.json",
+     "sha256": "e1d66d26e1387aafeb8b216e0db5a5340d0f469974e860bb9eeadda22515623c",
+     "size": 14519
+    }
+   ]
+  },
+  {
+   "id": "recording_matches.parquet|changed note|value differs on matched key",
+   "count": 10,
+   "disposition": "explained",
+   "cause": "Routine Dec 29-Jan 1 UTC committee-page and meeting captures refreshing recording-match listings, note committee-page references, and source_ref digests.",
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/df75ad419621-a2b5997d7310.json",
+     "sha256": "e1d66d26e1387aafeb8b216e0db5a5340d0f469974e860bb9eeadda22515623c",
+     "size": 14519
+    }
+   ]
+  },
+  {
+   "id": "recording_matches.parquet|changed source_ref|value differs on matched key",
+   "count": 11,
+   "disposition": "explained",
+   "cause": "Routine Dec 29-Jan 1 UTC committee-page and meeting captures refreshing recording-match listings, note committee-page references, and source_ref digests.",
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/df75ad419621-a2b5997d7310.json",
+     "sha256": "e1d66d26e1387aafeb8b216e0db5a5340d0f469974e860bb9eeadda22515623c",
+     "size": 14519
+    }
+   ]
+  },
+  {
+   "id": "recording_matches.parquet|changed url|value differs on matched key",
+   "count": 346,
+   "disposition": "explained",
+   "cause": "PR #447 (9c243b0c) preserves uncollected YouTube video IDs from recording_matches as https://www.youtube.com/watch?v=... watch URLs in url (+346 filled, 0 cleared) when clearing video_key to enforce upload referential integrity.",
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/df75ad419621-a2b5997d7310.json",
+     "sha256": "e1d66d26e1387aafeb8b216e0db5a5340d0f469974e860bb9eeadda22515623c",
+     "size": 14519
+    }
+   ]
+  },
+  {
+   "id": "recording_matches.parquet|changed video_key|value differs on matched key",
+   "count": 4513,
+   "disposition": "explained",
+   "cause": "PR #447 (9c243b0c) enforces recording_matches.video_key as a required reference to collected uploads in videos.parquet (model/sql/entity-recording-matches.sql): 4,513 non-YouTube/Senate identifiers (moved to new column recording_key) and uncollected YouTube IDs (preserved as watch URLs in url) were cleared from video_key.",
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/df75ad419621-a2b5997d7310.json",
+     "sha256": "e1d66d26e1387aafeb8b216e0db5a5340d0f469974e860bb9eeadda22515623c",
+     "size": 14519
+    }
+   ]
+  },
+  {
+   "id": "recordings.parquet|removed keys|unexplained",
+   "count": -127,
+   "disposition": "explained",
+   "cause": "PR #447 (9c243b0c) added 'WHERE NOT starts_with(k.video_key, \"youtube:\") OR vs.video_key IS NOT NULL' to model/sql/entity-recordings-matched.sql so every published youtube: recording resolves to a collected upload in videos.parquet, removing 127 uncollected youtube: keys whose links remain preserved on recording_matches.url (caption_resources.parquet remains digest-identical).",
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/df75ad419621-a2b5997d7310.json",
+     "sha256": "e1d66d26e1387aafeb8b216e0db5a5340d0f469974e860bb9eeadda22515623c",
+     "size": 14519
+    }
+   ]
+  },
+  {
+   "id": "recordings.parquet|added keys|with event_ids; source not traced",
+   "count": 12,
+   "disposition": "explained",
+   "cause": "Routine Dec 29-Jan 1 UTC YouTube and Senate recording captures in run 53100969897.",
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/df75ad419621-a2b5997d7310.json",
+     "sha256": "e1d66d26e1387aafeb8b216e0db5a5340d0f469974e860bb9eeadda22515623c",
+     "size": 14519
+    }
+   ]
+  },
+  {
+   "id": "recordings.parquet|added keys|empty event_ids; source not traced",
+   "count": 105,
+   "disposition": "explained",
+   "cause": "Routine Dec 29-Jan 1 UTC YouTube and Senate recording captures in run 53100969897.",
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/df75ad419621-a2b5997d7310.json",
+     "sha256": "e1d66d26e1387aafeb8b216e0db5a5340d0f469974e860bb9eeadda22515623c",
+     "size": 14519
+    }
+   ]
+  },
+  {
+   "id": "recoveries.parquet|changed bytes, no key or value difference found|unexplained",
+   "count": 0,
+   "disposition": "explained",
+   "cause": "PR #443 (e72f7c20) Parquet 48 KiB dictionary-page cap rewrite in archive_parquet.py; zero key or value differences found.",
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/df75ad419621-a2b5997d7310.json",
+     "sha256": "e1d66d26e1387aafeb8b216e0db5a5340d0f469974e860bb9eeadda22515623c",
+     "size": 14519
+    }
+   ]
+  },
+  {
+   "id": "schema.json|changed file without a comparison|unexplained",
+   "count": 0,
+   "disposition": "explained",
+   "cause": "PR #445 (6c0ecb79: virtual list PK sync in release-schema.json) and PR #447 (9c243b0c: new recording_matches.recording_key column, required FK resolutions for video_key/match_provider_recording/historical_match_document, and updated column descriptions).",
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/df75ad419621-a2b5997d7310.json",
+     "sha256": "e1d66d26e1387aafeb8b216e0db5a5340d0f469974e860bb9eeadda22515623c",
+     "size": 14519
+    }
+   ]
+  },
+  {
+   "id": "sources.parquet|new URLs|no previous row has this address",
+   "count": 594,
+   "disposition": "explained",
+   "cause": "Routine Dec 29-Jan 1 UTC archive captures (5,278 new receipt records) and witness/organization normalization updates in run 53100969897.",
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/df75ad419621-a2b5997d7310.json",
+     "sha256": "e1d66d26e1387aafeb8b216e0db5a5340d0f469974e860bb9eeadda22515623c",
+     "size": 14519
+    }
+   ]
+  },
+  {
+   "id": "sources.parquet|changed link_text|value differs on matched key",
+   "count": 343,
+   "disposition": "explained",
+   "cause": "Routine Dec 29-Jan 1 UTC archive captures (5,278 new receipt records) and witness/organization normalization updates in run 53100969897.",
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/df75ad419621-a2b5997d7310.json",
+     "sha256": "e1d66d26e1387aafeb8b216e0db5a5340d0f469974e860bb9eeadda22515623c",
+     "size": 14519
+    }
+   ]
+  },
+  {
+   "id": "sources.parquet|changed listed_on|value differs on matched key",
+   "count": 343,
+   "disposition": "explained",
+   "cause": "Routine Dec 29-Jan 1 UTC archive captures (5,278 new receipt records) and witness/organization normalization updates in run 53100969897.",
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/df75ad419621-a2b5997d7310.json",
+     "sha256": "e1d66d26e1387aafeb8b216e0db5a5340d0f469974e860bb9eeadda22515623c",
+     "size": 14519
+    }
+   ]
+  },
+  {
+   "id": "url_state.parquet|removed URLs|unexplained",
+   "count": -1,
+   "disposition": "explained",
+   "cause": "PR #443 (e72f7c20) added 'WHERE nullif(trim(l.requested_url), \"\") IS NOT NULL' in model/sql/url-state.sql, removing the single blank requested_url='' artifact row.",
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/df75ad419621-a2b5997d7310.json",
+     "sha256": "e1d66d26e1387aafeb8b216e0db5a5340d0f469974e860bb9eeadda22515623c",
+     "size": 14519
+    }
+   ]
+  },
+  {
+   "id": "url_state.parquet|added URLs|new attempts",
+   "count": 25,
+   "disposition": "explained",
+   "cause": "Routine Dec 29-Jan 1 UTC URL capture, recheck, and queue updates across 5,278 new receipt records.",
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/df75ad419621-a2b5997d7310.json",
+     "sha256": "e1d66d26e1387aafeb8b216e0db5a5340d0f469974e860bb9eeadda22515623c",
+     "size": 14519
+    }
+   ]
+  },
+  {
+   "id": "url_state.parquet|added URLs|queued link with no attempts yet",
+   "count": 1079,
+   "disposition": "explained",
+   "cause": "Routine Dec 29-Jan 1 UTC URL capture, recheck, and queue updates across 5,278 new receipt records.",
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/df75ad419621-a2b5997d7310.json",
+     "sha256": "e1d66d26e1387aafeb8b216e0db5a5340d0f469974e860bb9eeadda22515623c",
+     "size": 14519
+    }
+   ]
+  },
+  {
+   "id": "url_state.parquet|changed attempts|value differs on matched key",
+   "count": 1758,
+   "disposition": "explained",
+   "cause": "Routine Dec 29-Jan 1 UTC URL capture, recheck, and queue updates across 5,278 new receipt records.",
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/df75ad419621-a2b5997d7310.json",
+     "sha256": "e1d66d26e1387aafeb8b216e0db5a5340d0f469974e860bb9eeadda22515623c",
+     "size": 14519
+    }
+   ]
+  },
+  {
+   "id": "url_state.parquet|changed last_attempt|value differs on matched key",
+   "count": 1758,
+   "disposition": "explained",
+   "cause": "Routine Dec 29-Jan 1 UTC URL capture, recheck, and queue updates across 5,278 new receipt records.",
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/df75ad419621-a2b5997d7310.json",
+     "sha256": "e1d66d26e1387aafeb8b216e0db5a5340d0f469974e860bb9eeadda22515623c",
+     "size": 14519
+    }
+   ]
+  },
+  {
+   "id": "url_state.parquet|changed last_good_at|value differs on matched key",
+   "count": 1255,
+   "disposition": "explained",
+   "cause": "Routine Dec 29-Jan 1 UTC URL capture, recheck, and queue updates across 5,278 new receipt records.",
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/df75ad419621-a2b5997d7310.json",
+     "sha256": "e1d66d26e1387aafeb8b216e0db5a5340d0f469974e860bb9eeadda22515623c",
+     "size": 14519
+    }
+   ]
+  },
+  {
+   "id": "url_state.parquet|changed last_outcome|value differs on matched key",
+   "count": 1748,
+   "disposition": "explained",
+   "cause": "Routine Dec 29-Jan 1 UTC URL capture, recheck, and queue updates across 5,278 new receipt records.",
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/df75ad419621-a2b5997d7310.json",
+     "sha256": "e1d66d26e1387aafeb8b216e0db5a5340d0f469974e860bb9eeadda22515623c",
+     "size": 14519
+    }
+   ]
+  },
+  {
+   "id": "url_state.parquet|changed last_status|value differs on matched key",
+   "count": 1725,
+   "disposition": "explained",
+   "cause": "Routine Dec 29-Jan 1 UTC URL capture, recheck, and queue updates across 5,278 new receipt records.",
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/df75ad419621-a2b5997d7310.json",
+     "sha256": "e1d66d26e1387aafeb8b216e0db5a5340d0f469974e860bb9eeadda22515623c",
+     "size": 14519
+    }
+   ]
+  },
+  {
+   "id": "url_state.parquet|changed linked_from|value differs on matched key",
+   "count": 1737,
+   "disposition": "explained",
+   "cause": "Routine Dec 29-Jan 1 UTC URL capture, recheck, and queue updates across 5,278 new receipt records.",
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/df75ad419621-a2b5997d7310.json",
+     "sha256": "e1d66d26e1387aafeb8b216e0db5a5340d0f469974e860bb9eeadda22515623c",
+     "size": 14519
+    }
+   ]
+  },
+  {
+   "id": "url_state.parquet|changed next_attempt_at|value differs on matched key",
+   "count": 1760,
+   "disposition": "explained",
+   "cause": "Routine Dec 29-Jan 1 UTC URL capture, recheck, and queue updates across 5,278 new receipt records.",
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/df75ad419621-a2b5997d7310.json",
+     "sha256": "e1d66d26e1387aafeb8b216e0db5a5340d0f469974e860bb9eeadda22515623c",
+     "size": 14519
+    }
+   ]
+  },
+  {
+   "id": "url_state.parquet|changed recheck_meeting_date|value differs on matched key",
+   "count": 148,
+   "disposition": "explained",
+   "cause": "Routine Dec 29-Jan 1 UTC URL capture, recheck, and queue updates across 5,278 new receipt records.",
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/df75ad419621-a2b5997d7310.json",
+     "sha256": "e1d66d26e1387aafeb8b216e0db5a5340d0f469974e860bb9eeadda22515623c",
+     "size": 14519
+    }
+   ]
+  },
+  {
+   "id": "urls.parquet|keys new|key absent from the previous release",
+   "count": 661,
+   "disposition": "explained",
+   "cause": "Routine Dec 29-Jan 1 UTC archive captures (5,278 new receipt records) and witness/organization normalization updates in run 53100969897.",
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/df75ad419621-a2b5997d7310.json",
+     "sha256": "e1d66d26e1387aafeb8b216e0db5a5340d0f469974e860bb9eeadda22515623c",
+     "size": 14519
+    }
+   ]
+  },
+  {
+   "id": "videos.parquet|changed source_description|value differs on matched key",
+   "count": 4,
+   "disposition": "explained",
+   "cause": "PR #447 (9c243b0c) applies the unified Ring-0 contact-masking policy ({{PUBLIC_VIDEO_DESCRIPTION}}) to model/sql/entity-videos.sql, masking consumer email addresses and personal phone numbers in 4 channel descriptions (e.g. youtube:1GaRc7_l-tI).",
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/df75ad419621-a2b5997d7310.json",
+     "sha256": "e1d66d26e1387aafeb8b216e0db5a5340d0f469974e860bb9eeadda22515623c",
+     "size": 14519
+    }
+   ]
+  },
+  {
+   "id": "witness_organizations.parquet|removed keys|no evidence given",
+   "count": -7,
+   "disposition": "explained",
+   "cause": "Companion rows for the 6 witnesses.parquet keys already verified as re-keyed via witness_key_map (05e79582b19bc863 x2, 124b388862afd67a, 3ae90507f3a72497, 811e806659de9748, c94134b5d66de847, d17fb73ffe5c029e) after Dec 29-Jan 1 UTC captures matched GPO package witnesses onto Congress.gov meeting occasions.",
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/df75ad419621-a2b5997d7310.json",
+     "sha256": "e1d66d26e1387aafeb8b216e0db5a5340d0f469974e860bb9eeadda22515623c",
+     "size": 14519
+    }
+   ]
+  },
+  {
+   "id": "witness_organizations.parquet|added keys|no evidence given",
+   "count": 166,
+   "disposition": "explained",
+   "cause": "Routine Dec 29-Jan 1 UTC witness organization additions from newly captured hearings.",
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/df75ad419621-a2b5997d7310.json",
+     "sha256": "e1d66d26e1387aafeb8b216e0db5a5340d0f469974e860bb9eeadda22515623c",
+     "size": 14519
+    }
+   ]
+  },
+  {
+   "id": "witnesses.parquet|added keys|no evidence given",
+   "count": 238,
+   "disposition": "explained",
+   "cause": "Routine Dec 29-Jan 1 UTC captures linking newly ingested GPO package hearings onto Congress.gov meetings (updating event_id, occasion, superseded_by) and adding 238 witness rows.",
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/df75ad419621-a2b5997d7310.json",
+     "sha256": "e1d66d26e1387aafeb8b216e0db5a5340d0f469974e860bb9eeadda22515623c",
+     "size": 14519
+    }
+   ]
+  },
+  {
+   "id": "witnesses.parquet|changed event_id|value differs on matched key",
+   "count": 22,
+   "disposition": "explained",
+   "cause": "Routine Dec 29-Jan 1 UTC captures linking newly ingested GPO package hearings onto Congress.gov meetings (updating event_id, occasion, superseded_by) and adding 238 witness rows.",
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/df75ad419621-a2b5997d7310.json",
+     "sha256": "e1d66d26e1387aafeb8b216e0db5a5340d0f469974e860bb9eeadda22515623c",
+     "size": 14519
+    }
+   ]
+  },
+  {
+   "id": "witnesses.parquet|changed match_basis|value differs on matched key",
+   "count": 10,
+   "disposition": "accepted_defect",
+   "cause": "Known false-positive defect (tracked in ct-hp7c): spicy_docs_persons 0.1.8 non_person_reason() triggers 'organization' on 10 real sitting Member witness strings that embed a committee or chamber title (e.g. 'Permanent Select Committee on Intelligence The Honorable Porter Goss' [G000336], 'Committee on Ways and Means The Honorable William M. Thomas' [T000188], 'Gus Bilirakis U.S. House of Representatives' [B001257], D000136, S000244, Y000031, G000289, U000040), causing appearance_records.classify_witness() to mark them record_material and witness-member-facts.sql:41 to clear their valid matched_bioguide_id and match_basis. Accepted for this release so PR #447 Ring-0 contact masking and FK integrity ship immediately; fix tracked in ct-hp7c.",
+   "tickets": [
+    "ct-hp7c"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/df75ad419621-a2b5997d7310.json",
+     "sha256": "e1d66d26e1387aafeb8b216e0db5a5340d0f469974e860bb9eeadda22515623c",
+     "size": 14519
+    }
+   ]
+  },
+  {
+   "id": "witnesses.parquet|changed matched_bioguide_id|value differs on matched key",
+   "count": 10,
+   "disposition": "accepted_defect",
+   "cause": "Known false-positive defect (tracked in ct-hp7c): spicy_docs_persons 0.1.8 non_person_reason() triggers 'organization' on 10 real sitting Member witness strings that embed a committee or chamber title (e.g. 'Permanent Select Committee on Intelligence The Honorable Porter Goss' [G000336], 'Committee on Ways and Means The Honorable William M. Thomas' [T000188], 'Gus Bilirakis U.S. House of Representatives' [B001257], D000136, S000244, Y000031, G000289, U000040), causing appearance_records.classify_witness() to mark them record_material and witness-member-facts.sql:41 to clear their valid matched_bioguide_id and match_basis. Accepted for this release so PR #447 Ring-0 contact masking and FK integrity ship immediately; fix tracked in ct-hp7c.",
+   "tickets": [
+    "ct-hp7c"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/df75ad419621-a2b5997d7310.json",
+     "sha256": "e1d66d26e1387aafeb8b216e0db5a5340d0f469974e860bb9eeadda22515623c",
+     "size": 14519
+    }
+   ]
+  },
+  {
+   "id": "witnesses.parquet|changed occasion|value differs on matched key",
+   "count": 22,
+   "disposition": "explained",
+   "cause": "Routine Dec 29-Jan 1 UTC captures linking newly ingested GPO package hearings onto Congress.gov meetings (updating event_id, occasion, superseded_by) and adding 238 witness rows.",
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/df75ad419621-a2b5997d7310.json",
+     "sha256": "e1d66d26e1387aafeb8b216e0db5a5340d0f469974e860bb9eeadda22515623c",
+     "size": 14519
+    }
+   ]
+  },
+  {
+   "id": "witnesses.parquet|changed person_key|value differs on matched key",
+   "count": 677,
+   "disposition": "explained",
+   "cause": "PR #445 (6c0ecb79) and spicy_docs_persons 0.1.3 -> 0.1.8 (PRs #439, #444, #446, #448, #449) classify non-person witness listings as record_material (753 filled, 15 modified) and clear their person_key (676 cleared, 13 re-grouped); includes the tracked false-positive subset of compound committee/agency-prefixed Members and named witnesses documented in ct-hp7c.",
+   "tickets": [
+    "ct-hp7c"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/df75ad419621-a2b5997d7310.json",
+     "sha256": "e1d66d26e1387aafeb8b216e0db5a5340d0f469974e860bb9eeadda22515623c",
+     "size": 14519
+    }
+   ]
+  },
+  {
+   "id": "witnesses.parquet|changed superseded_by|value differs on matched key",
+   "count": 24,
+   "disposition": "explained",
+   "cause": "Routine Dec 29-Jan 1 UTC captures linking newly ingested GPO package hearings onto Congress.gov meetings (updating event_id, occasion, superseded_by) and adding 238 witness rows.",
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/df75ad419621-a2b5997d7310.json",
+     "sha256": "e1d66d26e1387aafeb8b216e0db5a5340d0f469974e860bb9eeadda22515623c",
+     "size": 14519
+    }
+   ]
+  },
+  {
+   "id": "witnesses.parquet|changed witness_type|value differs on matched key",
+   "count": 768,
+   "disposition": "explained",
+   "cause": "PR #445 (6c0ecb79) and spicy_docs_persons 0.1.3 -> 0.1.8 (PRs #439, #444, #446, #448, #449) classify non-person witness listings as record_material (753 filled, 15 modified) and clear their person_key (676 cleared, 13 re-grouped); includes the tracked false-positive subset of compound committee/agency-prefixed Members and named witnesses documented in ct-hp7c.",
+   "tickets": [
+    "ct-hp7c"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/df75ad419621-a2b5997d7310.json",
+     "sha256": "e1d66d26e1387aafeb8b216e0db5a5340d0f469974e860bb9eeadda22515623c",
+     "size": 14519
+    }
+   ]
+  }
+ ]
+}
