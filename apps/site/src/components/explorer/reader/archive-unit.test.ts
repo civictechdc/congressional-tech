@@ -25,23 +25,7 @@ import {readFile} from 'node:fs/promises';
 import {ArchiveReleaseChangedError,byteCache} from './cache.ts';
 
 // Reuse the release schema and decoder. Only the in-memory list values change.
-async function searchFixture() {
-  const records = [
-    {title:'Hearing on Eligibility for Medicaid'},
-    {title:'Medicaid appeals'},
-    {title:'Medicaid appeals'},
-    {title:'Eligibility rules'},
-    {title:'Medicaid renewal',filename:'eligibility.pdf'},
-    {title:'Medicaid eligibility',hidden:true},
-    {title:'Authorization act',measure_keys:['118-hr-2670']},
-    {title:'H.R. 26701 Defense policy',measure_keys:['118-hr-26701']},
-    {title:'Other session',measure_keys:['119-hr-2670']},
-    {title:'Nominee',measure_keys:['118-pn-730-2']},
-    ...Array.from({length:10},()=>({title:'Tax reform'})),
-    {title:'Tax returns'},
-    {title:'Hearing on Medicaid',format:'html'},
-    {title:'Public works',committee_keys:['hspw00'],bioguide_ids:['S000510']},
-  ];
+async function searchFixture(records: Record<string,unknown>[]) {
   const root='../../model/fixtures/archive-contract/current/';
   const manifest=JSON.parse(await readFile(root+'manifest.json','utf8'));
   const list=execFileSync('../../.venv/bin/python',['-c',`
@@ -63,7 +47,22 @@ pq.write_table(pa.Table.from_pylist(rows, schema=source.schema), sys.stdout.buff
 }
 
 test('metadata searches use packed labels and exact measure keys',async t=>{
-  const reader=await searchFixture();
+  const reader=await searchFixture([
+    {title:'Hearing on Eligibility for Medicaid'},
+    {title:'Medicaid appeals'},
+    {title:'Medicaid appeals'},
+    {title:'Eligibility rules'},
+    {title:'Medicaid renewal',filename:'eligibility.pdf'},
+    {title:'Medicaid eligibility',hidden:true},
+    {title:'Authorization act',measure_keys:['118-hr-2670']},
+    {title:'H.R. 26701 Defense policy',measure_keys:['118-hr-26701']},
+    {title:'Other session',measure_keys:['119-hr-2670']},
+    {title:'Nominee',measure_keys:['118-pn-730-2']},
+    ...Array.from({length:10},()=>({title:'Tax reform'})),
+    {title:'Tax returns'},
+    {title:'Hearing on Medicaid',format:'html'},
+    {title:'Public works',committee_keys:['hspw00'],bioguide_ids:['S000510']},
+  ]);
   const ids=(result:any)=>result.rows.map(row=>row.list_row);
   await t.test('words can change order and span fields, but each quoted phrase stays intact',async()=>{
     const result=await reader.search({text:'Medicaid and the eligibility'});
@@ -104,6 +103,54 @@ test('metadata searches use packed labels and exact measure keys',async t=>{
       assert.equal(result.partialCount,0);
     }
     assert.equal((await reader.search({text:'medicaid medicaid'})).partialCount,0);
+  });
+});
+
+test('measure extraction distinguishes policy text from bill numbers',async t=>{
+  const topics = [
+    ['U.S. 2024 farm bill','2024 U.S. Farm Bill'],
+    ['U.S. 100 billion aid','Aid of 100 billion from the U.S.'],
+    ['H.H.S. 2026 Medicaid','Medicaid 2026 H.H.S.'],
+    ['D.H.S. 2025 border','Border 2025 D.H.S.'],
+    ['I.R.S. 1040 filing','Filing 1040 with the I.R.S.'],
+    ['SEC Form S-1 IPO','IPO SEC Form S-1'],
+    ['AWS S3 security','Security for AWS S3'],
+  ];
+  const reader=await searchFixture([
+    ...topics.map(([,title])=>({title})),
+    {title:'Unrelated Senate records',measure_keys:['118-s-2024','118-s-100','118-s-2026','118-s-2025','118-s-1040','118-s-000510']},
+    {title:'Intelligence',measure_keys:['118-hr-7888']},
+    {title:'Immigration',measure_keys:['118-hr-2']},
+    {title:'Elections',measure_keys:['118-s-1']},
+    {title:'Education',measure_keys:['119-s-1']},
+    {title:'Agriculture',measure_keys:['118-s-3']},
+    {title:'Member statement',bioguide_ids:['S000510']},
+  ]);
+  for(const [text,title] of topics)await t.test(text,async()=>{
+    const {rows,total,partialCount}=await reader.search({text});
+    assert.deepEqual(rows.slice(0,total-partialCount).map(r=>r.title),[title]);
+    assert.ok(rows.every(r=>!r.measure_keys.length),'No unrelated bill should match, even as a suggestion');
+  });
+  await t.test('bare forms and member IDs do not match Senate keys through code lookup',async()=>{
+    for(const [text,title] of [['S-1','IPO SEC Form S-1'],['S3','Security for AWS S3'],['S000510','Member statement']]){
+      const {rows}=await reader.search({text});
+      assert.deepEqual(rows.map(r=>r.title),[title],text);
+    }
+  });
+  for(const [text,titles] of [
+    ['Section 702 H.R. 7888',['Intelligence']],
+    ['702 H.R. 7888',['Intelligence']],
+    ['Title 42 H.R. 2',['Immigration']],
+    ['Section 230 S. 1',['Elections','Education']],
+    ['Section 118 S. 1',['Elections','Education']],
+    ['S 3',['Agriculture']],
+    ['118 S. 1',['Elections']],
+    ['budget 119-s-1',['Education']],
+    ['budget 118/S3',['Agriculture']],
+  ] as const)await t.test(text,async()=>{
+    const {rows,partialCount}=await reader.search({text});
+    assert.deepEqual(rows.map(r=>r.title),titles);
+    assert.equal(partialCount,0);
   });
 });
 

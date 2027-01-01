@@ -72,7 +72,7 @@ const stopWords = new Set('a an and are as at be by for from in is of on or the 
 const partialThreshold = 10;
 const normalizeLabel = (value: string) => value.normalize('NFKC').toLowerCase().replace(/\s+/g,' ').trim();
 
-function parseSearchText(raw: string) {
+function parseSearchText(raw: string, measureKeys: PackedLists) {
   const text = normalizeLabel(raw);
   const phrases: string[] = [];
   const unquoted = text.replace(/["“]([^"”]+)["”]/gu, (_, phrase) => {
@@ -80,13 +80,22 @@ function parseSearchText(raw: string) {
     return ' ';
   });
   const measures: {congress?: string; suffix: string; literal: RegExp}[] = [];
-  const remainder = unquoted.replace(/\b(?:(\d{2,3})[\s/-]+)?(h\.?\s*r\.?|s\.?|[hs]\.?\s*(?:j\.?\s*|con\.?\s*)?res\.?|p\.?\s*n\.?)[\s.-]*(\d+(?:-\d+)*)\b/g,
-    (literal, congress, type, number) => {
+  // In "Section 702 H.R. 7888" the 702 belongs to the section. Accept a
+  // space-separated Congress only at the start and when the archive has it.
+  // The left boundary also keeps the S in U.S. 2024 out of Senate lookups.
+  const measure = /(?<![.\p{L}\p{N}_])(?:(\d{2,3})[-/]|^(\d{2,3}) )?(h\.?\s*r\.?|s\.?|[hs]\.?\s*(?:j\.?\s*|con\.?\s*)?res\.?|p\.?\s*n\.?)([\s.-]*)(\d+(?:-\d+)*)\b/gu;
+  const remainder = unquoted.replace(measure,
+    (literal, joinedCongress, leadingCongress, type, separator, number) => {
+      const keepNumber = leadingCongress && !measureKeys.dictionary.some(key=>key?.startsWith(leadingCongress+'-'));
+      const congress = keepNumber ? undefined : joinedCongress ?? leadingCongress;
+      // Reserve compact S3 and S-1 for ordinary text unless a Congress is explicit.
+      if (!congress && type==='s' && !separator.startsWith(' ')) return literal;
       // Only dots in the matched bill spelling are regex metacharacters. Do not
       // interpret a longer bill number or another nomination part as this one.
-      const spelling = new RegExp(`\\b${literal.replaceAll('.','\\.')}\\b(?!-\\d)`);
+      const bill = keepNumber ? literal.slice(leadingCongress.length+1) : literal;
+      const spelling = new RegExp(`(?<![.\\p{L}\\p{N}_])${bill.replaceAll('.','\\.')}\\b(?!-\\d)`,'u');
       measures.push({congress, suffix:'-'+type.replace(/[^a-z]/g,'')+'-'+number, literal:spelling});
-      return ' ';
+      return keepNumber ? leadingCongress+' ' : ' ';
     });
   const code = /^[a-z0-9_-]+$/.test(text) && /\d/.test(text) ? text : '';
   const words = code && !measures.length ? [code] : [...new Set((remainder.match(/[\p{L}\p{N}]+/gu) ?? []).filter(word=>!stopWords.has(word)))];
@@ -322,7 +331,7 @@ export async function openArchive(pointerUrl: string, options: any = {}, entityF
       }
       return [];
     }
-    const {words,phrases,measures,code,terms} = parseSearchText(text);
+    const {words,phrases,measures,code,terms} = parseSearchText(text,columns.get('measure_keys'));
     const filename = await labelMatches(columns.get('filename'),terms,signal);
     const title = await labelMatches(columns.get('title'),terms,signal);
     const has = (i:number,term:number) => filename(i,term) || title(i,term);
@@ -331,10 +340,11 @@ export async function openArchive(pointerUrl: string, options: any = {}, entityF
       keys.push(await keyMatches(columns.get('measure_keys'),key=>measures.some(({congress,suffix})=>
         congress ? key===congress+suffix : key.endsWith(suffix)),signal));
     }
-    // A compact Senate bill spelling can also be a Bioguide ID (e.g. S000510).
+    // Keep member ID lookups (S000510) without reinterpreting S-1 as a
+    // substring of a measure key such as 118-s-123.
     if (code) {
       for (const name of ['measure_keys','meeting_keys','committee_keys','bioguide_ids','witness_keys']) {
-        if (measures.length && name==='measure_keys') continue;
+        if (name==='measure_keys' && (measures.length || /^s-?\d/.test(code))) continue;
         const partial = name==='measure_keys'||name==='witness_keys';
         keys.push(await keyMatches(columns.get(name),key=>partial ? key.includes(code) : key===code,signal));
       }
