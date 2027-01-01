@@ -383,3 +383,125 @@ def test_versions_at_skips_fast_path_when_producer_version_is_monkeypatched(monk
     computed = module.versions_at(commit, cache=cache)
     assert computed['filename_readings'] == real_version
     assert module.versions_at(commit, cache=cache)['filename_readings'] == real_version
+
+
+def test_checked_in_producer_anchors_match_audited_portable_pins_without_home_paths():
+    import hashlib
+    import re
+    from congress_api.lake.producer_records import IMPORT, REDACTED_IMPORT_ANCHOR_PINS
+    from viewer_publication.producer_proof import ROOT
+
+    jobs_dir = ROOT / 'model/jobs'
+    publish = json.loads((jobs_dir / 'publish.json').read_text(encoding='utf-8'))
+    backfill = json.loads((jobs_dir / 'backfill.json').read_text(encoding='utf-8'))
+    assert publish['producers'] == backfill['producers']
+
+    home_prefix_re = re.compile(rb'/(?:Users|home)/[^/"\s]+/')
+    seen_keys = set()
+    for table, pin in sorted(publish['producers'].items()):
+        rel = pin['path'] if isinstance(pin, dict) else pin
+        data = (jobs_dir / rel).read_bytes()
+        assert home_prefix_re.search(data) is None, f'absolute home path found in model/jobs/{rel}'
+        record = json.loads(data)
+        assert record['job'] == IMPORT and record['input'] == table
+        selector = record['selector']
+        key = (table, selector['table_uuid'], selector['snapshot'], hashlib.sha256(data).hexdigest(), len(data))
+        assert key in REDACTED_IMPORT_ANCHOR_PINS, (
+            f'model/jobs/{rel} portable identity {key} missing from REDACTED_IMPORT_ANCHOR_PINS'
+        )
+        seen_keys.add(key)
+
+    assert seen_keys == set(REDACTED_IMPORT_ANCHOR_PINS)
+
+
+def test_redacted_import_anchor_pin_migration_is_strict_and_fail_closed(tmp_path):
+    from congress_api.lake import playlist_records
+    from congress_api.lake.producer_records import DAILY_JOB, ProducerRecords, base_problems, encode, identity
+    from viewer_publication.producer_proof import ROOT, snapshot_reasons
+
+    anchor_path = ROOT / 'model/jobs/producers/playlist_records-mvp-20261105.json'
+    anchor_bytes = anchor_path.read_bytes()
+    anchor = json.loads(anchor_bytes)
+    selector = anchor['selector']
+    legacy_pin = {
+        'anchor': 'playlist_records',
+        'sha256': 'b91a49c7f748c3cdf95f1441e85024a3d8bb9f3f2bb88e4a2f7ba11404694512',
+        'size': 2675,
+    }
+    pinned_base = {'selector': selector, 'record': legacy_pin}
+    refusal = [
+        'producer proof: playlist_records: the record of base snapshot 387616457107628486 is missing or differs from its pin'
+    ]
+
+    # Positive 1: portable checked-in IMPORT anchor satisfies pre-6c0ecb79 R2 pin under both full=False and full=True.
+    ledger = ProducerRecords({'playlist_records': anchor_bytes}, root=tmp_path / 'ok')
+    assert base_problems('playlist_records', pinned_base, ledger, ROOT, label='playlist_records', full=False) == []
+    assert base_problems('playlist_records', pinned_base, ledger, ROOT, label='playlist_records', full=True) == []
+
+    # Positive 2: full Gate 5 snapshot_reasons (1-hop daily -> anchor) and weekly full_chain=True (2-hop daily -> daily -> anchor).
+    snap1 = selector['snapshot']
+    snap2 = 3020372319786105918
+    snap3 = 3020372319786105919
+    meta = tmp_path / 'playlist-meta.json'
+    meta.write_text(json.dumps({
+        'snapshots': [
+            {'snapshot-id': snap1, 'summary': {'operation': 'append'}},
+            {'snapshot-id': snap2, 'parent-snapshot-id': snap1, 'summary': {'operation': 'append'}},
+            {'snapshot-id': snap3, 'parent-snapshot-id': snap2, 'summary': {'operation': 'append'}},
+        ]
+    }))
+    sel2 = dict(selector, snapshot=snap2, metadata_location=str(meta))
+    sel3 = dict(selector, snapshot=snap3, metadata_location=str(meta))
+    rec2 = dict(version=1, input='playlist_records', selector=sel2, job=DAILY_JOB, commit=head(), base=pinned_base)
+    rec2_ref = ledger.write(rec2)
+    rec3 = dict(version=1, input='playlist_records', selector=sel3, job=DAILY_JOB, commit=head(),
+                base=dict(selector=sel2, record=rec2_ref))
+    model2 = dict(playlist_records=sel2, parser_versions=dict(playlist_records=playlist_records.current_versions()))
+    model3 = dict(playlist_records=sel3, parser_versions=dict(playlist_records=playlist_records.current_versions()))
+    assert snapshot_reasons(model2, {'playlist_records': rec2}, root=ROOT, ledger=ledger, full_chain=False) == []
+    assert snapshot_reasons(model3, {'playlist_records': rec3}, root=ROOT, ledger=ledger, full_chain=True) == []
+
+    # Negative control 1: mutating 1 byte of the checked-in portable anchor refuses both full_chain=False and full_chain=True.
+    mutated_anchor = anchor_bytes.replace(b'.cache/', b'x.cache/', 1)
+    assert mutated_anchor != anchor_bytes
+    bad_anchor_ledger = ProducerRecords({'playlist_records': mutated_anchor}, root=tmp_path / 'bad-anchor')
+    bad_anchor_ledger.write(rec2)
+    assert base_problems('playlist_records', pinned_base, bad_anchor_ledger, ROOT, label='playlist_records', full=False) == refusal
+    assert snapshot_reasons(model3, {'playlist_records': rec3}, root=ROOT, ledger=bad_anchor_ledger, full_chain=True) == refusal
+
+    # Negative control 2: mutating 1 byte of R2's legacy base.record pin (or bool size) refuses Gate 5.
+    bad_sha_base = {'selector': selector, 'record': dict(legacy_pin, sha256='0' + legacy_pin['sha256'][1:])}
+    assert base_problems('playlist_records', bad_sha_base, ledger, ROOT, label='playlist_records', full=False) == refusal
+    bad_size_base = {'selector': selector, 'record': dict(legacy_pin, size=legacy_pin['size'] + 1)}
+    assert base_problems('playlist_records', bad_size_base, ledger, ROOT, label='playlist_records', full=False) == refusal
+    bool_size_base = {'selector': selector, 'record': dict(legacy_pin, size=True)}
+    assert base_problems('playlist_records', bool_size_base, ledger, ROOT, label='playlist_records', full=False) == refusal
+
+    # Negative control 3: non-anchor stored record (not checked in as an anchor) must NOT use migration map.
+    stored_root = tmp_path / 'non-anchor'
+    stored_key = stored_root / f'lake/producers/{selector["table_uuid"]}/{selector["snapshot"]}.json'
+    stored_key.parent.mkdir(parents=True)
+    stored_key.write_bytes(anchor_bytes)
+    non_anchor_ledger = ProducerRecords({}, root=stored_root)
+    assert base_problems('playlist_records', pinned_base, non_anchor_ledger, ROOT, label='playlist_records', full=False) == refusal
+
+    # Negative control 4: non-IMPORT daily record cannot use migration map even if registered as anchor.
+    daily_as_anchor = encode(dict(anchor, job=DAILY_JOB))
+    daily_anchor_ledger = ProducerRecords({'playlist_records': daily_as_anchor}, root=tmp_path / 'daily-anchor')
+    assert base_problems('playlist_records', pinned_base, daily_anchor_ledger, ROOT, label='playlist_records', full=False) == refusal
+    assert identity(daily_as_anchor)['sha256'] != identity(anchor_bytes)['sha256']
+
+    # Negative control 5: mismatched table name or snapshot does NOT match migration map.
+    wrong_table_ledger = ProducerRecords({'video_records': anchor_bytes}, root=tmp_path / 'wrong-table')
+    assert base_problems('video_records', pinned_base, wrong_table_ledger, ROOT, label='video_records', full=False) == [
+        'producer proof: video_records: the record of base snapshot 387616457107628486 is missing or differs from its pin'
+    ]
+    wrong_snap_selector = dict(selector, snapshot=selector['snapshot'] + 1)
+    wrong_snap_anchor = json.dumps(dict(anchor, selector=wrong_snap_selector), indent=1, sort_keys=True).encode() + b'\n'
+    wrong_snap_ledger = ProducerRecords({'playlist_records': wrong_snap_anchor}, root=tmp_path / 'wrong-snap')
+    assert base_problems(
+        'playlist_records', {'selector': wrong_snap_selector, 'record': legacy_pin},
+        wrong_snap_ledger, ROOT, label='playlist_records', full=False,
+    ) == [
+        f'producer proof: playlist_records: the record of base snapshot {wrong_snap_selector["snapshot"]} is missing or differs from its pin'
+    ]
