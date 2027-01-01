@@ -84,7 +84,7 @@ function MoreMaterials({event,peer,reader,exclude,known,showVideos,shownPrints}:
     {failed ? <p role="alert">Couldn’t load this hearing’s materials. <button type="button" onClick={()=>setFailed(false)}>Retry</button></p> :
       !meeting ? expanded && <p role="status">Loading hearing materials…</p> : <>
         <PublicationLinks groups={prints} onSelect={reader.select}/>
-        {players.map(p=><PublicLink key={p.url} url={p.url}>{p.label}</PublicLink>)}
+        {players.map(p=><PublicLink key={p.url} url={p.url} actionName="play_video">{p.label}</PublicLink>)}
         <EventFiles meeting={meeting} docs={docs} select={reader.select}/>
         {!docs.length && !prints.length && !players.length && <p>No additional archived materials for this hearing.</p>}
       </>}
@@ -106,7 +106,7 @@ export function HearingMaterials({listing,event,documents=[],onSelect,linkedPack
   if (!more && !players.length && !groups.length && !peer) return null;
   return <div className="archive-materials" data-hearing-materials={event}>
     <PublicationLinks groups={groups} onSelect={onSelect??reader?.select} linkedPackage={linkedPackage}/>
-    {players.map(p=><PublicLink key={p.url} url={p.url}>{p.label}</PublicLink>)}
+    {players.map(p=><PublicLink key={p.url} url={p.url} actionName="play_video">{p.label}</PublicLink>)}
     {peer && <ExplorerLink tab="hearings" field="hearing" value={peer}>Joint hearing · other committee’s listing</ExplorerLink>}
     {more && <MoreMaterials key={event} reader={reader} event={event} peer={peer} known={Boolean(materials)}
       exclude={new Set(documents.map(d=>d.list_row))} showVideos={!players.length} shownPrints={new Set([linkedPackage??'',...groups.map(group=>group.id)])}/>}

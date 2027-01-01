@@ -10,6 +10,7 @@ import {ExplorerLink} from './ExplorerLink.tsx';
 import {PublicLink} from './ArchiveRows.tsx';
 import {integer} from '../view/request-state.tsx';
 import {CitationPreviewLayer, InlineCitationText} from './InlineCitationText.tsx';
+import {extractUrlHost, trackAction, trackResultClick} from '../telemetry.ts';
 
 export type SearchMode = 'metadata' | 'passages' | 'top_orgs';
 
@@ -94,10 +95,18 @@ function PassageHitCard({
   hit,
   onOpenKey,
   grouped = false,
+  rank,
+  searchId,
+  surface = 'archive',
+  routeTemplate = '/archive/documents',
 }: {
   grouped?: boolean;
   hit: PassageHit;
   onOpenKey: (linkKey: string) => void;
+  rank?: number;
+  searchId?: string;
+  surface?: string;
+  routeTemplate?: string;
 }) {
   const [expanded, setExpanded] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -109,6 +118,14 @@ function PassageHitCard({
       setExpanded(false);
       return;
     }
+    trackResultClick({
+      surface,
+      route_template: routeTemplate,
+      result_kind: 'passage',
+      item_id: hit.linkKey || hit.id,
+      rank,
+      search_id: searchId,
+    });
     setExpanded(true);
     if (sectionState !== null) return;
     setLoading(true);
@@ -124,7 +141,17 @@ function PassageHitCard({
           .filter(Boolean).join(' · ')}
       </span>
       {!grouped && (hit.linkKey ? (
-        <ExplorerLink tab="documents" field="key" value={hit.linkKey} onOpen={onOpenKey} className="archive-document">
+        <ExplorerLink tab="documents" field="key" value={hit.linkKey} onOpen={key => {
+          trackResultClick({
+            surface,
+            route_template: routeTemplate,
+            result_kind: 'passage_document',
+            item_id: key,
+            rank,
+            search_id: searchId,
+          });
+          onOpenKey(key);
+        }} className="archive-document">
           <strong>{hit.title}</strong>
         </ExplorerLink>
       ) : <strong className="archive-passage-title">{hit.title}</strong>)}
@@ -145,8 +172,8 @@ function PassageHitCard({
         <button type="button" className="archive-measure-pill" aria-expanded={expanded} onClick={togglePassage}>
           {expanded ? 'Hide full passage' : 'Read passage'}
         </button>
-        {hit.publisherUrl && !hit.citationSource && <span className="archive-measure-pill"><PublicLink url={hit.publisherUrl}>Publisher page</PublicLink></span>}
-        {hit.sourceUrl && (hit.sourceUrl !== hit.publisherUrl || hit.citationSource) && <span className="archive-measure-pill"><PublicLink url={hit.sourceUrl}>Source file</PublicLink></span>}
+        {hit.publisherUrl && !hit.citationSource && <span className="archive-measure-pill"><PublicLink url={hit.publisherUrl} surface={surface}>Publisher page</PublicLink></span>}
+        {hit.sourceUrl && (hit.sourceUrl !== hit.publisherUrl || hit.citationSource) && <span className="archive-measure-pill"><PublicLink url={hit.sourceUrl} surface={surface}>Source file</PublicLink></span>}
       </div>
       {expanded && <div className="archive-passage-expanded">
         {loading ? <p className="archive-source-meta">Loading passage…</p>
@@ -161,8 +188,8 @@ function PassageHitCard({
         {sectionState?.citationSource && <div className="archive-source-meta">
           <span data-citation-source-field>{sectionState.citationSource.table}.{sectionState.citationSource.field}</span>
           {sectionState.citationSource.cueStart && <span> · Caption cue {sectionState.citationSource.cueStart}</span>}
-          {sectionState.citationSource.href && <> · <PublicLink url={sectionState.citationSource.href}>Open source record</PublicLink></>}
-          {sectionState.citationSource.playbackHref && <> · <PublicLink url={sectionState.citationSource.playbackHref}>Play at citation</PublicLink></>}
+          {sectionState.citationSource.href && <> · <PublicLink url={sectionState.citationSource.href} surface={surface}>Open source record</PublicLink></>}
+          {sectionState.citationSource.playbackHref && <> · <PublicLink url={sectionState.citationSource.playbackHref} actionName="play_video" surface={surface}>Play at citation</PublicLink></>}
         </div>}
       </div>}
     </div>
@@ -175,13 +202,18 @@ export function PassageResults({
   onOpenKey,
   onRetry,
   onSwitchToMetadata,
+  searchId,
+  surface = 'archive',
 }: {
   data: PassageSearchResponse;
   activeReleaseId?: string;
   onOpenKey: (linkKey: string) => void;
   onRetry: () => void;
   onSwitchToMetadata: () => void;
+  searchId?: string;
+  surface?: string;
 }) {
+  const routeTemplate = surface === 'archive_search' ? '/archive/search' : '/archive/documents';
   if (!data.query) {
     return <p className="explorer-muted">
       Enter a word or quoted phrase to find it in document text.
@@ -199,20 +231,26 @@ export function PassageResults({
       <h2>Full-text results couldn’t load in Explorer</h2>
       <p>Continue your search for “{data.query}” on SpicyEngine, or search document titles and filenames here.</p>
       <div className="archive-pill-list">
-        <a className="archive-measure-pill" href={hosted.href} target="_blank" rel="noreferrer">Open full-text results on SpicyEngine</a>
+        <a className="archive-measure-pill" href={hosted.href} target="_blank" rel="noreferrer" onClick={() => trackAction({
+          surface,
+          route_template: routeTemplate,
+          action_name: 'cross_site',
+          item_id: extractUrlHost(hosted.href) || 'spicyengine',
+        })}>Open full-text results on SpicyEngine</a>
         <button type="button" className="archive-measure-pill" onClick={onSwitchToMetadata}>Search titles and filenames</button>
         <button type="button" className="explorer-text-button" onClick={onRetry}>Retry text search</button>
       </div>
     </div>;
   }
 
-  const groups = new Map<string, PassageHit[]>();
+  const groups = new Map<string, Array<{hit: PassageHit; rank: number}>>();
   data.results.forEach((hit,index)=>{
     // Separate passages stay available even when several point to one document.
     const key = hit.linkKey || 'unlinked/'+index;
+    const item = {hit, rank: index + 1};
     const group = groups.get(key);
-    if (group) group.push(hit);
-    else groups.set(key,[hit]);
+    if (group) group.push(item);
+    else groups.set(key,[item]);
   });
 
   return <section aria-label="Full-text passage results" data-archive-passage-results>
@@ -237,12 +275,22 @@ export function PassageResults({
       </div>
     ) : (
       <ul className="archive-rows archive-passage-rows">
-        {[...groups].map(([key,hits]) => hits.length === 1
-          ? <PassageHitCard key={key+hits[0].url} hit={hits[0]} onOpenKey={onOpenKey}/>
+        {[...groups].map(([key,items]) => items.length === 1
+          ? <PassageHitCard key={key+items[0].hit.url} hit={items[0].hit} rank={items[0].rank} searchId={searchId} surface={surface} routeTemplate={routeTemplate} onOpenKey={onOpenKey}/>
           : <li key={key}><div className="archive-row-main">
-              <ExplorerLink tab="documents" field="key" value={key} onOpen={onOpenKey} className="archive-document"><strong>{hits[0].title}</strong></ExplorerLink>
-              <details><summary>View {hits.length} matching passages</summary>
-                <ul>{hits.map((hit,i)=><PassageHitCard key={hit.url+':'+i} hit={hit} grouped onOpenKey={onOpenKey}/>)}</ul>
+              <ExplorerLink tab="documents" field="key" value={key} onOpen={linkKey => {
+                trackResultClick({
+                  surface,
+                  route_template: routeTemplate,
+                  result_kind: 'passage_document',
+                  item_id: linkKey,
+                  rank: items[0].rank,
+                  search_id: searchId,
+                });
+                onOpenKey(linkKey);
+              }} className="archive-document"><strong>{items[0].hit.title}</strong></ExplorerLink>
+              <details><summary>View {items.length} matching passages</summary>
+                <ul>{items.map(({hit,rank},i)=><PassageHitCard key={hit.url+':'+i} hit={hit} rank={rank} searchId={searchId} surface={surface} routeTemplate={routeTemplate} grouped onOpenKey={onOpenKey}/>)}</ul>
               </details>
             </div></li>)}
       </ul>
@@ -255,10 +303,12 @@ export function TopOrganizationsResults({
   data,
   onInspectOrganization,
   onSwitchToMetadata,
+  searchId,
 }: {
   data: any;
   onInspectOrganization: (orgId: string) => void;
   onSwitchToMetadata: () => void;
+  searchId?: string;
 }) {
   if (!data) return null;
   if (!data.topic) {
@@ -297,9 +347,19 @@ export function TopOrganizationsResults({
       </div>
     ) : (
       <ul className="archive-rows">
-        {rows.map((org: any) => <li key={org.org_id}>
+        {rows.map((org: any, index: number) => <li key={org.org_id}>
           <div className="archive-row-main">
-            <ExplorerLink tab="organizations" field="org" value={org.org_id} className="archive-document" onOpen={onInspectOrganization}>
+            <ExplorerLink tab="organizations" field="org" value={org.org_id} className="archive-document" onOpen={orgId => {
+              trackResultClick({
+                surface: 'archive',
+                route_template: '/archive/documents',
+                result_kind: 'organization',
+                item_id: orgId,
+                rank: index + 1,
+                search_id: searchId,
+              });
+              onInspectOrganization(orgId);
+            }}>
               <strong>{org.display_name || 'Organization profile'}</strong>
             </ExplorerLink>
             {org.hearing_examples?.length > 0
