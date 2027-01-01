@@ -415,23 +415,58 @@ def test_every_capture_family_is_one_the_nightly_ingests():
 def test_scheduled_meeting_relist_covers_each_chamber_and_every_congress_in_the_window(tmp_path, capsys):
     """capture-archive.yml relists the last week of meeting updates without a reviewed spec (ct-q4e2)."""
     from congress_api.cli.fetch_meetings import main, recent_gpo_since, recent_meeting_endpoints
+
+    def pairs(windows):
+        return [window['endpoint'].rsplit('/', 2)[1:] for window in windows]
+
+    chambers = ('house', 'senate', 'nochamber')
+    # Jan 1-2 of an odd year are still in the outgoing Congress (119th runs through Jan 3, 2027).
+    for before_start in (datetime(2027, 1, 1, 3, 23, tzinfo=timezone.utc),
+                         datetime(2027, 1, 2, 23, 59, 59, tzinfo=timezone.utc),
+                         datetime(2026, 11, 9, tzinfo=timezone.utc)):
+        assert pairs(recent_meeting_endpoints(7, now=before_start)) == [['119', chamber] for chamber in chambers]
+
+    # Jan 3-9 windows span both the outgoing 119th and incoming 120th Congresses.
     windows = recent_meeting_endpoints(7, now=datetime(2027, 1, 4, 3, 23, tzinfo=timezone.utc))
     assert {window['from_date_time'] for window in windows} == {'2026-12-28T03:23:00Z'}
-    assert [window['endpoint'].rsplit('/', 2)[1:] for window in windows] == [
-        [congress, chamber] for congress in ('119', '120') for chamber in ('house', 'senate', 'nochamber')]
-    assert len(recent_meeting_endpoints(7, now=datetime(2026, 11, 9, tzinfo=timezone.utc))) == 3
+    assert pairs(windows) == [[congress, chamber] for congress in ('119', '120') for chamber in chambers]
+    for across_boundary in (datetime(2027, 1, 3, 3, 23, tzinfo=timezone.utc),
+                            datetime(2027, 1, 9, 3, 23, tzinfo=timezone.utc)):
+        assert pairs(recent_meeting_endpoints(7, now=across_boundary)) == [
+            [congress, chamber] for congress in ('119', '120') for chamber in chambers]
+
+    # Once the 7-day window starts on Jan 3 or later, only the 120th Congress is covered.
+    assert pairs(recent_meeting_endpoints(7, now=datetime(2027, 1, 10, 3, 23, tzinfo=timezone.utc))) == [
+        ['120', chamber] for chamber in chambers]
+    # Wide windows cover intermediate Congresses too, not just start/end endpoints.
+    assert pairs(recent_meeting_endpoints(800, now=datetime(2027, 1, 4, 3, 23, tzinfo=timezone.utc))) == [
+        [congress, chamber] for congress in ('118', '119', '120') for chamber in chambers]
+
     assert recent_gpo_since(7, now=datetime(2027, 1, 4, 3, 23, tzinfo=timezone.utc)) == '2026-12-28T03:23:00Z'
     for value in (0, -1, True, '7'):
         with pytest.raises(ValueError, match='since-days'):
             recent_meeting_endpoints(value)
         with pytest.raises(ValueError, match='gpo-since-days'):
             recent_gpo_since(value)
+
     spec = tmp_path / 'spec.json'
     spec.write_text(json.dumps({'congress_endpoints': ['https://api.congress.gov/v3/committee-meeting/119/house']}))
-    planned = main(['--spec', str(spec), '--since-days', '7', '--gpo-since-days', '7'])
-    assert planned['status'] == 'planned' and len(planned['congress_endpoints']) == 4
-    assert all(item['from_date_time'] for item in planned['congress_endpoints'][1:])
-    assert isinstance(planned['gpo_since'], str) and planned['gpo_since'].endswith('Z')
+
+    mid_term = main(
+        ['--spec', str(spec), '--since-days', '7', '--gpo-since-days', '7'],
+        now=datetime(2026, 11, 9, 3, 23, tzinfo=timezone.utc),
+    )
+    assert mid_term['status'] == 'planned' and len(mid_term['congress_endpoints']) == 4
+    assert {item['from_date_time'] for item in mid_term['congress_endpoints'][1:]} == {'2026-11-02T03:23:00Z'}
+    assert mid_term['gpo_since'] == '2026-11-02T03:23:00Z'
+
+    transition = main(
+        ['--spec', str(spec), '--since-days', '7', '--gpo-since-days', '7'],
+        now=datetime(2027, 1, 4, 3, 23, tzinfo=timezone.utc),
+    )
+    assert transition['status'] == 'planned' and len(transition['congress_endpoints']) == 7
+    assert {item['from_date_time'] for item in transition['congress_endpoints'][1:]} == {'2026-12-28T03:23:00Z'}
+    assert transition['gpo_since'] == '2026-12-28T03:23:00Z'
     capsys.readouterr()
 
 
