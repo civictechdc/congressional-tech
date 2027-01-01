@@ -31,7 +31,7 @@ import {
   normalizeSearchMode,
   type SearchMode,
 } from './PassageSearchResults.tsx';
-import {searchSpicyPassages} from './spicy-search.ts';
+import {passageReleaseMismatch,searchSpicyPassages} from './spicy-search.ts';
 import {ArchiveFormatFilter,formatLabel} from './ArchiveFormats.tsx';
 import {
   buildCommitteeGroups,
@@ -427,14 +427,13 @@ export function Workspace({client,nav,navigate,rawBase,pilot}:WorkspaceProps & {
     nav.committee?committeeFacets.length:0,
   ],!isDetail && (!nav.committee || info.status==='ready'),{surface:'archive',routeTemplate:'/archive/documents',actionName:'document_search'});
 
-  const isReady=info.status==='ready';
-  const activeReleaseId=isReady?info.value.releaseId:undefined;
+  const activeReleaseId=info.status==='ready'?info.value.releaseId:undefined;
+  const showingPassages=isDocTab&&nav.mode==='passages'&&!isDetail;
   const [passageRows,retryPassageRows]=useRequest(async signal=>{
-    if(!isDocTab||nav.mode!=='passages'||!isReady)return null;
     const trimmed=nav.text.trim();
     const searchId=trimmed?newSearchId():undefined;
     const started=nowMs();
-    const result=await searchSpicyPassages(nav.text,{expectedReleaseId:activeReleaseId,limit:10,signal});
+    const result=await searchSpicyPassages(nav.text,{limit:10,signal});
     if(!signal.aborted&&trimmed){
       const elapsed=nowMs()-started;
       if(result.state==='unavailable'){
@@ -457,7 +456,6 @@ export function Workspace({client,nav,navigate,rawBase,pilot}:WorkspaceProps & {
         });
       }else{
         const total=Number(result.total??result.results.length);
-        const latencyMs=result.tookMs!=null&&Number.isFinite(result.tookMs)&&result.tookMs>0?result.tookMs:elapsed;
         trackSearch({
           surface:'archive',
           route_template:'/archive/documents',
@@ -465,14 +463,19 @@ export function Workspace({client,nav,navigate,rawBase,pilot}:WorkspaceProps & {
           query_norm:scrubArchiveQuery(trimmed),
           result_count:total,
           status:total===0?'zero':'ok',
-          latency_ms:latencyMs,
+          latency_ms:elapsed,
           search_id:searchId,
           filters:'mode=passages',
         });
       }
     }
     return {...result,searchId};
-  },[isDocTab,nav.mode,nav.text,isReady,activeReleaseId],!isDetail && isReady,{surface:'archive',routeTemplate:'/archive/documents',actionName:'passage_search'});
+  },[isDocTab,nav.mode,nav.text],showingPassages,{surface:'archive',routeTemplate:'/archive/documents',actionName:'passage_search'});
+  // Metadata can arrive before or after the passages. Neither order needs a second POST.
+  const passages=passageRows.status==='ready'?{
+    ...passageRows.value,
+    releaseMismatch:passageReleaseMismatch(activeReleaseId,passageRows.value.releaseId),
+  }:null;
 
   const [topOrgs,retryTopOrgs]=useRequest(async signal=>{
     if(!isDocTab||nav.mode!=='top_orgs')return null;
@@ -766,6 +769,11 @@ export function Workspace({client,nav,navigate,rawBase,pilot}:WorkspaceProps & {
     showsDocMetadataFilters&&nav.format&&{label:formatLabel(nav.format),clear:()=>filter({format:''})},
   ].filter(Boolean) as Array<{label:string;clear:()=>void}>;
 
+  const documents=rows.status==='ready'?rows.value:null;
+  const exactCount=documents ? documents.total-(documents.partialCount??0) : 0;
+  const exactOnPage=documents ? Math.min(documents.rows.length,Math.max(0,exactCount-nav.offset)) : 0;
+  const documentProps={committeesCatalog,sort:effectiveSort,onSelect:select,searchId:documents?.searchId};
+
   const inspectedEntityValue=!isInspectingEntity||!activeEntities?null:
     nav.tab==='hearings'?activeEntities.meeting:
     nav.tab==='committees'?activeEntities.committee:
@@ -860,7 +868,7 @@ export function Workspace({client,nav,navigate,rawBase,pilot}:WorkspaceProps & {
       {activeFilters.map((item,i)=><button key={i} type="button" className="archive-filter-pill" onClick={item.clear}>{item.label} <span aria-hidden="true">×</span></button>)}
       <button type="button" className="explorer-text-button" onClick={()=>filter({text:'',churn:'all',congress:'',chamber:'',committee:'',kind:'',hearing:'',subject:'',subjectKind:'',witness:'',person:'',org:'',member:'',format:''})}>Clear filters</button>
     </div>}
-    {info.status!=='ready'&&<RequestMessage state={info} retry={retryInfo} noun="the archive"/>}
+    {!showingPassages&&info.status!=='ready'&&<RequestMessage state={info} retry={retryInfo} noun="the archive"/>}
     {savedError&&<p role="alert" className="explorer-alert">{savedError}</p>}
     {!isDetail&&isDocTab&&activeEntities&&<>
       {nav.hearing&&activeEntities.meeting&&<HearingDetail
@@ -969,15 +977,15 @@ export function Workspace({client,nav,navigate,rawBase,pilot}:WorkspaceProps & {
           onOffsetChange={offset=>navigate({offset})}
           searchId={accountabilityRows.value.searchId}
         />:<RequestMessage state={accountabilityRows.status==='ready'?missingResults:accountabilityRows} retry={retryAccountability} noun="archive changes"/>
-      ):isDocTab&&nav.mode==='passages'?(
-        passageRows.status==='ready'&&passageRows.value?<PassageResults
-          data={passageRows.value}
+      ):showingPassages?(
+        passages?<PassageResults
+          data={passages}
           activeReleaseId={activeReleaseId}
-          searchId={passageRows.value.searchId}
+          searchId={passages.searchId}
           onOpenKey={key=>navigate({key})}
           onRetry={retryPassageRows}
           onSwitchToMetadata={()=>filter({mode:'metadata'})}
-        />:<RequestMessage state={passageRows.status==='ready'?missingResults:passageRows} retry={retryPassageRows} noun="passage search results"/>
+        />:<RequestMessage state={passageRows.status==='error'?passageRows:{status:'loading'}} retry={retryPassageRows} noun="passage search results"/>
       ):isDocTab&&nav.mode==='top_orgs'?(
         topOrgs.status==='ready'&&topOrgs.value?<TopOrganizationsResults
           data={topOrgs.value}
@@ -986,10 +994,30 @@ export function Workspace({client,nav,navigate,rawBase,pilot}:WorkspaceProps & {
           onSwitchToMetadata={()=>filter({mode:'metadata'})}
         />:<RequestMessage state={topOrgs.status==='ready'?missingResults:topOrgs} retry={retryTopOrgs} noun="top testifying organizations"/>
       ):isDocTab?(
-        rows.status==='ready'&&rows.value?<section aria-label="Document results" data-archive-query={rows.value.completedQuery}><div className="archive-results-bar"><p className="archive-total" data-archive-total>{rows.value.total===1?'1 document':`${integer(rows.value.total)} documents`}</p></div>{rows.value.total===0?<p className="explorer-muted">No matching documents found.</p>:<>
-          <ArchiveRows rows={rows.value.rows} committeesCatalog={committeesCatalog} sort={effectiveSort} onSelect={select} searchId={rows.value.searchId} offset={nav.offset}/>
-          <nav className="explorer-pagination" aria-label="Document pages"><button type="button" className="explorer-button" disabled={!nav.offset} onClick={()=>navigate({offset:Math.max(0,nav.offset-pageSize)})}>Previous</button><span>{rows.value.total?integer(nav.offset+1):0}–{integer(Math.min(nav.offset+rows.value.rows.length,rows.value.total))} of {integer(rows.value.total)}</span><button type="button" className="explorer-button" disabled={rows.value.next===null} onClick={()=>navigate({offset:rows.value.next})}>Next</button></nav>
-        </>}</section>:<RequestMessage state={rows.status==='ready'?missingResults:rows} retry={retryRows} noun="document results"/>
+        documents?<section aria-label="Document results" data-archive-query={documents.completedQuery}>
+          <div className="archive-results-bar"><p className="archive-total" data-archive-total>
+            {documents.total===1?'1 document':`${integer(documents.total)} documents`}
+          </p></div>
+          {documents.total===0?<div className="archive-zero-boundary" role="status">
+            <p className="explorer-muted">No matching documents found.</p>
+            {nav.text.trim()&&<button type="button" className="archive-measure-pill" onClick={()=>filter({mode:'passages'})}>
+              Search inside full document text
+            </button>}
+          </div>:<>
+            {exactOnPage>0&&<ArchiveRows {...documentProps} rows={documents.rows.slice(0,exactOnPage)} offset={nav.offset}/>}
+            {documents.partialCount>0&&documents.rows.length>exactOnPage&&<>
+              <p className="archive-notice" role="status">
+                Partial matches ({integer(documents.partialCount)}) contain some of your search words. Rarer words rank higher.
+              </p>
+              <ArchiveRows {...documentProps} rows={documents.rows.slice(exactOnPage)} offset={nav.offset+exactOnPage}/>
+            </>}
+            <nav className="explorer-pagination" aria-label="Document pages">
+              <button type="button" className="explorer-button" disabled={!nav.offset} onClick={()=>navigate({offset:Math.max(0,nav.offset-pageSize)})}>Previous</button>
+              <span>{integer(nav.offset+1)}–{integer(Math.min(nav.offset+documents.rows.length,documents.total))} of {integer(documents.total)}</span>
+              <button type="button" className="explorer-button" disabled={documents.next===null} onClick={()=>navigate({offset:documents.next})}>Next</button>
+            </nav>
+          </>}
+        </section>:<RequestMessage state={rows.status==='ready'?missingResults:rows} retry={retryRows} noun="document results"/>
       ):isInspectingEntity?(
         <div className="archive-detail-view" data-archive-entity-inspector={nav.tab}>
           <button type="button" className="explorer-button archive-back-button" onClick={clearInspectedEntity}>← Back to {activeTabMeta.noun}</button>

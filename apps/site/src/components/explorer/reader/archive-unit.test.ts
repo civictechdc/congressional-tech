@@ -1,4 +1,6 @@
 import {test} from 'node:test';
+import {execFileSync} from 'node:child_process';
+import {createHash} from 'node:crypto';
 import assert from 'node:assert/strict';
 import {computeMaxPlausibleDateEpoch, dateLabels, detailProjection, lookupUrl, rankDocumentDateEpoch, recoveryLabel, savedCopy, openArchive} from './archive.ts';
 import {
@@ -21,6 +23,158 @@ import {
 import {rangeFile} from './range-file.ts';
 import {readFile} from 'node:fs/promises';
 import {ArchiveReleaseChangedError,byteCache} from './cache.ts';
+
+// Reuse the release schema and decoder. Only the in-memory list values change.
+async function searchFixture(records: Record<string,unknown>[]) {
+  const root='../../model/fixtures/archive-contract/current/';
+  const manifest=JSON.parse(await readFile(root+'manifest.json','utf8'));
+  const list=execFileSync('../../.venv/bin/python',['-c',`
+import datetime, json, sys
+import pyarrow as pa, pyarrow.parquet as pq
+source = pq.read_table(sys.argv[1])
+base = dict(source.slice(0, 1).to_pylist()[0], filename='doc.pdf', meeting_keys=[])
+def coerce(values):
+    row = dict(base, **values)
+    for field in ('document_date', 'first_captured'):
+        if isinstance(row.get(field), str):
+            row[field] = datetime.date.fromisoformat(row[field])
+    return row
+rows = [coerce(values) for values in json.load(sys.stdin)]
+pq.write_table(pa.Table.from_pylist(rows, schema=source.schema), sys.stdout.buffer)
+`,root+'list.parquet'],{input:JSON.stringify(records)});
+  const hash=(bytes:string|Buffer)=>createHash('sha256').update(bytes).digest('hex');
+  Object.assign(manifest.files.find(f=>f.name==='list.parquet'),{rows:records.length,size:list.length,sha256:hash(list)});
+  manifest.release_id=hash(JSON.stringify([manifest.schema_version,manifest.files.map(f=>[f.name,f.sha256,f.size,f.rows])]));
+  return openArchive('https://archive.test/manifest.json',{fetcher:async (url:string)=>{
+    if(url.endsWith('/manifest.json'))return Response.json(manifest);
+    assert(url.endsWith('/list.parquet'),url);
+    return new Response(list);
+  }});
+}
+
+test('metadata searches use packed labels and exact measure keys',async t=>{
+  const reader=await searchFixture([
+    {title:'Hearing on Eligibility for Medicaid'},
+    {title:'Medicaid appeals'},
+    {title:'Medicaid appeals'},
+    {title:'Eligibility rules'},
+    {title:'Medicaid renewal',filename:'eligibility.pdf'},
+    {title:'Medicaid eligibility',hidden:true},
+    {title:'Authorization act',measure_keys:['118-hr-2670']},
+    {title:'H.R. 26701 Defense policy',measure_keys:['118-hr-26701']},
+    {title:'Other session',measure_keys:['119-hr-2670']},
+    {title:'Nominee',measure_keys:['118-pn-730-2']},
+    ...Array.from({length:10},()=>({title:'Tax reform'})),
+    {title:'Tax returns'},
+    {title:'Hearing on Medicaid',format:'html'},
+    {title:'Public works',committee_keys:['hspw00'],bioguide_ids:['S000510']},
+  ]);
+  const ids=(result:any)=>result.rows.map(row=>row.list_row);
+  await t.test('words can change order and span fields, but each quoted phrase stays intact',async()=>{
+    const result=await reader.search({text:'Medicaid and the eligibility'});
+    assert.deepEqual(ids(result).slice(0,result.total-result.partialCount),[0,4]);
+    assert.deepEqual(ids(await reader.search({text:'“Eligibility for Medicaid”'})),[0]);
+    assert.deepEqual(ids(await reader.search({text:'"Medicaid eligibility"'})),[]);
+    assert.deepEqual(ids(await reader.search({text:'"Medicaid eligibility"',includeHidden:true})),[5]);
+    assert.deepEqual(ids(await reader.search({text:'"hearing on" appeals medicaid'})),[0,21]);
+    assert.deepEqual(ids(await reader.search({text:'"eligibility.pdf medicaid"'})),[]);
+  });
+  await t.test('embedded measures take precedence over loose words and respect number and Congress',async()=>{
+    assert.deepEqual(ids(await reader.search({text:'H.R. 2670 defense'})),[6,8]);
+    assert.deepEqual(ids(await reader.search({text:'defense 118-HR-2670 authorization'})),[6]);
+    assert.deepEqual(ids(await reader.search({text:'confirmation P.N. 730-2'})),[9]);
+    assert.deepEqual(ids(await reader.search({text:'H.R. 267 defense'})),[]);
+    for(const text of ['HSPW00','s000510'])assert.deepEqual(ids(await reader.search({text})),[22]);
+  });
+  await t.test('full matches come first, then rarer terms, with stable paging and filtered facets',async()=>{
+    const query={text:'medicaid eligibility',sort:'document_date',format:['pdf']};
+    const first=await reader.search({...query,limit:3});
+    assert.equal(first.partialCount,3);
+    assert.deepEqual(ids(first),[0,4,3]);
+    assert.equal(first.next,3);
+    const last=await reader.search({...query,offset:first.next,limit:3});
+    assert.deepEqual(ids(last),[1,2]);
+    assert.equal(last.next,null);
+    const facets=await reader.facets(query);
+    assert.equal(facets.format.pdf,first.total);
+    assert.equal(facets.format.html,undefined);
+    const ten=await reader.search({text:'reform tax',limit:1});
+    assert.equal(ten.total,10);
+    assert.equal(ten.partialCount,0);
+  });
+  await t.test('unmatched words never produce suggestions, and a repeated term cannot trigger fallback',async()=>{
+    for(const text of ['qxzvvv zzqqyy','qxzvvv','aid qxzvvv','"absent phrase" medicaid eligibility']){
+      const result=await reader.search({text});
+      assert.equal(result.total,0);
+      assert.equal(result.partialCount,0);
+    }
+    assert.equal((await reader.search({text:'medicaid medicaid'})).partialCount,0);
+  });
+  await t.test('equal-IDF partial matches honor active query.sort without overtaking rarer terms',async()=>{
+    const tied=await searchFixture([
+      {title:'Medicaid eligibility full',document_date:'2020-01-01',first_captured:'2020-01-01',filename:'z.pdf'},
+      {title:'Eligibility rare',document_date:'2019-01-01',first_captured:'2019-01-01',filename:'z-rare.pdf'},
+      {title:'Medicaid older',document_date:'2021-01-01',first_captured:'2024-01-01',filename:'c.pdf'},
+      {title:'Medicaid newest doc',document_date:'2024-06-01',first_captured:'2021-01-01',filename:'b.pdf'},
+      {title:'Medicaid undated',document_date:null,first_captured:'2025-02-01',filename:'01-punct.pdf'},
+      {title:'Medicaid alpha',document_date:'2023-03-01',first_captured:'2022-01-01',filename:'a.pdf'},
+    ]);
+    const byDocDate=await tied.search({text:'medicaid eligibility',sort:'document_date'});
+    assert.deepEqual(ids(byDocDate),[0,1,3,5,2,4]);
+    const byCaptured=await tied.search({text:'medicaid eligibility',sort:'first_captured'});
+    assert.deepEqual(ids(byCaptured),[0,1,4,2,5,3]);
+    const byFilename=await tied.search({text:'medicaid eligibility',sort:'filename'});
+    assert.deepEqual(ids(byFilename),[0,1,5,3,2,4]);
+  });
+});
+
+test('measure extraction distinguishes policy text from bill numbers',async t=>{
+  const topics = [
+    ['U.S. 2024 farm bill','2024 U.S. Farm Bill'],
+    ['U.S. 100 billion aid','Aid of 100 billion from the U.S.'],
+    ['H.H.S. 2026 Medicaid','Medicaid 2026 H.H.S.'],
+    ['D.H.S. 2025 border','Border 2025 D.H.S.'],
+    ['I.R.S. 1040 filing','Filing 1040 with the I.R.S.'],
+    ['SEC Form S-1 IPO','IPO SEC Form S-1'],
+    ['AWS S3 security','Security for AWS S3'],
+  ];
+  const reader=await searchFixture([
+    ...topics.map(([,title])=>({title})),
+    {title:'Unrelated Senate records',measure_keys:['118-s-2024','118-s-100','118-s-2026','118-s-2025','118-s-1040','118-s-000510']},
+    {title:'Intelligence',measure_keys:['118-hr-7888']},
+    {title:'Immigration',measure_keys:['118-hr-2']},
+    {title:'Elections',measure_keys:['118-s-1']},
+    {title:'Education',measure_keys:['119-s-1']},
+    {title:'Agriculture',measure_keys:['118-s-3']},
+    {title:'Member statement',bioguide_ids:['S000510']},
+  ]);
+  for(const [text,title] of topics)await t.test(text,async()=>{
+    const {rows,total,partialCount}=await reader.search({text});
+    assert.deepEqual(rows.slice(0,total-partialCount).map(r=>r.title),[title]);
+    assert.ok(rows.every(r=>!r.measure_keys.length),'No unrelated bill should match, even as a suggestion');
+  });
+  await t.test('bare forms and member IDs do not match Senate keys through code lookup',async()=>{
+    for(const [text,title] of [['S-1','IPO SEC Form S-1'],['S3','Security for AWS S3'],['S000510','Member statement']]){
+      const {rows}=await reader.search({text});
+      assert.deepEqual(rows.map(r=>r.title),[title],text);
+    }
+  });
+  for(const [text,titles] of [
+    ['Section 702 H.R. 7888',['Intelligence']],
+    ['702 H.R. 7888',['Intelligence']],
+    ['Title 42 H.R. 2',['Immigration']],
+    ['Section 230 S. 1',['Elections','Education']],
+    ['Section 118 S. 1',['Elections','Education']],
+    ['S 3',['Agriculture']],
+    ['118 S. 1',['Elections']],
+    ['budget 119-s-1',['Education']],
+    ['budget 118/S3',['Agriculture']],
+  ] as const)await t.test(text,async()=>{
+    const {rows,partialCount}=await reader.search({text});
+    assert.deepEqual(rows.map(r=>r.title),titles);
+    assert.equal(partialCount,0);
+  });
+});
 
 test('a detail read requests only columns the packed list does not hold',()=>{
   assert.deepEqual(detailProjection(['link_key','saved_body','filename','title'],['filename','title','hidden']),['link_key','saved_body']);

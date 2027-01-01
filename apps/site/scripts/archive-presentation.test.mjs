@@ -1165,7 +1165,7 @@ test('Wave 2 renders citable receipt cards, verified SpicyGov links, accountabil
   assert(topOrgsHtml.includes('AI Policy Lab')&&topOrgsHtml.includes('4 matching witness listings'));
 });
 
-test('Wave 2 ArchiveExplorer triggers subjects load after switching from accountability tab, gates passageRows on info.status ready, and hides unsupported activeFilters pills',async()=>{
+test('Wave 2 ArchiveExplorer triggers subjects load after switching from accountability tab, starts passage search before archive info loads, and hides unsupported activeFilters pills',async()=>{
   const {JSDOM}=await import('jsdom');
   const {createRoot}=await import('react-dom/client');
   const {act}=React;
@@ -1213,13 +1213,14 @@ test('Wave 2 ArchiveExplorer triggers subjects load after switching from account
     const container=dom.window.document.getElementById('root');
     const root=createRoot(container);
 
-    // 1. Deep-linked passages mode waits for info.status === 'ready' (single POST /v1/search, no double-POST)
+    // 1. A deep link starts one passage search independently of archive metadata.
     await act(async()=>{
       root.render(React.createElement(Harness,{
         initialNav:readArchiveNavigation('?tab=documents&mode=passages&q=testimony&congress=119&chamber=house&committee=hsif00'),
       }));
     });
-    assert.equal(fetchCalls.length,0,'Must not POST /v1/search while info is pending');
+    assert.equal(fetchCalls.length,1,'Must POST /v1/search once while info is pending');
+    assert.match(fetchCalls[0],/\/v1\/search$/);
     // Verify unsupported activeFilters pills are hidden in passages mode while Search pill stays visible
     const passageFilterPills=[...container.querySelectorAll('.archive-active-filters .archive-filter-pill')].map(el=>el.textContent?.trim());
     assert(passageFilterPills.some(t=>t?.startsWith('Search:')), 'Search pill stays visible');
@@ -1236,7 +1237,7 @@ test('Wave 2 ArchiveExplorer triggers subjects load after switching from account
         entityCounts:{meetings:1,committees:1,witnesses:1,organizations:1,members:1,bills:1,nominations:0},
       });
     });
-    assert.equal(fetchCalls.length,1,'Must POST /v1/search exactly once after info resolves');
+    assert.equal(fetchCalls.length,1,'Resolving archive info must not repeat the passage search');
 
     // 2. Switch to Archive changes, then click Bills & Nominations (subjects) -> must call listEntities('subjects')
     const accBtn=[...container.querySelectorAll('.explorer-tabs button')].find(b=>b.textContent?.includes('Archive changes'));

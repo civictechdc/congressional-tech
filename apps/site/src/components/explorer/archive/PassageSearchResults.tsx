@@ -220,9 +220,10 @@ export function PassageResults({
     </p>;
   }
 
+  const citation = /^cited_reference:\s*([a-z][a-z_0-9]*:.+)$/i.exec(data.query)?.[1];
+
   if (data.state === 'unavailable') {
     const hosted = new URL('/',SPICYENGINE_SEARCH_ORIGIN);
-    const citation = /^cited_reference:\s*([a-z][a-z_0-9]*:.+)$/i.exec(data.query)?.[1];
     hosted.searchParams.set('search',JSON.stringify({
       source_id:'archive-documents',
       ...(citation ? {query:'',filters:{cited_reference:[citation]}} : {query:data.query}),
@@ -254,6 +255,12 @@ export function PassageResults({
   });
 
   return <section aria-label="Full-text passage results" data-archive-passage-results>
+    {data.mode && !citation && <p role="status" className="explorer-muted" data-passage-mode={data.mode}>
+      {data.mode === 'hybrid' ? 'Searched for keywords and related ideas.' :
+        data.fallback === 'timeout' ? 'Searched by keyword because the combined search took too long.' :
+        data.fallback === '503' ? 'Searched by keyword because the combined search was unavailable.' :
+        'Searched by keyword.'}
+    </p>}
     {data.releaseMismatch && data.releaseId && activeReleaseId && <p role="status" className="archive-notice">
       These passages come from a different archive release. The current document may have changed.
     </p>}

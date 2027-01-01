@@ -1,3 +1,4 @@
+import {awaitShared} from '../reader/cache.ts';
 import {SPICYENGINE_SEARCH_ORIGIN} from './search-config.ts';
 import {
   normalizeInlineCitations,
@@ -55,6 +56,7 @@ export interface PassageSearchResponse {
   origin: string;
   query: string;
   mode: 'hybrid' | 'fulltext';
+  fallback?: 'timeout' | '503';
   releaseId: string | null;
   releaseMismatch: boolean;
   total: number;
@@ -108,6 +110,12 @@ function readCitationSource(value: any, origin: string): CitationSource | undefi
   return {table, field, record, href, cueStart, playbackHref};
 }
 
+const hybridDeadlineMs = 4_000;
+
+export function passageReleaseMismatch(expected?: string | null, actual?: string | null) {
+  return Boolean(expected && actual && actual !== expected);
+}
+
 export async function searchSpicyPassages(
   query: string,
   options: {
@@ -126,7 +134,8 @@ export async function searchSpicyPassages(
   const fetcher = options.fetcher ?? documentFetch(origin);
   const typedReference = /^cited_reference:\s*([a-z][a-z_0-9]*:.+)$/i.exec(trimmed)?.[1];
   const citedReference = options.citedReference ?? typedReference;
-  const mode = citedReference ? 'fulltext' : options.mode ?? 'hybrid';
+  let mode: PassageSearchResponse['mode'] = citedReference ? 'fulltext' : options.mode ?? 'hybrid';
+  let fallback: PassageSearchResponse['fallback'];
 
   if (!trimmed && !citedReference) {
     return {
@@ -143,71 +152,59 @@ export async function searchSpicyPassages(
     };
   }
 
-  let response: Response;
-  try {
-    response = await fetcher(`${origin}/v1/search`, {
+  const request = async (signal?: AbortSignal) => {
+    const response = await fetcher(`${origin}/v1/search`, {
       method: 'POST',
       headers: {'Content-Type': 'application/json'},
       body: JSON.stringify(citedReference
         ? {query: typedReference ? '' : trimmed, hybrid: false, limit, filters: {cited_reference: [citedReference]}}
         : {q: trimmed, mode, limit}),
-      signal: options.signal,
+      signal,
     });
-  } catch (error) {
-    if (options.signal?.aborted) throw error;
-    return {
-      state: 'unavailable',
-      origin,
-      query: trimmed,
-      mode,
-      releaseId: null,
-      releaseMismatch: false,
-      total: 0,
-      hasMore: false,
-      tookMs: null,
-      results: [],
-      reason: error instanceof Error && error.message ? error.message : 'Network or cross-origin (CORS) request blocked',
-    };
-  }
+    if (!response.ok) return {status: response.status, reason: `Search service returned HTTP ${response.status}`};
+    try {
+      return {payload: await response.json()};
+    } catch {
+      signal?.throwIfAborted();
+      return {reason: 'Search service returned an unreadable response'};
+    }
+  };
 
-  if (!response.ok) {
-    return {
-      state: 'unavailable',
-      origin,
-      query: trimmed,
-      mode,
-      releaseId: null,
-      releaseMismatch: false,
-      total: 0,
-      hasMore: false,
-      tookMs: null,
-      results: [],
-      reason: `Search service returned HTTP ${response.status}`,
-    };
-  }
-
+  const unavailable = (reason: string): PassageSearchResponse => ({
+    state: 'unavailable', origin, query: trimmed, mode, fallback, reason,
+    releaseId: null, releaseMismatch: false, total: 0, hasMore: false, tookMs: null, results: [],
+  });
   let payload: any;
   try {
-    payload = await response.json();
-  } catch {
-    return {
-      state: 'unavailable',
-      origin,
-      query: trimmed,
-      mode,
-      releaseId: null,
-      releaseMismatch: false,
-      total: 0,
-      hasMore: false,
-      tookMs: null,
-      results: [],
-      reason: 'Search service returned an unreadable response',
-    };
+    options.signal?.throwIfAborted();
+    let result;
+    if (mode === 'hybrid') {
+      // Bound the entire attempt, including a stalled body after HTTP headers.
+      const deadline = new AbortController();
+      const signal = options.signal ? AbortSignal.any([options.signal, deadline.signal]) : deadline.signal;
+      const timer = setTimeout(() => deadline.abort(), hybridDeadlineMs);
+      try {
+        result = await awaitShared(request(signal), signal);
+        if (result.status === 503) fallback = '503';
+      } catch (error) {
+        if (!deadline.signal.aborted) throw error;
+        fallback = 'timeout';
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+    if (fallback) mode = 'fulltext';
+    options.signal?.throwIfAborted();
+    if (mode === 'fulltext') result = await request(options.signal);
+    if (result?.reason) return unavailable(result.reason);
+    payload = result?.payload;
+  } catch (error) {
+    options.signal?.throwIfAborted();
+    return unavailable(error instanceof Error && error.message ? error.message : 'Network or cross-origin (CORS) request blocked');
   }
 
   const releaseId = typeof payload?.release_id === 'string' ? payload.release_id : null;
-  const expected = options.expectedReleaseId || null;
-  const releaseMismatch = Boolean(expected && releaseId && releaseId !== expected);
+  const releaseMismatch = passageReleaseMismatch(options.expectedReleaseId, releaseId);
   const searchRoot = resolveOriginUrl(origin, '/');
   const rawResults: any[] = Array.isArray(payload?.results) ? payload.results : [];
   const results: PassageHit[] = rawResults.map((hit: any) => {
@@ -251,7 +248,8 @@ export async function searchSpicyPassages(
     state: 'ready',
     origin,
     query: trimmed || citedReference || '',
-    mode: payload?.mode === 'fulltext' ? 'fulltext' : mode,
+    mode: payload?.mode === 'fulltext' || payload?.mode === 'hybrid' ? payload.mode : mode,
+    fallback,
     releaseId,
     releaseMismatch,
     total: Number.isFinite(Number(payload?.total)) ? Number(payload.total) : results.length,
