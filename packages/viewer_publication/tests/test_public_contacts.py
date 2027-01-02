@@ -397,15 +397,12 @@ def test_prefiltered_public_text_sql_speedup_over_legacy(tmp_path: Path) -> None
     inp = tmp_path / 'bench.parquet'
     pq.write_table(pa.Table.from_pylist(rows), inp)
 
-    base_cfg = json.loads(Path(os.environ['DOCSPEC_JOB_CONFIG']).read_text(encoding='utf-8'))
     lim_path = tmp_path / 'limits.json'
     lim_path.write_text(json.dumps(btp.BODY_TEXT_ENGINE_LIMITS), encoding='utf-8')
-    cfg_path = tmp_path / 'runtime.json'
-    cfg_path.write_text(json.dumps(dict(base_cfg, limits=str(lim_path), workspace=str(tmp_path / 'ws'))), encoding='utf-8')
 
     legacy_sql = _legacy_public_text_sql('text')
     fast_sql = pc.public_text_sql('text')
-    with NativeDatasets.from_config(str(cfg_path)) as engine:
+    with NativeDatasets.from_config(os.environ['DOCSPEC_JOB_CONFIG']).with_limits(lim_path) as engine:
         t0 = time.monotonic()
         legacy_res = run_job(
             tmp_path / 'legacy',
