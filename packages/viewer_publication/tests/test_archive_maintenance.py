@@ -1025,3 +1025,262 @@ def test_kept_records_with_readability_checker_pin_validate_and_reject_invalid_p
         assert store.deleted == []
 
 
+def _policy_fixture(*, live_post_policy=True, prev_post_policy=False, live_manifest=True,
+                    live_native_snapshots=True, prev_age=timedelta(hours=1)):
+    from viewer_publication.archive_maintenance import CONTACT_POLICY_SOURCE
+    from viewer_publication.archive_model_profile import profile_record
+
+    class PointerStore(Store):
+        def __init__(self):
+            super().__init__()
+            self.pointer_updates = []
+            self.op_log = []
+
+        def update_pointer(self, pointer, *, expected_etag):
+            self.pointer_updates.append((deepcopy(pointer), expected_etag))
+            self.op_log.append(('update_pointer', pointer['previous_release_id'], expected_etag))
+            self.live = deepcopy(pointer)
+            self.etag = 'updated-etag'
+
+        def inventory(self):
+            self.list_calls += 1
+            return [dict(Key=key, LastModified=self.times[key])
+                    for key in sorted(self.objects) if key.startswith(PREFIX)]
+
+        def delete(self, key):
+            self.op_log.append(('delete', key))
+            super().delete(key)
+
+    def _add(store, release, identity, *, post_policy, native_snapshots):
+        keys = ['receipts/documents/' + identity + '.jsonl.gz']
+        if native_snapshots:
+            snapshots = {
+                name: dict(
+                    kind='native_table',
+                    name=name,
+                    metadata_location='s3://fixture-lake/' + identity + '/' + name + '/metadata/00001.json',
+                    table_uuid=str(uuid5(NAMESPACE_URL, identity + '/' + name)),
+                    snapshot=1,
+                    schema_id=0,
+                )
+                for name in ['captures', 'readings', 'filename_readings']
+            }
+        else:
+            snapshots = {
+                name: dict(kind='parquet', path=f'/fixture/{name}.parquet', sha256='1' * 64, size=128)
+                for name in ['captures', 'readings', 'filename_readings']
+            }
+        file_hashes = {'fixture.sql': 'c' * 64}
+        if post_policy:
+            file_hashes[CONTACT_POLICY_SOURCE] = '9' * 64
+        profile = profile_record(
+            parser_versions={name: 'fixture-' + identity for name in ['sniff', 'html', 'xml', 'json']},
+            catalog_version='fixture-catalog',
+            engine_revision='a' * 40,
+            runtime_pins={'platform': 'fixture'},
+            lake_versions={name: {'schema_sha256': 'b' * 64} for name in snapshots},
+            writer_settings={'whole': {'compression': 'zstd'}},
+            snapshots=snapshots,
+            file_hashes=file_hashes,
+        )['profile']
+        record = dict(profile=profile, provenance=[], entity_digests={}, snapshots=snapshots)
+        record['input_digest'] = input_digest(
+            receipt_keys=keys, **{k: record[k] for k in ['profile', 'provenance', 'entity_digests']}
+        )
+        return write_input_receipts(store, release, record['input_digest'], record, keys)
+
+    store = PointerStore()
+    _add(store, LIVE, 'live', post_policy=live_post_policy, native_snapshots=live_native_snapshots)
+    if live_manifest:
+        store.create(PREFIX + LIVE + '/manifest.json', b'{"release_id":"' + LIVE.encode() + b'"}')
+    _add(store, PREVIOUS, 'previous', post_policy=prev_post_policy, native_snapshots=True)
+    for asset in ('manifest.json', 'detail.parquet', 'videos.parquet'):
+        key = PREFIX + PREVIOUS + '/' + asset
+        store.create(key, b'pre-policy-bytes')
+        store.times[key] = NOW - prev_age
+    store.create(PREFIX + OLD + '/manifest.json', b'{}')
+    store.times[PREFIX + OLD + '/manifest.json'] = NOW - timedelta(days=2)
+    store.create(PREFIX + RECENT + '/candidate.parquet', b'recent')
+    store.times[PREFIX + RECENT + '/candidate.parquet'] = NOW - timedelta(hours=1)
+    return store
+
+
+def test_default_maintenance_preserves_pre_policy_previous_release_for_rollback():
+    """Without --purge-pre-policy, normal rollback retention stays untouched."""
+    from viewer_publication.archive_maintenance import maintain_releases
+
+    store = _policy_fixture(live_post_policy=True, prev_post_policy=False)
+    result = maintain_releases(store, now=NOW, execute=True)
+    assert result['purged_pre_policy_releases'] == []
+    assert 'updated_pointer' not in result
+    assert PREVIOUS in result['kept_releases']
+    assert store.pointer_updates == []
+    assert store.deleted == [PREFIX + OLD + '/manifest.json']
+
+
+def test_purge_pre_policy_clears_pointer_before_deleting_pre_policy_previous_release(tmp_path, monkeypatch, capsys):
+    """--purge-pre-policy clears previous_release_id with IfMatch before deleting pre-policy assets."""
+    from congress_shared import storage
+    from viewer_publication import archive_maintenance
+    from viewer_publication.archive_publish import SPICY_PINS
+
+    # 1. Plan mode is read-only and reports exact pre-policy purge plan.
+    store = _policy_fixture(live_post_policy=True, prev_post_policy=False, prev_age=timedelta(hours=1))
+    planned = archive_maintenance.maintain_releases(store, now=NOW, execute=False, purge_pre_policy=True)
+    assert planned['purged_pre_policy_releases'] == [PREVIOUS]
+    assert planned['updated_pointer'] == {'release_id': LIVE, 'previous_release_id': None}
+    assert PREVIOUS not in planned['kept_releases']
+    assert PREVIOUS in planned['delete_releases']
+    assert RECENT not in planned['delete_releases']
+    assert store.pointer_updates == [] and store.deleted == []
+
+    # 2. Execute clears pointer FIRST, then deletes every PREVIOUS key (even < 1 day old) + OLD.
+    executed = archive_maintenance.maintain_releases(store, now=NOW, execute=True, purge_pre_policy=True)
+    assert executed['status'] == 'executed'
+    assert executed['purged_pre_policy_releases'] == [PREVIOUS]
+    assert store.pointer_updates == [({'release_id': LIVE, 'previous_release_id': None}, 'pinned')]
+    assert store.op_log[0] == ('update_pointer', None, 'pinned')
+    deleted_prev = [k for k in store.deleted if k.startswith(PREFIX + PREVIOUS + '/')]
+    assert PREFIX + PREVIOUS + '/detail.parquet' in deleted_prev
+    assert PREFIX + PREVIOUS + '/videos.parquet' in deleted_prev
+    assert PREFIX + PREVIOUS + '/manifest.json' in deleted_prev
+    assert PREFIX + OLD + '/manifest.json' in store.deleted
+    assert all(not k.startswith(PREFIX + LIVE + '/') for k in store.deleted)
+    assert all(not k.startswith(PREFIX + RECENT + '/') for k in store.deleted)
+
+    # Remove deleted keys from mock store and verify a subsequent NORMAL run succeeds cleanly!
+    for key in store.deleted:
+        store.objects.pop(key, None)
+    store.deleted.clear()
+    followup = archive_maintenance.maintain_releases(store, now=NOW, execute=False)
+    assert followup['kept_releases'] == [LIVE]
+    assert followup['purged_pre_policy_releases'] == []
+
+    # 3. End-to-end CLI --prune-only --purge-pre-policy --execute with real ArchiveMaintenanceStore + S3 IfMatch check.
+    store2 = _policy_fixture(live_post_policy=True, prev_post_policy=False)
+    s3_ops = []
+
+    class PurgeTrackingS3(RecordingS3):
+        def _put_object(self, *, Bucket, Key, Body, **extra):
+            s3_ops.append(('put', Key, extra.get('IfMatch')))
+            if Key == POINTER:
+                self.store.live = json.loads(Body.decode('utf-8'))
+            return super()._put_object(Bucket=Bucket, Key=Key, Body=Body, **extra)
+
+        def _delete_object(self, *, Bucket, Key, **_):
+            s3_ops.append(('delete', Key))
+            self.store.deleted.append(Key)
+            return {}
+
+    spec = committed_maintenance()
+    spec.pop('external_pins_source')
+    spec.update(external_pins=[], work=str(tmp_path / 'purge-cli'))
+    spec_path = tmp_path / 'maint-purge.json'
+    spec_path.write_text(json.dumps(spec), encoding='utf-8')
+    client = PurgeTrackingS3(store2)
+    monkeypatch.setattr(storage, 'connect_r2', lambda **_: client)
+    monkeypatch.setattr(archive_maintenance, '_now', lambda: NOW)
+    assert archive_maintenance.main(['--spec', str(spec_path), '--prune-only', '--purge-pre-policy', '--execute']) == 0
+    cli_report = json.loads(capsys.readouterr().out)
+    assert cli_report['releases']['purged_pre_policy_releases'] == [PREVIOUS]
+    assert cli_report['releases']['updated_pointer'] == {'release_id': LIVE, 'previous_release_id': None}
+    pointer_put_idx = next(i for i, op in enumerate(s3_ops) if op[0] == 'put' and op[1] == POINTER)
+    spicy_pins_put_idx = next(i for i, op in enumerate(s3_ops) if op[0] == 'put' and op[1] == SPICY_PINS)
+    first_delete_idx = next(i for i, op in enumerate(s3_ops) if op[0] == 'delete')
+    assert s3_ops[pointer_put_idx] == ('put', POINTER, '"pinned"')
+    assert pointer_put_idx < spicy_pins_put_idx < first_delete_idx
+
+
+def test_purge_pre_policy_preserves_post_policy_previous_release():
+    """If previous_release_id already carries the unified contact policy, keep it for rollback."""
+    from viewer_publication.archive_maintenance import maintain_releases
+
+    store = _policy_fixture(live_post_policy=True, prev_post_policy=True)
+    result = maintain_releases(store, now=NOW, execute=True, purge_pre_policy=True)
+    assert result['purged_pre_policy_releases'] == []
+    assert 'updated_pointer' not in result
+    assert PREVIOUS in result['kept_releases']
+    assert store.pointer_updates == []
+    assert store.deleted == [PREFIX + OLD + '/manifest.json']
+
+
+@pytest.mark.parametrize(
+    ('kwargs', 'match'),
+    [
+        (dict(live_post_policy=False), 'promoted live release is itself pre-policy'),
+        (dict(live_manifest=False), 'promoted live release manifest is missing'),
+        (dict(live_native_snapshots=False), 'Ring-1 Iceberg custody'),
+    ],
+)
+def test_purge_pre_policy_fails_closed_when_promoted_live_or_custody_unverified(kwargs, match):
+    from viewer_publication.archive_maintenance import maintain_releases
+
+    store = _policy_fixture(**kwargs)
+    with pytest.raises(ValueError, match=match):
+        maintain_releases(store, now=NOW, execute=True, purge_pre_policy=True)
+    assert store.pointer_updates == [] and store.deleted == []
+
+
+def test_purge_pre_policy_refuses_externally_pinned_or_raced_or_readonly_pointer():
+    from viewer_publication.archive_maintenance import maintain_releases
+
+    # Externally pinned previous_release_id refuses rather than silently violating external pin.
+    store = _policy_fixture(live_post_policy=True, prev_post_policy=False)
+    with pytest.raises(ValueError, match='externally pinned'):
+        maintain_releases(store, now=NOW, external_pins=[PREVIOUS], execute=True, purge_pre_policy=True)
+    assert store.pointer_updates == [] and store.deleted == []
+
+    # Pointer race before execute aborts before any pointer update or delete.
+    raced = _policy_fixture(live_post_policy=True, prev_post_policy=False)
+    raced.change_pointer = True
+    with pytest.raises(ValueError, match='Live pointer changed'):
+        maintain_releases(raced, now=NOW, execute=True, purge_pre_policy=True)
+    assert raced.pointer_updates == [] and raced.deleted == []
+
+    # Store lacking update_pointer fails closed before deleting previous_release_id.
+    no_update = _policy_fixture(live_post_policy=True, prev_post_policy=False)
+    no_update.update_pointer = None
+    with pytest.raises(ValueError, match='cannot clear previous_release_id'):
+        maintain_releases(no_update, now=NOW, execute=True, purge_pre_policy=True)
+    assert no_update.deleted == []
+
+    # Strict boolean check on purge_pre_policy.
+    with pytest.raises(ValueError, match='purge_pre_policy must be boolean'):
+        maintain_releases(_policy_fixture(), now=NOW, execute=False, purge_pre_policy='true')
+
+    # previous_release_id=None and previous_release_id==live_release are clean no-ops for pre-policy purge.
+    for prev_val in (None, LIVE):
+        noop_store = _policy_fixture(live_post_policy=True, prev_post_policy=False)
+        noop_store.live = dict(release_id=LIVE, previous_release_id=prev_val)
+        res = maintain_releases(noop_store, now=NOW, execute=True, purge_pre_policy=True)
+        assert res['purged_pre_policy_releases'] == []
+        assert 'updated_pointer' not in res
+        assert noop_store.pointer_updates == []
+
+    # Empty receipt_keys on promoted live release fails closed.
+    empty_rcpt = _policy_fixture(live_post_policy=True, prev_post_policy=False)
+    rcpt_key = next(k for k in empty_rcpt.objects if k.startswith(PREFIX + LIVE + '/inputs/receipts/'))
+    rec_key = next(k for k in empty_rcpt.objects if k.startswith(PREFIX + LIVE + '/inputs/') and k.endswith('.json'))
+    rec = json.loads(empty_rcpt.objects[rec_key].decode('utf-8'))
+    for k in (rcpt_key, rec_key):
+        del empty_rcpt.objects[k]
+    rec['input_digest'] = input_digest(
+        receipt_keys=[], provenance=rec['provenance'], profile=rec['profile'], entity_digests=rec['entity_digests']
+    )
+    write_input_receipts(empty_rcpt, LIVE, rec['input_digest'], rec, [])
+    with pytest.raises(ValueError, match='verified live receipt keys'):
+        maintain_releases(empty_rcpt, now=NOW, execute=True, purge_pre_policy=True)
+    assert empty_rcpt.pointer_updates == [] and empty_rcpt.deleted == []
+
+    # Non-int snapshot (e.g., snapshot=None) on a live native_table fails closed.
+    bad_snap = _policy_fixture(live_post_policy=True, prev_post_policy=False)
+    rec_key = next(k for k in bad_snap.objects if k.startswith(PREFIX + LIVE + '/inputs/') and k.endswith('.json'))
+    rec = json.loads(bad_snap.objects[rec_key].decode('utf-8'))
+    rec['snapshots']['captures']['snapshot'] = None
+    bad_snap.objects[rec_key] = json.dumps(rec).encode('utf-8')
+    with pytest.raises(ValueError, match='Ring-1 Iceberg custody'):
+        maintain_releases(bad_snap, now=NOW, execute=True, purge_pre_policy=True)
+    assert bad_snap.pointer_updates == [] and bad_snap.deleted == []
+
+
+

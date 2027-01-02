@@ -11,13 +11,14 @@ from pathlib import Path
 import re
 from urllib.parse import urlsplit
 
-from viewer_publication.archive_publish import (CONTROL_BYTES,NativeArchiveStore,SPICY_PINS,_encoded,
+from viewer_publication.archive_publish import (CONTROL_BYTES,NativeArchiveStore,POINTER,SPICY_PINS,_encoded,
     _read,extra_pins_for_snapshots,input_digest,read_pointer,write_spicy_generations)
-from viewer_publication.client import require_publication_client
+from viewer_publication.client import publish_manifest_pointer,require_publication_client
 from viewer_publication.receipt_pins import PREFIX
 
 ARCHIVE_RELEASE_PINS='viewer-publications/pins/archive-releases.json'
 PROFILE_SOURCE='packages/viewer_publication/src/viewer_publication/archive_model_profile.py'
+CONTACT_POLICY_SOURCE='packages/viewer_publication/src/viewer_publication/public_contacts.py'
 # Profile producer at 3f6548e6, before source-scoped pins for entity tables.
 LEGACY_PROFILE_SHA='cad3c0e5c498b495a4911ea9450d0c1ad992dec6eb31d498fcb5a2d52c2f3237'
 
@@ -47,6 +48,9 @@ class ArchiveMaintenanceStore:
             raise ValueError('Invalid archive bucket')
         self.client,self.bucket=client,bucket
     def pointer(self):return read_pointer(self.client,bucket=self.bucket)
+    def update_pointer(self,pointer,*,expected_etag):
+        return publish_manifest_pointer(self.client,bucket=self.bucket,pointer=pointer,
+                                        key=POINTER,expected_etag=expected_etag)
     def get(self,key):
         NativeArchiveStore._key(key)
         return _read(self.client,self.bucket,key)[0]
@@ -275,15 +279,57 @@ def prunable_release_ids(newest,*,kept,now,min_age=timedelta(days=1)):
                   if _release(release) not in kept_set and _time(modified)<cutoff)
 
 
-def maintain_releases(store,*,now,external_pins=(),external_pins_source=None,execute=False):
+def _release_has_contact_policy(records):
+    """Return True iff every verified input record for a release includes public_contacts.py."""
+    if not records:
+        return False
+    for record in records:
+        hashes=(record.get('profile') or {}).get('file_hashes')
+        digest=hashes.get(CONTACT_POLICY_SOURCE) if isinstance(hashes,dict) else None
+        if not isinstance(digest,str) or re.fullmatch('[0-9a-f]{64}',digest) is None:
+            return False
+    return True
+
+
+def _verify_ring1_iceberg_custody(entries):
+    """Fail closed unless promoted live release inputs prove intact Ring-1 Iceberg custody."""
+    from viewer_publication.archive_model_job import TABLES
+    if not entries:
+        raise ValueError('Cannot purge pre-policy releases without verified live release inputs')
+    for entry in entries:
+        if not entry.get('receipt_keys'):
+            raise ValueError('Cannot purge pre-policy releases without verified live receipt keys')
+        snapshots=(entry.get('record') or {}).get('snapshots')
+        if not isinstance(snapshots,dict):
+            raise ValueError('Cannot purge pre-policy releases without Ring-1 Iceberg snapshots')
+        for table in TABLES:
+            selector=snapshots.get(table)
+            if (not isinstance(selector,dict) or selector.get('kind')!='native_table'
+                    or not isinstance(selector.get('metadata_location'),str)
+                    or not selector['metadata_location'].strip()
+                    or not isinstance(selector.get('table_uuid'),str)
+                    or not selector['table_uuid'].strip()
+                    or type(selector.get('snapshot')) is not int
+                    or type(selector.get('schema_id')) is not int):
+                raise ValueError(f'Cannot purge pre-policy releases without intact Ring-1 Iceberg custody for {table}')
+
+
+def maintain_releases(store,*,now,external_pins=(),external_pins_source=None,execute=False,purge_pre_policy=False):
     """Collect all kept inputs before planning or deleting unkept release keys.
 
     Inventory work is linear in object count; input identity canonicalizes each
     receipt set in O(R log R), and final deletion sorting costs O(D log D). No
     release assets, raw bodies or lake rows are read. The caller supplies explicit
     external pins and passes returned kept_inputs to D5 guards.
+
+    When ``purge_pre_policy`` is true, explicitly drops a pre-contact-policy
+    ``previous_release_id`` after verifying the promoted ``live`` release is live on
+    storage, carries the unified contact policy, and has intact Ring-1 Iceberg custody.
+    Normal rollback retention is unchanged when ``purge_pre_policy`` is false.
     """
     now=_time(now)
+    if not isinstance(purge_pre_policy,bool):
+        raise ValueError('purge_pre_policy must be boolean')
     if isinstance(external_pins,str):raise ValueError('External pins must be release IDs')
     if isinstance(external_pins,dict):
         pins=set(read_archive_release_pins(external_pins))
@@ -293,8 +339,10 @@ def maintain_releases(store,*,now,external_pins=(),external_pins_source=None,exe
     source_pins=set(read_archive_release_pins(source)) if source is not None else set()
     pins.update(source_pins)
     pointer,etag=_pointer(store)
-    pointer_kept={pointer['release_id']}
-    if pointer.get('previous_release_id') is not None:pointer_kept.add(pointer['previous_release_id'])
+    live_release=pointer['release_id']
+    previous_release=pointer.get('previous_release_id')
+    pointer_kept={live_release}
+    if previous_release is not None:pointer_kept.add(previous_release)
     kept=pins|pointer_kept
     objects={};newest={};sizes={};seen=set();ignored_legacy_objects=0
     for item in store.inventory():
@@ -327,6 +375,7 @@ def maintain_releases(store,*,now,external_pins=(),external_pins_source=None,exe
     # or whose inputs/ prefix was already pruned are recorded in stale_external_pins.
     entries,protected=kept_input_records(evidence,sorted(pointer_kept|active_external_pins))
     records=[]
+    entries_by_release={}
     for entry in entries:
         record=entry['record']
         try:
@@ -339,7 +388,32 @@ def maintain_releases(store,*,now,external_pins=(),external_pins_source=None,exe
         except (KeyError,TypeError) as error:
             raise ValueError('Kept input record has an invalid identity shape') from error
         records.append(record)
+        entries_by_release.setdefault(entry['release_id'],[]).append(entry)
+    purged_pre_policy=[]
+    updated_pointer=None
+    if purge_pre_policy:
+        live_manifest_key=PREFIX+live_release+'/manifest.json'
+        if live_manifest_key not in objects.get(live_release,()):
+            raise ValueError('Cannot purge pre-policy releases: promoted live release manifest is missing')
+        live_entries=entries_by_release.get(live_release,[])
+        live_records=[entry['record'] for entry in live_entries]
+        if not _release_has_contact_policy(live_records):
+            raise ValueError('Cannot purge pre-policy releases: promoted live release is itself pre-policy')
+        _verify_ring1_iceberg_custody(live_entries)
+        if previous_release is not None and previous_release!=live_release:
+            prev_records=[entry['record'] for entry in entries_by_release.get(previous_release,[])]
+            if not _release_has_contact_policy(prev_records):
+                if previous_release in pins:
+                    raise ValueError('Cannot purge pre-policy previous_release_id while externally pinned')
+                pointer_kept.discard(previous_release)
+                kept.discard(previous_release)
+                purged_pre_policy.append(previous_release)
+                updated_pointer=dict(pointer,previous_release_id=None)
+                records=[entry['record'] for entry in entries if entry['release_id']!=previous_release]
+                prev_prefix=PREFIX+previous_release+'/'
+                protected={key for key in protected if not key.startswith(prev_prefix)}
     prunable=set(prunable_release_ids(newest,kept=kept,now=now))
+    prunable.update(purged_pre_policy)
     delete_keys=sorted(key for release in sorted(prunable) for key in objects.get(release,()))
     delete_sizes=[sizes[key] for key in delete_keys]
     delete_bytes=sum(delete_sizes) if all(type(size) is int for size in delete_sizes) else None
@@ -351,6 +425,10 @@ def maintain_releases(store,*,now,external_pins=(),external_pins_source=None,exe
             raise ValueError('Live pointer changed before maintenance deletion')
         if source is not None and set(read_archive_release_pins(source))!=source_pins:
             raise ValueError('External release pins changed before maintenance deletion')
+        if updated_pointer is not None:
+            if not callable(getattr(store,'update_pointer',None)):
+                raise ValueError('Maintenance store cannot clear previous_release_id before pre-policy purge')
+            store.update_pointer(updated_pointer,expected_etag=etag)
         if callable(getattr(store,'write_spicy_generations',None)):
             store.write_spicy_generations(spicy_generations)
         elif callable(getattr(store,'create',None)):
@@ -365,7 +443,9 @@ def maintain_releases(store,*,now,external_pins=(),external_pins_source=None,exe
         kept_releases=sorted(kept),stale_external_pins=stale_external_pins,kept_inputs=records,
         retained_releases=sorted(existing_releases-prunable),
         protected_keys=sorted(protected),delete_releases=sorted(prunable),delete_keys=delete_keys,
-        delete_bytes=delete_bytes,spicy_generations=spicy_generations,ignored_legacy_objects=ignored_legacy_objects)
+        delete_bytes=delete_bytes,spicy_generations=spicy_generations,ignored_legacy_objects=ignored_legacy_objects,
+        purged_pre_policy_releases=sorted(purged_pre_policy),
+        **({'updated_pointer':updated_pointer} if updated_pointer is not None else {}))
 
 
 JOB_FIELDS={'version','bucket','catalog_root','work','external_pins','tables','thresholds'}
@@ -512,16 +592,16 @@ def _engine_config(spec,*,need_engine):
     return config,choice
 
 
-def _retain_releases(spec,client,*,now,execute=False):
+def _retain_releases(spec,client,*,now,execute=False,purge_pre_policy=False):
     store=ArchiveMaintenanceStore(client=client,bucket=spec['bucket'])
     source=spec.get('external_pins_source')
     if source==ARCHIVE_RELEASE_PINS:
         source=store
     return maintain_releases(store,now=now,external_pins=spec['external_pins'],
-        external_pins_source=source,execute=execute)
+        external_pins_source=source,execute=execute,purge_pre_policy=purge_pre_policy)
 
 
-def plan(spec,*,storage_factory=None,now=None):
+def plan(spec,*,storage_factory=None,now=None,purge_pre_policy=False):
     """List the release keys retention would delete and the releases it keeps, writing nothing.
 
     Reads the pointer, release pins, one release inventory and the kept input records
@@ -543,9 +623,12 @@ def plan(spec,*,storage_factory=None,now=None):
         if key in spec:
             result[key]=spec[key]
     client=ReadOnlyClient(_connect(spec,storage_factory,retries={'total_max_attempts':1}))
-    releases=_retain_releases(spec,client,now=_time(now or _now()))
+    releases=_retain_releases(spec,client,now=_time(now or _now()),purge_pre_policy=purge_pre_policy)
     result['releases']={key:releases[key] for key in ('pointer','pointer_etag','kept_releases','retained_releases','stale_external_pins',
-        'delete_releases','delete_keys','delete_bytes','spicy_generations','ignored_legacy_objects')}
+        'delete_releases','delete_keys','delete_bytes','spicy_generations','ignored_legacy_objects','purged_pre_policy_releases')
+        if key in releases}
+    if 'updated_pointer' in releases:
+        result['releases']['updated_pointer']=releases['updated_pointer']
     result['releases']['kept_input_digests']=sorted(record['input_digest'] for record in releases['kept_inputs'])
     return result
 
@@ -617,7 +700,7 @@ def _prepare_raw_verification_inputs(raw_cfg,*,client,bucket,work):
     return captures,receipts,previous
 
 
-def prune_releases(spec,*,storage_factory=None,now=None,execute=False):
+def prune_releases(spec,*,storage_factory=None,now=None,execute=False,purge_pre_policy=False):
     """Prune expired unpinned derived releases using metadata only.
 
     Reads only the live release pointer, external release pins, the release
@@ -633,7 +716,8 @@ def prune_releases(spec,*,storage_factory=None,now=None,execute=False):
     current_time=_time(now or _now())
     client=_connect(spec,storage_factory,retries={'total_max_attempts':1})
     reader=ReadOnlyClient(client)
-    releases=_retain_releases(spec,client if execute else reader,now=current_time,execute=execute)
+    releases=_retain_releases(spec,client if execute else reader,now=current_time,
+                              execute=execute,purge_pre_policy=purge_pre_policy)
     work.mkdir(parents=True,exist_ok=True)
     result=dict(
         status='executed' if execute else 'dry_run',
@@ -652,10 +736,11 @@ def prune_releases(spec,*,storage_factory=None,now=None,execute=False):
     return result
 
 
-def execute(spec,*,runtime_factory=None,storage_factory=None,now=None,execute=True,prune_only=False):
+def execute(spec,*,runtime_factory=None,storage_factory=None,now=None,execute=True,prune_only=False,purge_pre_policy=False):
     """Stage verification and retention decisions, applying changes only in execute mode."""
     if prune_only:
-        return prune_releases(spec,storage_factory=storage_factory,now=now,execute=execute)
+        return prune_releases(spec,storage_factory=storage_factory,now=now,execute=execute,
+                              purge_pre_policy=purge_pre_policy)
     if isinstance(spec,(str,Path)):spec=load_spec(spec)
     if spec.get('status')=='blocked':return dict(spec)
     work=Path(spec['work'])
@@ -706,7 +791,8 @@ def execute(spec,*,runtime_factory=None,storage_factory=None,now=None,execute=Tr
             if execute and raw_cfg.get('apply_staged',True) and verified.get('valid'):
                 applied=apply_staged(raw_work,BodyStore(R2Adapter(client,spec['bucket'])))
             raw_report=dict(verification=verified,applied=applied)
-        releases=_retain_releases(spec,client if execute else reader,now=current_time,execute=execute)
+        releases=_retain_releases(spec,client if execute else reader,now=current_time,
+                                  execute=execute,purge_pre_policy=purge_pre_policy)
         if spec.get('lake_maintenance'):
             lake_cfg=spec['lake_maintenance']
             for table_name,obs in (lake_cfg.get('observations') or {}).items():
@@ -776,6 +862,8 @@ def main(argv=None):
     mode.add_argument('--execute',action='store_true',help='Apply verification and maintenance changes')
     parser.add_argument('--prune-only',action='store_true',
                         help='Prune only expired unpinned R2 releases from metadata without raw verification or native runtime')
+    parser.add_argument('--purge-pre-policy',action='store_true',
+                        help='Opt-in remediation: drop a pre-contact-policy previous_release_id after verifying promoted live release and Ring-1 Iceberg custody')
     args=parser.parse_args(argv)
     try:
         spec=load_spec(args.spec)
@@ -783,9 +871,11 @@ def main(argv=None):
             print(json.dumps(spec,sort_keys=True))
             return 2
         if args.prune_only:
-            result=prune_releases(spec,execute=args.execute) if args.execute or args.dry_run else plan(spec)
+            result=(prune_releases(spec,execute=args.execute,purge_pre_policy=args.purge_pre_policy)
+                    if args.execute or args.dry_run else plan(spec,purge_pre_policy=args.purge_pre_policy))
         else:
-            result=execute(spec,execute=args.execute) if args.execute or args.dry_run else plan(spec)
+            result=(execute(spec,execute=args.execute,purge_pre_policy=args.purge_pre_policy)
+                    if args.execute or args.dry_run else plan(spec,purge_pre_policy=args.purge_pre_policy))
     except (ValueError,OSError,RuntimeError) as error:
         parser.error(str(error))
     print(json.dumps(result,sort_keys=True))
