@@ -370,15 +370,20 @@ def _resume_export_pointer(work, *, definition, limit, release_id, detail_facts,
         return None
     expected_inc = dict(sorted(incremental_versions.items())) if incremental_versions else None
     expected_versions = dict(sorted(accepted['versions'].items()))
-    if (pointer.get('contact_policy_sha256') != POLICY_SHA256
+    if (type(pointer.get('version')) is not int or pointer['version'] not in (1, 2)
+            or type(pointer.get('rows')) is not int or pointer['rows'] < 0
+            or not isinstance(pointer.get('coverage'), dict)
+            or pointer.get('contact_policy_sha256') != POLICY_SHA256
             or pointer.get('release_id') != release_id
             or pointer.get('detail') != dict(sha256=detail_facts['sha256'], size=detail_facts['size'])
             or pointer.get('body_text') != (body_text if isinstance(body_text, dict) else None)
             or pointer.get('selection') != accepted['identity']
             or pointer.get('parser_versions') != expected_versions
             or pointer.get('incremental_versions') != expected_inc
-            or pointer.get('row_group_rows') != definition['settings']['row_group_rows']
-            or pointer.get('max_text_json_bytes') != definition['max_text_json_bytes']):
+            or type(pointer.get('row_group_rows')) is not int
+            or pointer['row_group_rows'] != definition['settings']['row_group_rows']
+            or type(pointer.get('max_text_json_bytes')) is not int
+            or pointer['max_text_json_bytes'] != definition['max_text_json_bytes']):
         return None
     try:
         parts = export_parts(pointer, prefix=definition['prefix'])
@@ -420,12 +425,56 @@ def _unreadable_signature(entry):
     return dict(path=str(path), sha256=file_facts(path)['sha256'])
 
 
-def _choose_checkpoint_signature(*, body_text, detail_facts, accepted, incremental_versions,
-                                 readings_table, unreadable_files):
+def _valid_choose_counts(counts, *, with_readings, with_unreadable, with_overrides):
+    """Validate cached Job 1 counts strictly before skipping Job 1 on resume=True."""
+    if not isinstance(counts, dict):
+        return False
+
+    def _single_int(name, *, require_zero=False):
+        rows = counts.get(name)
+        if not isinstance(rows, list) or len(rows) != 1 or not isinstance(rows[0], dict):
+            return False
+        n = rows[0].get('n')
+        if type(n) is not int or n < 0:
+            return False
+        return (n == 0) if require_zero else True
+
+    def _group_rows(name, str_keys):
+        rows = counts.get(name)
+        if not isinstance(rows, list):
+            return False
+        for row in rows:
+            if not isinstance(row, dict):
+                return False
+            if any(not isinstance(row.get(k), str) for k in str_keys):
+                return False
+            n = row.get('n')
+            if type(n) is not int or n < 0:
+                return False
+        return True
+
+    if not (_single_int('saved') and _single_int('eligible_saved')
+            and _single_int('parser_conflicts', require_zero=True)
+            and _group_rows('excluded_saved', ('source_role',))):
+        return False
+    if with_overrides and not _single_int('invalid_selected_outcomes', require_zero=True):
+        return False
+    if with_readings and not _group_rows('readings', ('parser', 'status')):
+        return False
+    if with_unreadable and not _group_rows('unreadable', ('parser',)):
+        return False
+    return True
+
+
+def _choose_checkpoint_signature(*, body_text, detail_facts, accepted, supported_parsers,
+                                 incremental_versions, readings_table, unreadable_files):
     return sha256(json.dumps(dict(
         body_text=_input_signature(body_text),
         detail=detail_facts,
         selection=accepted['identity'],
+        supported_parsers=sorted(supported_parsers),
+        active_override_parsers=sorted({row['parser'] for row in accepted['overrides']}),
+        active_overrides=len(accepted['overrides']),
         parser_versions=dict(sorted(accepted['versions'].items())),
         incremental_versions=dict(sorted(incremental_versions.items())) if incremental_versions else None,
         readings=_input_signature(readings_table),
@@ -456,6 +505,7 @@ def export(*, engine, work, body_text, detail, readings_table=None, unreadable_f
     if not _positive_int(limit) or limit > HARD_SHARD_BYTES:
         raise ValueError('Invalid max_shard_bytes for body_text')
     versions = versions or {p: readings.current_version(p) for p in definition['parsers']}
+    supported_parsers = sorted(versions)
     accepted = body_text_selection.load(selection, versions)
     if accepted['overrides'] and readings_table is None:
         raise ValueError('Explicit selections require retained readings')
@@ -464,8 +514,8 @@ def export(*, engine, work, body_text, detail, readings_table=None, unreadable_f
     detail_facts = file_facts(detail)
     choose_sig = _choose_checkpoint_signature(
         body_text=body_text, detail_facts=detail_facts, accepted=accepted,
-        incremental_versions=incremental_versions, readings_table=readings_table,
-        unreadable_files=unreadable_files,
+        supported_parsers=supported_parsers, incremental_versions=incremental_versions,
+        readings_table=readings_table, unreadable_files=unreadable_files,
     )
     if resume:
         work.mkdir(parents=True, exist_ok=True)
@@ -489,11 +539,15 @@ def export(*, engine, work, body_text, detail, readings_table=None, unreadable_f
             ckpt = json.loads(choose_ckpt_path.read_text(encoding='utf-8'))
             if (isinstance(ckpt, dict) and ckpt.get('signature') == choose_sig
                     and ckpt.get('chosen_sha256') == file_facts(work / 'chosen.parquet')['sha256']
-                    and isinstance(ckpt.get('counts'), dict)):
+                    and _valid_choose_counts(
+                        ckpt.get('counts'),
+                        with_readings=readings_table is not None,
+                        with_unreadable=bool(unreadable_files),
+                        with_overrides=bool(accepted['overrides']),
+                    )):
                 body_text_selection.validate_counts(ckpt['counts'])
-                if ckpt['counts']['parser_conflicts'][0]['n'] == 0:
-                    choose_counts = ckpt['counts']
-        except (OSError, ValueError, KeyError, TypeError):
+                choose_counts = ckpt['counts']
+        except (OSError, ValueError, KeyError, TypeError, IndexError):
             choose_counts = None
     if choose_counts is None:
         choose_inputs = [body_text_input, dict(name='detail', kind='parquet', path=str(Path(detail).resolve())),

@@ -1189,4 +1189,85 @@ def test_export_resume_reuses_verified_checkpoints_and_rebuilds_on_mismatch(tmp_
         assert all(p['bytes'] <= smaller_limit for p in resharded['shards'])
         assert calls == ['job']
 
+        # 11. Corrupt choose-checkpoint.json shapes (empty parser_conflicts, bool n=False, missing saved)
+        # and corrupt pointer field types (bool rows, non-dict coverage) fail closed to clean rebuild!
+        base_ckpt = json.loads((work / 'choose-checkpoint.json').read_text(encoding='utf-8'))
+        for bad_counts in (
+            dict(base_ckpt['counts'], parser_conflicts=[]),
+            dict(base_ckpt['counts'], parser_conflicts=[{'n': False}]),
+            {k: v for k, v in base_ckpt['counts'].items() if k != 'saved'},
+        ):
+            (work / 'current.json').unlink(missing_ok=True)
+            (work / 'choose-checkpoint.json').write_text(
+                json.dumps(dict(base_ckpt, counts=bad_counts)), encoding='utf-8',
+            )
+            calls.clear()
+            rebuilt_ckpt = export.export(engine=engine, work=work, body_text=path, detail=detail,
+                                         definition=definition, release_id='r' * 64, resume=True)
+            assert rebuilt_ckpt['rows'] == 4 and calls == ['choose-job', 'job']
+
+        cur_ptr = json.loads((work / 'current.json').read_text(encoding='utf-8'))
+        for bad_ptr in (
+            dict(cur_ptr, rows=True),
+            dict(cur_ptr, version=True),
+            dict(cur_ptr, coverage='not-a-dict'),
+        ):
+            (work / 'current.json').write_text(json.dumps(bad_ptr), encoding='utf-8')
+            calls.clear()
+            rebuilt_ptr = export.export(engine=engine, work=work, body_text=path, detail=detail,
+                                        definition=definition, release_id='r' * 64, resume=True)
+            assert rebuilt_ptr['rows'] == 4 and isinstance(rebuilt_ptr['coverage'], dict)
+            assert calls == ['job']
+
+        # 12. Override-only Word parser (docx_text) toggled in versions under selection invalidates cache!
+        docx_sha = digest('word-override')
+        docx_text = 'Word override body.'
+        docx_ver = 'd' * 64
+        ov_bt = tmp_path / 'ov-bt.parquet'
+        ov_detail = tmp_path / 'ov-detail.parquet'
+        ov_readings = tmp_path / 'ov-readings.parquet'
+        ov_rows = pq.read_table(path).to_pylist() + [
+            dict(body_sha=docx_sha, parser='docx_text', parser_version=docx_ver, text=docx_text,
+                 page_offsets=[0], ocr_pages=[], text_sha256=sha256(docx_text.encode()).digest(), macos_build=None),
+        ]
+        pq.write_table(pa.Table.from_pylist(ov_rows, schema=body_text._text_schema()), ov_bt)
+        pq.write_table(pa.table({'saved_body': pa.array([digest('short'), docx_sha], pa.binary(32))}), ov_detail)
+        pq.write_table(pa.table({
+            'body_sha': pa.array([digest('short'), docx_sha], pa.binary(32)),
+            'parser': ['pdf_text', 'docx_text'],
+            'parser_version': [VERSIONS['pdf_text'], docx_ver],
+            'status': ['completed', 'completed'],
+        }), ov_readings)
+        qual_path = tmp_path / 'qual.md'
+        qual_path.write_bytes(b'qual')
+        base_only_versions = {p: readings.current_version(p) for p in ('pdf_text', 'html_text', 'xml_text', 'warc')}
+        with_docx_versions = dict(base_only_versions, docx_text=readings.current_version('docx_text'))
+        sel_path = tmp_path / 'selection-word-override.json'
+        sel_path.write_text(json.dumps(dict(
+            version=2,
+            baseline_versions=base_only_versions,
+            qualification={'path': 'qual.md', 'sha256': sha256(b'qual').hexdigest()},
+            overrides=[dict(
+                body_sha256=docx_sha.hex(),
+                parser='docx_text',
+                parser_version=docx_ver,
+                status='completed',
+                text_sha256=sha256(docx_text.encode()).hexdigest(),
+            )],
+            excluded_bodies=[],
+        )), encoding='utf-8')
+        ov_work = tmp_path / 'override-resume'
+
+        p_without = export.export(engine=engine, work=ov_work, body_text=ov_bt, detail=ov_detail,
+                                  readings_table=ov_readings, versions=base_only_versions,
+                                  selection=sel_path, definition=definition, release_id='r' * 64)
+        assert p_without['rows'] == 1 and 'docx_text' not in p_without['coverage']['bodies_with_text']
+
+        calls.clear()
+        p_with = export.export(engine=engine, work=ov_work, body_text=ov_bt, detail=ov_detail,
+                               readings_table=ov_readings, versions=with_docx_versions,
+                               selection=sel_path, definition=definition, release_id='r' * 64, resume=True)
+        assert p_with['rows'] == 2 and p_with['coverage']['bodies_with_text'].get('docx_text') == 1
+        assert calls == ['choose-job', 'job']
+
 

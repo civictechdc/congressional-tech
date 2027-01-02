@@ -1278,7 +1278,7 @@ def test_purge_pre_policy_refuses_externally_pinned_or_raced_or_readonly_pointer
     rec = json.loads(bad_snap.objects[rec_key].decode('utf-8'))
     rec['snapshots']['captures']['snapshot'] = None
     bad_snap.objects[rec_key] = json.dumps(rec).encode('utf-8')
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match='Ring-1 Iceberg custody'):
         maintain_releases(bad_snap, now=NOW, execute=True, purge_pre_policy=True)
     assert bad_snap.pointer_updates == [] and bad_snap.deleted == []
 

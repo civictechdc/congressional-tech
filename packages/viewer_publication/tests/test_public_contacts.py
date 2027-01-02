@@ -233,6 +233,7 @@ def test_every_redaction_branch_individually_satisfies_prefilter(tmp_path: Path)
         'Personal address: 10 Elm Dr',
         'My address: 11 Maple Way',
         'Home: 12 Birch Ln',
+        'Home: 012 Birch Ln',
         'Residence: 14 Cedar Ct',
         'Residential: 15 Walnut Pl',
         '[EMAIL REDACTED] - address: 42 Cedar Lane',
@@ -260,13 +261,27 @@ def test_every_redaction_branch_individually_satisfies_prefilter(tmp_path: Path)
         '[ADDRESS REDACTED] (703) 555-0142',
         '[ADDRESS REDACTED], Arlington, VA 22201; Tel: (703) 555-0142',
     ]
+    video_label_only = [
+        'Phone: 7035550142',
+        'Tel: 2025550199',
+        'Telephone: 8185550122',
+        'Call: +17035550142',
+        'Fax: 7035550199',
+    ]
+    video_personal_only = [
+        'Cell: 7035550142',
+        'Cell: 703-012-3456',
+        'Home: +17030123456',
+    ]
     video_isolated = [
         # MAIL
         'Reach me at jane.doe@yahoo.com',
-        # PERSONAL + PHONE
+        # PERSONAL + PHONE (strictly isolated from _VIDEO_UNLABELLED_PREFILTER)
+        *video_personal_only,
         'Cell: (703) 555-0142',
         'Home: +1 800-555-0100',
-        # VIDEO_LABEL + labelled phone
+        # VIDEO_LABEL + labelled phone (strictly isolated from _VIDEO_UNLABELLED_PREFILTER)
+        *video_label_only,
         'Phone: (703) 555-0142',
         'Tel: 202-555-0199',
         'Telephone: (818) 555-0122',
@@ -316,6 +331,54 @@ def test_every_redaction_branch_individually_satisfies_prefilter(tmp_path: Path)
             assert res['missed_prefilter'] == [], f'Prefilter missed isolated branch (video={video}): {res["missed_prefilter"]}'
             assert res['unredacted'] == [], f'Isolated branch did not redact (video={video}): {res["unredacted"]}'
             assert res['parity'] == [], f'Parity diff (video={video}): {res["parity"]}'
+
+        # Prove strict single-cue isolation: each branch triggers ONLY its own cue regex,
+        # never piggybacking on _VIDEO_UNLABELLED_PREFILTER or _PERSONAL_LABEL_PREFILTER.
+        isolation_rows = [
+            ('video_label', text) for text in video_label_only
+        ] + [
+            ('video_personal', text) for text in video_personal_only
+        ] + [
+            ('doc_home_only', 'Home: 012 Birch Ln'),
+        ]
+        iso_path = tmp_path / 'cue_isolation.parquet'
+        pq.write_table(
+            pa.table({
+                'kind': [k for k, _ in isolation_rows],
+                'text': [t for _, t in isolation_rows],
+            }),
+            iso_path,
+        )
+        iso_res = run_job(
+            tmp_path / 'cue_isolation_job',
+            engine,
+            inputs=[dict(name='t', kind='parquet', path=str(iso_path))],
+            steps=[],
+            outputs=[],
+            queries=[dict(
+                name='cues',
+                sql=(
+                    "SELECT kind, text, "
+                    f"{pc._prefilter('text', '(?i)' + pc._MAIL_CUE_PREFILTER)} AS m_mail, "
+                    f"{pc._prefilter('text', '(?i)' + pc._HOME_LABEL_PREFILTER)} AS m_home, "
+                    f"{pc._prefilter('text', '(?i)' + pc._UNLABELLED_CUE_PREFILTER)} AS m_unlab, "
+                    f"{pc._prefilter('text', '(?i)' + pc._PERSONAL_LABEL_PREFILTER)} AS m_pers, "
+                    f"{pc._prefilter('text', '(?i)' + pc._VIDEO_LABEL_PREFILTER)} AS m_vlab, "
+                    f"{pc._prefilter('text', '(?i)' + pc._VIDEO_UNLABELLED_PREFILTER)} AS m_vunlab "
+                    "FROM t"
+                ),
+            )],
+        )['cues']
+        for row in iso_res:
+            if row['kind'] == 'video_label':
+                assert row['m_vlab'] is True
+                assert not any((row['m_mail'], row['m_pers'], row['m_vunlab'])), row
+            elif row['kind'] == 'video_personal':
+                assert row['m_pers'] is True
+                assert not any((row['m_mail'], row['m_vlab'], row['m_vunlab'])), row
+            elif row['kind'] == 'doc_home_only':
+                assert row['m_home'] is True
+                assert not any((row['m_mail'], row['m_unlab'], row['m_pers'])), row
 
 
 def test_prefiltered_public_text_sql_speedup_over_legacy(tmp_path: Path) -> None:
