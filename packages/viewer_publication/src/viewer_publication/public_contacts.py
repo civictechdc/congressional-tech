@@ -89,16 +89,16 @@ UNLABELLED = (
     rf"|(?:{STREET}|court)\b\.?{CITY}([\s.,|;-]+\[email redacted\]))"
 )
 
-# Cheap, 100%-lossless necessary-condition prefilters (pure ASCII/literal cues)
+# Cheap, 100%-lossless necessary-condition prefilters (SIMD-friendly cues)
 # so DataFusion skips all regexp_replace passes and per-batch regex compilation
 # on non-matching batches while preserving bit-for-bit identical redaction.
-MAIL_PREFILTER = rf"(?i)@{MAIL_DOMAINS}"
+_MAIL_CUE_PREFILTER = rf"@{MAIL_DOMAINS}"
 _HOME_LABEL_PREFILTER = (
     r"\b(?:(?:home|residential|residence|personal|my)\s+(?:street\s+)?address"
     r"|(?:home|residence|residential)\s*:)"
 )
 _UNLABELLED_CUE_PREFILTER = (
-    rf"(?:(?:{STREET})\b\.?[ ,]+unit|(?:{STREET}|court)\b\.?[ ,]+apt)"
+    rf"(?:(?:{STREET})\b\.?[ ,]+unit|(?:{STREET}|court)\b\.?[ ,]+(?:apt|apartment))"
 )
 _PERSONAL_LABEL_PREFILTER = (
     r"\b(?:(?:home|personal)\s+(?:phone|tel(?:ephone)?|cell|mobile)"
@@ -107,11 +107,11 @@ _PERSONAL_LABEL_PREFILTER = (
 _VIDEO_LABEL_PREFILTER = r"\b(?:phone|tel(?:ephone)?|call|fax)\b\s*[:.#-]?\s*[+(1-9]"
 _VIDEO_UNLABELLED_PREFILTER = rf"(?:\([2-9]\d\d\){SEP}|[2-9]\d\d{SEPARATOR})[2-9]\d\d"
 DOCUMENT_PREFILTER = (
-    rf"(?i)(?:@{MAIL_DOMAINS}|{_HOME_LABEL_PREFILTER}|{_UNLABELLED_CUE_PREFILTER}"
+    rf"(?i)(?:{_MAIL_CUE_PREFILTER}|{_HOME_LABEL_PREFILTER}|{_UNLABELLED_CUE_PREFILTER}"
     rf"|{_PERSONAL_LABEL_PREFILTER}|\[(?:email|address) redacted\])"
 )
 VIDEO_PREFILTER = (
-    rf"(?i)(?:@{MAIL_DOMAINS}|{_PERSONAL_LABEL_PREFILTER}"
+    rf"(?i)(?:{_MAIL_CUE_PREFILTER}|{_PERSONAL_LABEL_PREFILTER}"
     rf"|{_VIDEO_LABEL_PREFILTER}|{_VIDEO_UNLABELLED_PREFILTER})"
 )
 

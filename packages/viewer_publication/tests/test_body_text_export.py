@@ -1068,3 +1068,125 @@ def test_export_resume_reuses_verified_checkpoints_and_rebuilds_on_mismatch(tmp_
         assert rebuilt == first and rebuilt['contact_policy_sha256'] == export.POLICY_SHA256
         assert calls == ['job']
 
+        # 4. Strict boolean guard on resume parameter.
+        with pytest.raises(ValueError, match='resume must be boolean'):
+            export.export(engine=engine, work=work, body_text=path, detail=detail,
+                          definition=definition, release_id='r' * 64, resume='false')
+
+        # 5. Planted negative controls: corrupt current.json & non-Parquet export.parquet fail closed to rebuild.
+        calls.clear()
+        (work / 'current.json').write_text('{not-json', encoding='utf-8')
+        assert export.export(engine=engine, work=work, body_text=path, detail=detail,
+                             definition=definition, release_id='r' * 64, resume=True) == first
+        assert calls == ['job']
+
+        calls.clear()
+        (work / 'export.parquet').write_bytes(b'not-a-parquet-file')
+        assert export.export(engine=engine, work=work, body_text=path, detail=detail,
+                             definition=definition, release_id='r' * 64, resume=True) == first
+        assert calls == ['job']
+
+        # 6. Prefix change on v1 pointer invalidates cached pointer (rebuilds cleanly).
+        calls.clear()
+        other_prefix = dict(definition, prefix='other/text/', pointer='other/text/current.json')
+        rebuilt_prefix = export.export(engine=engine, work=work, body_text=path, detail=detail,
+                                       definition=other_prefix, release_id='r' * 64, resume=True)
+        assert rebuilt_prefix['key'].startswith('other/text/') and calls == ['job']
+        # Restore original prefix pointer for subsequent negative controls.
+        export.export(engine=engine, work=work, body_text=path, detail=detail,
+                      definition=definition, release_id='r' * 64, resume=True)
+
+        # 7. versions drift (selection=None) invalidates BOTH current.json AND choose-checkpoint.json!
+        calls.clear()
+        alt_versions = dict(VERSIONS, pdf_text='retired-version')
+        rebuilt_ver = export.export(engine=engine, work=work, body_text=path, detail=detail,
+                                    versions=alt_versions, definition=definition, release_id='r' * 64, resume=True)
+        assert rebuilt_ver['parser_versions']['pdf_text'] == 'retired-version'
+        assert calls == ['choose-job', 'job']
+        # Restore baseline export.
+        export.export(engine=engine, work=work, body_text=path, detail=detail,
+                      definition=definition, release_id='r' * 64, resume=True)
+
+        # 8. Local unreadable_files generator works and changing unreadable_files or readings_table invalidates cache!
+        unr_path = tmp_path / 'unr.jsonl'
+        unr_path.write_text(json.dumps(dict(
+            id='a' * 64, body_sha256=digest('short').hex(), parser='pdf_text',
+            parser_version=VERSIONS['pdf_text'], reason='memory_limit', decided_by='body_text',
+            decided_at='2026-11-10T00:00:00Z', supersedes=None,
+        )) + '\n', encoding='utf-8')
+        calls.clear()
+        unr_gen = (dict(key='provenance/unreadable/u.jsonl', path=str(unr_path)) for _ in range(1))
+        with_unr = export.export(engine=engine, work=work, body_text=path, detail=detail,
+                                 unreadable_files=unr_gen, definition=definition, release_id='r' * 64, resume=True)
+        assert with_unr['coverage']['unreadable'] == {'pdf_text': 1}
+        assert calls == ['choose-job', 'job']
+
+        readings_path = tmp_path / 'readings.parquet'
+        pq.write_table(
+            pa.table({
+                'body_sha': pa.array([digest('short')], pa.binary(32)),
+                'parser': ['pdf_text'],
+                'parser_version': [VERSIONS['pdf_text']],
+                'status': ['completed'],
+            }),
+            readings_path,
+        )
+        calls.clear()
+        with_readings = export.export(engine=engine, work=work, body_text=path, detail=detail,
+                                      readings_table=readings_path, definition=definition, release_id='r' * 64, resume=True)
+        assert with_readings['coverage']['readings'] == {'pdf_text:completed': 1}
+        assert calls == ['choose-job', 'job']
+
+        # 9. Mutating local body_text Parquet bytes invalidates cache and rebuilds!
+        rows = pq.read_table(path).to_pylist()
+        for r in rows:
+            if r['body_sha'] == digest('short') and r['parser_version'] == VERSIONS['pdf_text']:
+                r['text'] = 'Updated opening statement.'
+                r['text_sha256'] = sha256(r['text'].encode()).digest()
+        pq.write_table(pa.Table.from_pylist(rows, schema=body_text._text_schema()), path)
+        calls.clear()
+        rebuilt_bt = export.export(engine=engine, work=work, body_text=path, detail=detail,
+                                   definition=definition, release_id='r' * 64, resume=True)
+        assert rebuilt_bt['sha256'] != first['sha256'] and calls == ['choose-job', 'job']
+
+        # 10. v2 sharded resume reuses verified shards and rebuilds if max_shard_bytes shrinks!
+        shard_work = tmp_path / 'sharded-resume'
+        # Create 6 rows of incompressible payloads so 2-shard -> 3+-shard resharding always has multi-row shards.
+        shard_rows = []
+        for idx in range(6):
+            txt = f'row-{idx}: ' + ''.join(sha256(f'{idx}-{j}'.encode()).hexdigest() for j in range(150))
+            bsha = digest(f'shard-{idx}')
+            shard_rows.append(dict(body_sha=bsha, parser='pdf_text', parser_version=VERSIONS['pdf_text'],
+                                   text=txt, page_offsets=[0], ocr_pages=[],
+                                   text_sha256=sha256(txt.encode()).digest(), macos_build=None))
+        shard_bt = tmp_path / 'shard-bt.parquet'
+        shard_detail = tmp_path / 'shard-detail.parquet'
+        pq.write_table(pa.Table.from_pylist(shard_rows, schema=body_text._text_schema()), shard_bt)
+        pq.write_table(pa.table({'saved_body': pa.array([r['body_sha'] for r in shard_rows], pa.binary(32))}),
+                       shard_detail)
+        shard_def = dict(definition, settings=dict(definition['settings'], row_group_rows=1))
+        unsharded_probe = export.export(engine=engine, work=tmp_path / 'shard-probe', body_text=shard_bt,
+                                        detail=shard_detail, definition=shard_def, release_id='r' * 64)
+        two_shard_limit = unsharded_probe['bytes'] * 65 // 100
+        sharded = export.export(engine=engine, work=shard_work, body_text=shard_bt, detail=shard_detail,
+                                definition=shard_def, release_id='r' * 64, max_shard_bytes=two_shard_limit)
+        assert sharded['version'] == 2 and len(sharded['shards']) >= 2 and any(p['rows'] > 1 for p in sharded['shards'])
+        calls.clear()
+        reused_sharded = export.export(
+            engine=engine, work=shard_work, body_text=shard_bt, detail=shard_detail,
+            definition=shard_def, release_id='r' * 64, max_shard_bytes=two_shard_limit, resume=True,
+        )
+        assert reused_sharded == sharded and calls == []
+
+        # Shrinking max_shard_bytes below an existing shard size forces rebuild into smaller shards!
+        calls.clear()
+        smaller_limit = max(p['bytes'] for p in sharded['shards']) - 1
+        resharded = export.export(
+            engine=engine, work=shard_work, body_text=shard_bt, detail=shard_detail,
+            definition=shard_def, release_id='r' * 64, max_shard_bytes=smaller_limit, resume=True,
+        )
+        assert resharded['version'] == 2 and len(resharded['shards']) > len(sharded['shards'])
+        assert all(p['bytes'] <= smaller_limit for p in resharded['shards'])
+        assert calls == ['job']
+
+

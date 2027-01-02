@@ -1122,6 +1122,7 @@ def test_purge_pre_policy_clears_pointer_before_deleting_pre_policy_previous_rel
     """--purge-pre-policy clears previous_release_id with IfMatch before deleting pre-policy assets."""
     from congress_shared import storage
     from viewer_publication import archive_maintenance
+    from viewer_publication.archive_publish import SPICY_PINS
 
     # 1. Plan mode is read-only and reports exact pre-policy purge plan.
     store = _policy_fixture(live_post_policy=True, prev_post_policy=False, prev_age=timedelta(hours=1))
@@ -1184,9 +1185,10 @@ def test_purge_pre_policy_clears_pointer_before_deleting_pre_policy_previous_rel
     assert cli_report['releases']['purged_pre_policy_releases'] == [PREVIOUS]
     assert cli_report['releases']['updated_pointer'] == {'release_id': LIVE, 'previous_release_id': None}
     pointer_put_idx = next(i for i, op in enumerate(s3_ops) if op[0] == 'put' and op[1] == POINTER)
+    spicy_pins_put_idx = next(i for i, op in enumerate(s3_ops) if op[0] == 'put' and op[1] == SPICY_PINS)
     first_delete_idx = next(i for i, op in enumerate(s3_ops) if op[0] == 'delete')
     assert s3_ops[pointer_put_idx] == ('put', POINTER, '"pinned"')
-    assert pointer_put_idx < first_delete_idx
+    assert pointer_put_idx < spicy_pins_put_idx < first_delete_idx
 
 
 def test_purge_pre_policy_preserves_post_policy_previous_release():
@@ -1241,6 +1243,44 @@ def test_purge_pre_policy_refuses_externally_pinned_or_raced_or_readonly_pointer
     with pytest.raises(ValueError, match='cannot clear previous_release_id'):
         maintain_releases(no_update, now=NOW, execute=True, purge_pre_policy=True)
     assert no_update.deleted == []
+
+    # Strict boolean check on purge_pre_policy.
+    with pytest.raises(ValueError, match='purge_pre_policy must be boolean'):
+        maintain_releases(_policy_fixture(), now=NOW, execute=False, purge_pre_policy='true')
+
+    # previous_release_id=None and previous_release_id==live_release are clean no-ops for pre-policy purge.
+    for prev_val in (None, LIVE):
+        noop_store = _policy_fixture(live_post_policy=True, prev_post_policy=False)
+        noop_store.live = dict(release_id=LIVE, previous_release_id=prev_val)
+        res = maintain_releases(noop_store, now=NOW, execute=True, purge_pre_policy=True)
+        assert res['purged_pre_policy_releases'] == []
+        assert 'updated_pointer' not in res
+        assert noop_store.pointer_updates == []
+
+    # Empty receipt_keys on promoted live release fails closed.
+    empty_rcpt = _policy_fixture(live_post_policy=True, prev_post_policy=False)
+    rcpt_key = next(k for k in empty_rcpt.objects if k.startswith(PREFIX + LIVE + '/inputs/receipts/'))
+    rec_key = next(k for k in empty_rcpt.objects if k.startswith(PREFIX + LIVE + '/inputs/') and k.endswith('.json'))
+    rec = json.loads(empty_rcpt.objects[rec_key].decode('utf-8'))
+    for k in (rcpt_key, rec_key):
+        del empty_rcpt.objects[k]
+    rec['input_digest'] = input_digest(
+        receipt_keys=[], provenance=rec['provenance'], profile=rec['profile'], entity_digests=rec['entity_digests']
+    )
+    write_input_receipts(empty_rcpt, LIVE, rec['input_digest'], rec, [])
+    with pytest.raises(ValueError, match='verified live receipt keys'):
+        maintain_releases(empty_rcpt, now=NOW, execute=True, purge_pre_policy=True)
+    assert empty_rcpt.pointer_updates == [] and empty_rcpt.deleted == []
+
+    # Non-int snapshot (e.g., snapshot=None) on a live native_table fails closed.
+    bad_snap = _policy_fixture(live_post_policy=True, prev_post_policy=False)
+    rec_key = next(k for k in bad_snap.objects if k.startswith(PREFIX + LIVE + '/inputs/') and k.endswith('.json'))
+    rec = json.loads(bad_snap.objects[rec_key].decode('utf-8'))
+    rec['snapshots']['captures']['snapshot'] = None
+    bad_snap.objects[rec_key] = json.dumps(rec).encode('utf-8')
+    with pytest.raises(ValueError):
+        maintain_releases(bad_snap, now=NOW, execute=True, purge_pre_policy=True)
+    assert bad_snap.pointer_updates == [] and bad_snap.deleted == []
 
 
 

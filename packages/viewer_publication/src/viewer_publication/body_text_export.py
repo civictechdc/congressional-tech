@@ -353,40 +353,55 @@ def _shard_export(output, pointer, *, prefix, limit):
 
 
 def _resume_export_pointer(work, *, definition, limit, release_id, detail_facts, body_text, accepted,
-                           incremental_versions):
+                           incremental_versions, choose_sig):
     """Return a verified completed pointer from ``work/current.json`` when every binding and shard matches."""
     pointer_path = work / 'current.json'
-    if not pointer_path.is_file():
+    ckpt_path = work / 'choose-checkpoint.json'
+    if not pointer_path.is_file() or not ckpt_path.is_file():
         return None
     try:
         pointer = json.loads(pointer_path.read_text(encoding='utf-8'))
+        ckpt = json.loads(ckpt_path.read_text(encoding='utf-8'))
     except (OSError, ValueError):
         return None
-    if not isinstance(pointer, dict):
+    if not isinstance(pointer, dict) or not isinstance(ckpt, dict):
+        return None
+    if ckpt.get('signature') != choose_sig:
         return None
     expected_inc = dict(sorted(incremental_versions.items())) if incremental_versions else None
+    expected_versions = dict(sorted(accepted['versions'].items()))
     if (pointer.get('contact_policy_sha256') != POLICY_SHA256
             or pointer.get('release_id') != release_id
             or pointer.get('detail') != dict(sha256=detail_facts['sha256'], size=detail_facts['size'])
             or pointer.get('body_text') != (body_text if isinstance(body_text, dict) else None)
             or pointer.get('selection') != accepted['identity']
+            or pointer.get('parser_versions') != expected_versions
             or pointer.get('incremental_versions') != expected_inc
             or pointer.get('row_group_rows') != definition['settings']['row_group_rows']
             or pointer.get('max_text_json_bytes') != definition['max_text_json_bytes']):
         return None
     try:
         parts = export_parts(pointer, prefix=definition['prefix'])
-    except ValueError:
+        for part in parts:
+            if not isinstance(part, dict):
+                return None
+            sha = part.get('sha256')
+            fsha = part.get('footer_sha256')
+            pbytes = part.get('bytes')
+            pkey = part.get('key')
+            if (not isinstance(sha, str) or re.fullmatch('[0-9a-f]{64}', sha) is None
+                    or not isinstance(fsha, str) or re.fullmatch('[0-9a-f]{64}', fsha) is None
+                    or not _positive_int(pbytes) or pbytes > limit
+                    or pkey != definition['prefix'] + sha + '.parquet'):
+                return None
+            path = work / 'export.parquet' if part is pointer else work / Path(pkey).name
+            if not path.is_file() or path.stat().st_size != pbytes:
+                return None
+            facts = file_facts(path)
+            if facts['sha256'] != sha or footer_sha256(path) != fsha:
+                return None
+    except (OSError, ValueError, KeyError, TypeError):
         return None
-    for part in parts:
-        if part['bytes'] > limit:
-            return None
-        path = work / 'export.parquet' if part is pointer else work / Path(part['key']).name
-        if not path.is_file() or path.stat().st_size != part['bytes']:
-            return None
-        facts = file_facts(path)
-        if facts['sha256'] != part['sha256'] or footer_sha256(path) != part['footer_sha256']:
-            return None
     return pointer
 
 
@@ -411,6 +426,7 @@ def _choose_checkpoint_signature(*, body_text, detail_facts, accepted, increment
         body_text=_input_signature(body_text),
         detail=detail_facts,
         selection=accepted['identity'],
+        parser_versions=dict(sorted(accepted['versions'].items())),
         incremental_versions=dict(sorted(incremental_versions.items())) if incremental_versions else None,
         readings=_input_signature(readings_table),
         unreadable_files=[_unreadable_signature(item) for item in unreadable_files],
@@ -432,6 +448,9 @@ def export(*, engine, work, body_text, detail, readings_table=None, unreadable_f
     (or a verified ``chosen.parquet`` checkpoint from Job 1) when every input pin matches.
     """
     from congress_api.retention.provenance import field
+    if type(resume) is not bool:
+        raise ValueError('body_text export resume must be boolean')
+    unreadable_files = tuple(unreadable_files)
     definition = load_definition() if definition is None else definition
     limit = definition.get('max_shard_bytes', DEFAULT_SHARD_BYTES) if max_shard_bytes is None else max_shard_bytes
     if not _positive_int(limit) or limit > HARD_SHARD_BYTES:
@@ -443,25 +462,26 @@ def export(*, engine, work, body_text, detail, readings_table=None, unreadable_f
     versions = accepted['versions']
     work = Path(work).resolve()
     detail_facts = file_facts(detail)
-    if resume:
-        work.mkdir(parents=True, exist_ok=True)
-        resumed = _resume_export_pointer(
-            work, definition=definition, limit=limit, release_id=release_id,
-            detail_facts=detail_facts, body_text=body_text, accepted=accepted,
-            incremental_versions=incremental_versions,
-        )
-        if resumed is not None:
-            return resumed
-    else:
-        work.mkdir(parents=True, exist_ok=False)
-    choices_input = body_text_selection.selection_input(work, accepted)
-    exclusions_input = body_text_selection.publication_exclusions_input(work, accepted)
-    body_text_input = table_input('body_text', body_text)
     choose_sig = _choose_checkpoint_signature(
         body_text=body_text, detail_facts=detail_facts, accepted=accepted,
         incremental_versions=incremental_versions, readings_table=readings_table,
         unreadable_files=unreadable_files,
     )
+    if resume:
+        work.mkdir(parents=True, exist_ok=True)
+        resumed = _resume_export_pointer(
+            work, definition=definition, limit=limit, release_id=release_id,
+            detail_facts=detail_facts, body_text=body_text, accepted=accepted,
+            incremental_versions=incremental_versions, choose_sig=choose_sig,
+        )
+        if resumed is not None:
+            return resumed
+        (work / 'current.json').unlink(missing_ok=True)
+    else:
+        work.mkdir(parents=True, exist_ok=False)
+    choices_input = body_text_selection.selection_input(work, accepted)
+    exclusions_input = body_text_selection.publication_exclusions_input(work, accepted)
+    body_text_input = table_input('body_text', body_text)
     choose_ckpt_path = work / 'choose-checkpoint.json'
     choose_counts = None
     if resume and choose_ckpt_path.is_file() and (work / 'chosen.parquet').is_file():

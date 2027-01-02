@@ -640,6 +640,7 @@ def test_weekly_maintenance_runs_metadata_only_release_pruning_without_native_ru
     assert "inputs.maintenance_mode == 'full'" in native['if']
     prune = next(s for s in steps if 'run-archive-job.py maintenance --prune-only' in s.get('run', ''))
     assert "github.event_name == 'schedule'" in prune['if']
+    assert '--purge-pre-policy' not in prune['run']
     assert 'DOCSPEC_ENGINE_CREDENTIALS' not in prune['env']
     assert prune['env']['CLOUDFLARE_ACCOUNT_ID'] == '${{ vars.CLOUDFLARE_ACCOUNT_ID }}'
     full = next(s for s in steps if s.get('run', '').endswith('run-archive-job.py maintenance'))

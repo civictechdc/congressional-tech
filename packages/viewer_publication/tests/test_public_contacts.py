@@ -95,25 +95,69 @@ def _fuzz_corpus() -> list[str | None]:
         *(before for before, _ in MAIL_CASES),
         *(f'Contact user+1@{d.upper()} now.' for d in DOMAINS),
         'Staff at user@gmail.com.gov and user@house.gov',
-        'Call (202) 225-0100.jane@gmail.com or 202-224-3121',
-        'Reply to alice@proton.me--thanks or bob@cox.net..',
+        'Call (202) 225-0100.jane@gmail.com',
+        'Call 202-224-3121',
+        'Reply to alice@proton.me--thanks',
+        'Reply to bob@cox.net..',
+        # Isolated single-cue HOME address branches
+        'Home address: 123 Main Street',
         'Home address: 123 Main Street Apt. 4B, Arlington, VA 22201, Phone: (703) 555-0142',
         'RESIDENTIAL STREET ADDRESS= 456\u00a0Oak\nAvenue\tUnit\n9C',
-        'My address: 789 Pine Blvd. #12\u3000Home: +1 703-555-0199',
-        'Residence: 10 Elm Ct. Apt 3, Mobile: (202) 555-0188',
-        '[EMAIL REDACTED] - address: 42 Cedar Lane, Tel: 703.555.0123',
-        '[ADDRESS REDACTED], Washington, DC 20001; phone: (703) 555-0155',
-        '[ADDRESS REDACTED] (202) 225-0100 and (202) 555-0100',
+        'Residence address: 789 Pine Blvd. #12',
+        'Personal address: 10 Elm Dr.',
+        'My address: 11 Maple Way',
+        'Home: 12 Birch Ln.',
+        'Residence: 10 Elm Ct. Apt 3',
+        'Residential: 15 Cedar Pl.',
+        '[EMAIL REDACTED] - address: 42 Cedar Lane',
+        '[email redacted], 42 Cedar Lane',
+        # Isolated single-cue UNLABELLED address branches (each cue alone!)
         '123 Example\nStreet Apt.\n2',
+        '123 Main Street Unit5',
+        '123 Main Street Unit 5',
+        '100 Main St. Unit 5',
+        '123 Main Street Apartment 4B',
+        '123 Main Street Apartment7B',
+        '456 Oak Court, Apartment 12',
+        '456 Oak Court, Apt. 12',
+        '123 Main Street Apartment 4B, Arlington, VA 22201, Phone: (703) 555-0142',
         '123 Oak Court, Washington, DC 20001 | [EMAIL REDACTED]',
         '123 Oak Court, Washington, DC 20001 | jane@gmail.com',
-        '2024 Supreme Court, Unit 3 and 100 Main St. Unit 5',
-        '123 Main Street Unit5 and 123 Main Street Apartment7B',
-        'Home phone: (703) 555-0142, Personal cell: +1 (202) 555-0199, Mobile phone: 202-225-0100',
-        'Call: 1-800-555-0199, Fax: (818) 555-0122, Phone: 888-555-0100',
-        'Join meeting 1234567890 or call (703) 555-0144 or 202-225-0100 or 202-555-0100',
-        'Dial 800-555-0199 or 833-555-0199 or 810-555-0199 or (844) 555-0199',
-        'Telephone: (202) 200-0100 and 202-200-0100',
+        '2024 Supreme Court, Unit 3',
+        # Isolated single-cue PERSONAL + PHONE branches
+        'Home phone: (703) 555-0142',
+        'Home tel: +1 703-555-0142',
+        'Home telephone: 703.555.0142',
+        'Home cell: 703-555-0142',
+        'Home mobile: 703-555-0142',
+        'Personal phone: (703) 555-0142',
+        'Personal tel: 703-555-0142',
+        'Personal cell: +1 (202) 555-0199',
+        'Personal mobile: (202) 555-0199',
+        'Cell: (703) 555-0142',
+        'Cell phone: (703) 555-0142',
+        'Mobile: (202) 555-0188',
+        'Mobile phone: 202-225-0100',
+        'Home: +1 703-555-0199',
+        # Isolated single-cue HOME_PHONE + PHONE branches
+        '[ADDRESS REDACTED], Washington, DC 20001; phone: (703) 555-0155',
+        '[ADDRESS REDACTED] (202) 555-0100',
+        '[ADDRESS REDACTED] (202) 225-0100',
+        # Isolated single-cue VIDEO branches
+        'Call: 1-800-555-0199',
+        'Fax: (818) 555-0122',
+        'Phone: 888-555-0100',
+        'Tel: (703) 555-0144',
+        'Telephone: (202) 200-0100',
+        'Join meeting 1234567890',
+        'Reach us at (703) 555-0144',
+        'Reach us at 202-555-0100',
+        'Reach us at 202-225-0100',
+        'Dial 800-555-0199',
+        'Dial 833-555-0199',
+        'Dial 810-555-0199',
+        'Dial (844) 555-0199',
+        'Reach us at 202-200-0100',
         'Café ✓ 𝄞 123 Étoile\u2002Rue Street Apt\u00a02',
     ]
 
@@ -173,6 +217,105 @@ def test_prefiltered_public_text_sql_is_bit_identical_to_legacy(tmp_path: Path, 
         )
     assert res['mismatches'] == [], f'Parity mismatches (video={video}): {res["mismatches"][:3]}'
     assert res['changed'][0]['n'] > 50  # Ensure the corpus actually exercises redactions
+
+
+def test_every_redaction_branch_individually_satisfies_prefilter(tmp_path: Path) -> None:
+    """Dedicated per-branch necessity test: every isolated pattern branch MUST trip its prefilter."""
+    doc_isolated = [
+        # MAIL
+        'Email jane.doe@gmail.com',
+        'Email user@proton.me',
+        'Email user@comcast.net',
+        # HOME
+        'Home address: 123 Main Street',
+        'Residential street address: 456 Oak Ave',
+        'Residence address: 789 Pine Rd',
+        'Personal address: 10 Elm Dr',
+        'My address: 11 Maple Way',
+        'Home: 12 Birch Ln',
+        'Residence: 14 Cedar Ct',
+        'Residential: 15 Walnut Pl',
+        '[EMAIL REDACTED] - address: 42 Cedar Lane',
+        '[email redacted], 42 Cedar Lane',
+        # UNLABELLED (each branch in complete isolation!)
+        '123 Main Street Unit 5',
+        '123 Main Street Unit5',
+        '123 Main Street Apt. 4B',
+        '123 Main Street Apartment 4B',
+        '123 Main Street Apartment7B',
+        '456 Oak Court, Apt 12',
+        '456 Oak Court, Apartment 12',
+        '123 Main Street Apartment 4B, Arlington, VA 22201, Phone: (703) 555-0142',
+        '456 Oak Court, Washington, DC 20001 | [EMAIL REDACTED]',
+        # PERSONAL + PHONE
+        'Home phone: (703) 555-0142',
+        'Personal tel: +1 703-555-0142',
+        'Personal cell: 703.555.0142',
+        'Personal mobile: (202) 555-0199',
+        'Cell: (703) 555-0142',
+        'Cell phone: 703-555-0142',
+        'Mobile: (202) 555-0188',
+        'Home: +1 703-555-0199',
+        # HOME_PHONE + PHONE
+        '[ADDRESS REDACTED] (703) 555-0142',
+        '[ADDRESS REDACTED], Arlington, VA 22201; Tel: (703) 555-0142',
+    ]
+    video_isolated = [
+        # MAIL
+        'Reach me at jane.doe@yahoo.com',
+        # PERSONAL + PHONE
+        'Cell: (703) 555-0142',
+        'Home: +1 800-555-0100',
+        # VIDEO_LABEL + labelled phone
+        'Phone: (703) 555-0142',
+        'Tel: 202-555-0199',
+        'Telephone: (818) 555-0122',
+        'Call: +1 (703) 555-0142',
+        'Fax: (703) 555-0199',
+        # Unlabelled video phone
+        'Reach us at (703) 555-0142',
+        'Reach us at 703-555-0142',
+        'Reach us at 202-555-0199',
+        'Reach us at 202-200-0100',
+        'Reach us at 810.555.0199',
+    ]
+    with NativeDatasets.from_config(os.environ['DOCSPEC_JOB_CONFIG']) as engine:
+        for video, samples in ((False, doc_isolated), (True, video_isolated)):
+            prefilter = pc.VIDEO_PREFILTER if video else pc.DOCUMENT_PREFILTER
+            p = tmp_path / f'branches_{video}.parquet'
+            pq.write_table(
+                pa.table({'id': pa.array(list(range(len(samples))), pa.int32()), 'text': samples}),
+                p,
+            )
+            legacy_sql = _legacy_public_text_sql('text', video=video)
+            fast_sql = pc.public_text_sql('text', video=video)
+            res = run_job(
+                tmp_path / f'branch_check_{video}',
+                engine,
+                inputs=[dict(name='t', kind='parquet', path=str(p))],
+                steps=[],
+                outputs=[],
+                queries=[
+                    dict(
+                        name='missed_prefilter',
+                        sql=f"SELECT id, text FROM t WHERE NOT ({pc._prefilter('text', prefilter)})",
+                    ),
+                    dict(
+                        name='unredacted',
+                        sql=f"SELECT id, text FROM t WHERE ({fast_sql}) = text",
+                    ),
+                    dict(
+                        name='parity',
+                        sql=(
+                            f"SELECT id, text, {legacy_sql} AS expected, {fast_sql} AS actual "
+                            f"FROM t WHERE ({legacy_sql}) IS DISTINCT FROM ({fast_sql})"
+                        ),
+                    ),
+                ],
+            )
+            assert res['missed_prefilter'] == [], f'Prefilter missed isolated branch (video={video}): {res["missed_prefilter"]}'
+            assert res['unredacted'] == [], f'Isolated branch did not redact (video={video}): {res["unredacted"]}'
+            assert res['parity'] == [], f'Parity diff (video={video}): {res["parity"]}'
 
 
 def test_prefiltered_public_text_sql_speedup_over_legacy(tmp_path: Path) -> None:
