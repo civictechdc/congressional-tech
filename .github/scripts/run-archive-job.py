@@ -159,6 +159,8 @@ def main():
                         help='SpicyEngine sync mode (defaults to SPICYENGINE_SYNC_MODE or async; disabled if SPICYENGINE_SYNC_DISABLED=true)')
     parser.add_argument('--prune-only', action='store_true',
                         help='Run metadata-only R2 release pruning without raw verification or native runtime')
+    parser.add_argument('--purge-pre-policy', action='store_true',
+                        help='Opt-in remediation: purge pre-contact-policy previous_release_id during maintenance')
     args = parser.parse_args()
     if args.check_disk and args.check_binding:
         parser.error('--check-disk and --check-binding are separate checks')
@@ -178,6 +180,8 @@ def main():
         parser.error('--expected-release-id requires --commit-remote-staged')
     if args.prune_only and (args.operation != 'maintenance' or args.check_binding):
         parser.error('--prune-only requires a maintenance execution')
+    if args.purge_pre_policy and (args.operation != 'maintenance' or args.check_binding):
+        parser.error('--purge-pre-policy requires a maintenance execution')
     if args.github_output is not None and (not args.check_binding or args.operation != 'publish'):
         parser.error('--github-output requires publish --check-binding')
     binding = json.loads((ROOT / '.github/archive-jobs.json').read_text())[args.operation]
@@ -220,6 +224,8 @@ def main():
         command.append('--keep-candidate')
     if args.prune_only:
         command.append('--prune-only')
+    if args.purge_pre_policy:
+        command.append('--purge-pre-policy')
     temp = os.environ.get('RUNNER_TEMP') or tempfile.gettempdir()
     disk = runpy.run_path(str(ROOT / 'scripts/archive_disk.py'))
     admission_mode = 'maintenance-prune' if args.prune_only else None

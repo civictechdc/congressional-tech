@@ -1022,3 +1022,49 @@ def test_custom_prefix_round_trips_through_upload_reuse_and_live_proof(tmp_path)
         body_text_pin=pin, selection_sha256=sel_sha, incremental_versions={}, definition=definition)
     assert body_text_publish._live_text_proof(pointer, accepted, sel_sha, prefix=prefix) is not None
     assert body_text_publish._live_text_proof(pointer, accepted, sel_sha, prefix='wrong/') is None
+
+
+def test_export_resume_reuses_verified_checkpoints_and_rebuilds_on_mismatch(tmp_path, monkeypatch):
+    """resume=True skips completed work or Job 1 when verified, and rebuilds fail-closed on drift."""
+    path, detail = stage(tmp_path)
+    definition = dict(export.load_definition(), max_text_json_bytes=1 << 20)
+    work = tmp_path / 'resumable'
+    with NativeDatasets.from_config(os.environ['DOCSPEC_JOB_CONFIG']) as engine:
+        first = export.export(engine=engine, work=work, body_text=path, detail=detail,
+                              definition=definition, release_id='r' * 64)
+        assert (work / 'choose-checkpoint.json').is_file()
+
+        # Default resume=False still refuses an existing work directory.
+        with pytest.raises(FileExistsError):
+            export.export(engine=engine, work=work, body_text=path, detail=detail,
+                          definition=definition, release_id='r' * 64)
+
+        # 1. Completed current.json + verified local Parquet returns immediately without calling run_job.
+        real_run_job = export.run_job
+        calls = []
+
+        def tracking_run_job(job_dir, *args, **kwargs):
+            calls.append(job_dir.name)
+            return real_run_job(job_dir, *args, **kwargs)
+
+        monkeypatch.setattr(export, 'run_job', tracking_run_job)
+        resumed = export.export(engine=engine, work=work, body_text=path, detail=detail,
+                                definition=definition, release_id='r' * 64, resume=True)
+        assert resumed == first and calls == []
+
+        # 2. Interrupted after Job 1 (no current.json, choose-checkpoint.json intact) skips Job 1.
+        (work / 'current.json').unlink()
+        (work / 'export.parquet').write_bytes(b'partial-corrupt-export')
+        resumed_job2 = export.export(engine=engine, work=work, body_text=path, detail=detail,
+                                     definition=definition, release_id='r' * 64, resume=True)
+        assert resumed_job2 == first and calls == ['job']
+
+        # 3. Tampered contact_policy_sha256 in current.json fails closed and rebuilds instead of reusing!
+        calls.clear()
+        stale = dict(first, contact_policy_sha256='0' * 64)
+        (work / 'current.json').write_text(json.dumps(stale), encoding='utf-8')
+        rebuilt = export.export(engine=engine, work=work, body_text=path, detail=detail,
+                                definition=definition, release_id='r' * 64, resume=True)
+        assert rebuilt == first and rebuilt['contact_policy_sha256'] == export.POLICY_SHA256
+        assert calls == ['job']
+

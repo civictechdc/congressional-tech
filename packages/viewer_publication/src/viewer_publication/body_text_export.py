@@ -352,10 +352,75 @@ def _shard_export(output, pointer, *, prefix, limit):
     return result
 
 
+def _resume_export_pointer(work, *, definition, limit, release_id, detail_facts, body_text, accepted,
+                           incremental_versions):
+    """Return a verified completed pointer from ``work/current.json`` when every binding and shard matches."""
+    pointer_path = work / 'current.json'
+    if not pointer_path.is_file():
+        return None
+    try:
+        pointer = json.loads(pointer_path.read_text(encoding='utf-8'))
+    except (OSError, ValueError):
+        return None
+    if not isinstance(pointer, dict):
+        return None
+    expected_inc = dict(sorted(incremental_versions.items())) if incremental_versions else None
+    if (pointer.get('contact_policy_sha256') != POLICY_SHA256
+            or pointer.get('release_id') != release_id
+            or pointer.get('detail') != dict(sha256=detail_facts['sha256'], size=detail_facts['size'])
+            or pointer.get('body_text') != (body_text if isinstance(body_text, dict) else None)
+            or pointer.get('selection') != accepted['identity']
+            or pointer.get('incremental_versions') != expected_inc
+            or pointer.get('row_group_rows') != definition['settings']['row_group_rows']
+            or pointer.get('max_text_json_bytes') != definition['max_text_json_bytes']):
+        return None
+    try:
+        parts = export_parts(pointer, prefix=definition['prefix'])
+    except ValueError:
+        return None
+    for part in parts:
+        if part['bytes'] > limit:
+            return None
+        path = work / 'export.parquet' if part is pointer else work / Path(part['key']).name
+        if not path.is_file() or path.stat().st_size != part['bytes']:
+            return None
+        facts = file_facts(path)
+        if facts['sha256'] != part['sha256'] or footer_sha256(path) != part['footer_sha256']:
+            return None
+    return pointer
+
+
+def _input_signature(value):
+    if value is None or isinstance(value, dict):
+        return value
+    resolved = Path(value).resolve()
+    return dict(path=str(resolved), **file_facts(resolved))
+
+
+def _unreadable_signature(entry):
+    if isinstance(entry, dict):
+        path = Path(entry['path']).resolve()
+        return dict(entry, path=str(path), sha256=file_facts(path)['sha256'])
+    path = Path(entry).resolve()
+    return dict(path=str(path), sha256=file_facts(path)['sha256'])
+
+
+def _choose_checkpoint_signature(*, body_text, detail_facts, accepted, incremental_versions,
+                                 readings_table, unreadable_files):
+    return sha256(json.dumps(dict(
+        body_text=_input_signature(body_text),
+        detail=detail_facts,
+        selection=accepted['identity'],
+        incremental_versions=dict(sorted(incremental_versions.items())) if incremental_versions else None,
+        readings=_input_signature(readings_table),
+        unreadable_files=[_unreadable_signature(item) for item in unreadable_files],
+    ), sort_keys=True, separators=(',', ':')).encode('utf-8')).hexdigest()
+
+
 def export(*, engine, work, body_text, detail, readings_table=None, unreadable_files=(), versions=None,
            definition=None, release_id=None, selection=None, incremental_versions=None,
            validated_text_pin=None, validation_storage_client=None, validation_expected_bucket=None,
-           validation_diagnostics=None, max_shard_bytes=None):
+           validation_diagnostics=None, max_shard_bytes=None, resume=False):
     """Run the export job into ``work`` and write the pointer it would publish beside it.
 
     ``body_text`` and ``readings_table`` are exact native pins (or Parquet stages in tests);
@@ -363,6 +428,8 @@ def export(*, engine, work, body_text, detail, readings_table=None, unreadable_f
     ``validated_text_pin`` is an optional proof dict (or sequence of proof dicts) from
     ``body_text_selection.validation_evidence()``. Any uncovered override partitions
     are verified directly against ``body_text`` before writing the pointer.
+    When ``resume`` is true, reuses a verified completed ``current.json`` and its local shards
+    (or a verified ``chosen.parquet`` checkpoint from Job 1) when every input pin matches.
     """
     from congress_api.retention.provenance import field
     definition = load_definition() if definition is None else definition
@@ -375,43 +442,85 @@ def export(*, engine, work, body_text, detail, readings_table=None, unreadable_f
         raise ValueError('Explicit selections require retained readings')
     versions = accepted['versions']
     work = Path(work).resolve()
-    work.mkdir(parents=True, exist_ok=False)
+    detail_facts = file_facts(detail)
+    if resume:
+        work.mkdir(parents=True, exist_ok=True)
+        resumed = _resume_export_pointer(
+            work, definition=definition, limit=limit, release_id=release_id,
+            detail_facts=detail_facts, body_text=body_text, accepted=accepted,
+            incremental_versions=incremental_versions,
+        )
+        if resumed is not None:
+            return resumed
+    else:
+        work.mkdir(parents=True, exist_ok=False)
     choices_input = body_text_selection.selection_input(work, accepted)
     exclusions_input = body_text_selection.publication_exclusions_input(work, accepted)
     body_text_input = table_input('body_text', body_text)
-    choose_inputs = [body_text_input, dict(name='detail', kind='parquet', path=str(Path(detail).resolve())),
-                     choices_input, exclusions_input]
-    selection_steps = []
-    if readings_table is not None:
-        choose_inputs.append(table_input('readings', readings_table))
-        selection_steps.append(dict(name='selected_body_readings', materialize=True,
-                                    sql=body_text_selection.selected_sql('readings', accepted,
-                                        columns=('body_sha', 'parser', 'parser_version', 'status'),
-                                        incremental_versions=incremental_versions)))
-    schema = dict(id='Utf8', body_sha256='Utf8', parser='Utf8', parser_version='Utf8',
-                  reason='Utf8', supersedes='Utf8')
-    if unreadable_files:
-        choose_inputs.append(dict(name='unreadable', kind='json_lines', files=list(unreadable_files),
-                                  schema=dict(fields=[field(k, v) for k, v in schema.items()], metadata={})))
-    else:
-        choose_inputs.append(json_input(work, 'unreadable', [], **schema))
-    selection_steps += [
-        dict(name='active_body_unreadable', sql=f'SELECT u.* FROM unreadable u WHERE {active_unreadable_where()}'),
-        dict(name='selected_body_unreadable', materialize=True, sql=body_text_selection.selected_sql(
-            'active_body_unreadable', accepted, body="decode(r.body_sha256,'hex')",
-            incremental_versions=incremental_versions))]
-    # Job 1 resolves the selected `(body_sha, parser, parser_version)` keys into a small Parquet
-    # input so Job 2 builds hash tables only on narrow keys and streams wide `body_text` rows.
-    choose_counts = run_job(work / 'choose-job', engine, inputs=choose_inputs,
-        steps=selection_steps + choose_steps(versions, selection=accepted,
-                                             incremental_versions=incremental_versions,
-                                             with_readings=readings_table is not None),
-        outputs=[parquet_output(work, 'chosen', 'SELECT body_sha,parser,parser_version FROM chosen', ('body_sha',))],
-        queries=choose_queries(with_readings=readings_table is not None, with_unreadable=bool(unreadable_files))
-                + body_text_selection.validation_queries(accepted))
-    body_text_selection.validate_counts(choose_counts)
-    if choose_counts['parser_conflicts'][0]['n']:
-        raise ValueError('A saved body has body text under more than one parser')
+    choose_sig = _choose_checkpoint_signature(
+        body_text=body_text, detail_facts=detail_facts, accepted=accepted,
+        incremental_versions=incremental_versions, readings_table=readings_table,
+        unreadable_files=unreadable_files,
+    )
+    choose_ckpt_path = work / 'choose-checkpoint.json'
+    choose_counts = None
+    if resume and choose_ckpt_path.is_file() and (work / 'chosen.parquet').is_file():
+        try:
+            ckpt = json.loads(choose_ckpt_path.read_text(encoding='utf-8'))
+            if (isinstance(ckpt, dict) and ckpt.get('signature') == choose_sig
+                    and ckpt.get('chosen_sha256') == file_facts(work / 'chosen.parquet')['sha256']
+                    and isinstance(ckpt.get('counts'), dict)):
+                body_text_selection.validate_counts(ckpt['counts'])
+                if ckpt['counts']['parser_conflicts'][0]['n'] == 0:
+                    choose_counts = ckpt['counts']
+        except (OSError, ValueError, KeyError, TypeError):
+            choose_counts = None
+    if choose_counts is None:
+        choose_inputs = [body_text_input, dict(name='detail', kind='parquet', path=str(Path(detail).resolve())),
+                         choices_input, exclusions_input]
+        selection_steps = []
+        if readings_table is not None:
+            choose_inputs.append(table_input('readings', readings_table))
+            selection_steps.append(dict(name='selected_body_readings', materialize=True,
+                                        sql=body_text_selection.selected_sql('readings', accepted,
+                                            columns=('body_sha', 'parser', 'parser_version', 'status'),
+                                            incremental_versions=incremental_versions)))
+        schema = dict(id='Utf8', body_sha256='Utf8', parser='Utf8', parser_version='Utf8',
+                      reason='Utf8', supersedes='Utf8')
+        if unreadable_files:
+            choose_inputs.append(dict(name='unreadable', kind='json_lines', files=list(unreadable_files),
+                                      schema=dict(fields=[field(k, v) for k, v in schema.items()], metadata={})))
+        else:
+            choose_inputs.append(json_input(work, 'unreadable', [], **schema))
+        selection_steps += [
+            dict(name='active_body_unreadable', sql=f'SELECT u.* FROM unreadable u WHERE {active_unreadable_where()}'),
+            dict(name='selected_body_unreadable', materialize=True, sql=body_text_selection.selected_sql(
+                'active_body_unreadable', accepted, body="decode(r.body_sha256,'hex')",
+                incremental_versions=incremental_versions))]
+        # Job 1 resolves the selected `(body_sha, parser, parser_version)` keys into a small Parquet
+        # input so Job 2 builds hash tables only on narrow keys and streams wide `body_text` rows.
+        choose_job_dir = work / 'choose-job'
+        if resume:
+            if choose_job_dir.exists():
+                import shutil
+                shutil.rmtree(choose_job_dir)
+            (work / 'chosen.parquet').unlink(missing_ok=True)
+            choose_ckpt_path.unlink(missing_ok=True)
+        choose_counts = run_job(choose_job_dir, engine, inputs=choose_inputs,
+            steps=selection_steps + choose_steps(versions, selection=accepted,
+                                                 incremental_versions=incremental_versions,
+                                                 with_readings=readings_table is not None),
+            outputs=[parquet_output(work, 'chosen', 'SELECT body_sha,parser,parser_version FROM chosen', ('body_sha',))],
+            queries=choose_queries(with_readings=readings_table is not None, with_unreadable=bool(unreadable_files))
+                    + body_text_selection.validation_queries(accepted))
+        body_text_selection.validate_counts(choose_counts)
+        if choose_counts['parser_conflicts'][0]['n']:
+            raise ValueError('A saved body has body text under more than one parser')
+        durable_json(choose_ckpt_path, dict(
+            signature=choose_sig,
+            chosen_sha256=file_facts(work / 'chosen.parquet')['sha256'],
+            counts=choose_counts,
+        ))
     settings = dict(definition['settings'], order_by=[dict(field=k) for k in definition['settings']['order_by']],
                     dictionary_columns=[], delta_columns=[], key_column=None)
     output = work / 'export.parquet'
@@ -431,7 +540,13 @@ def export(*, engine, work, body_text, detail, readings_table=None, unreadable_f
         )
         if q['name'] == 'invalid_selected_text'
     ]
-    export_counts = run_job(work / 'job', engine, inputs=export_inputs,
+    export_job_dir = work / 'job'
+    if resume:
+        if export_job_dir.exists():
+            import shutil
+            shutil.rmtree(export_job_dir)
+        output.unlink(missing_ok=True)
+    export_counts = run_job(export_job_dir, engine, inputs=export_inputs,
         steps=read_steps(max_json_bytes=definition['max_text_json_bytes']),
         outputs=[dict(name='export.parquet', path=str(output), sql=OUTPUT_SQL, settings=settings)],
         queries=export_queries() + text_checks)
@@ -439,8 +554,7 @@ def export(*, engine, work, body_text, detail, readings_table=None, unreadable_f
         raise ValueError('Cannot resolve public body_text page offsets after contact masking')
     body_text_selection.validate_counts(export_counts)
     counts = {**choose_counts, **export_counts}
-    facts = _output_facts(work / 'job/result.json', output)
-    detail_facts = file_facts(detail)
+    facts = _output_facts(export_job_dir / 'result.json', output)
     digest, size = facts['sha256'], facts['size']
     by_parser = {row['parser']: row for row in counts['rows']}
     max_json_bytes = (counts['max_json_bytes'][0]['max_json_bytes'] if counts.get('max_json_bytes') else None)

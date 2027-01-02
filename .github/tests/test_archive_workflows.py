@@ -497,7 +497,8 @@ def test_ddk_sidecar_runs_after_pointer_commit_and_via_workflow_dispatch():
     step = pub_steps[sidecar_idx]
     assert 'continue-on-error' not in step
     assert step['env']['CLOUDFLARE_ACCOUNT_ID'] == '${{ vars.CLOUDFLARE_ACCOUNT_ID }}'
-    assert 'data-design-kit @ git+https://github.com/mikewolfd/data-design-kit.git@' in step['env']['DDK_PACKAGE_SPEC']
+    expected_ddk_spec = 'data-design-kit @ git+https://github.com/mikewolfd/data-design-kit.git@bd736247e677cc13f40a8f1ff1a5d277992bb26b'
+    assert step['env']['DDK_PACKAGE_SPEC'] == expected_ddk_spec
     assert '--follow-live-sidecar' in step['run'] and '--from-live-pointer' in step['run']
     assert '--body-text-pointer derived/body_text/current.json' in step['run']
     assert '--verify-member-bytes' not in step['run']
@@ -510,6 +511,9 @@ def test_ddk_sidecar_runs_after_pointer_commit_and_via_workflow_dispatch():
     dispatch_step = next(s for s in job['steps'] if 'publish-ddk-sidecar.py' in s.get('run', ''))
     assert 'continue-on-error' not in dispatch_step
     assert dispatch_step['env']['CLOUDFLARE_ACCOUNT_ID'] == '${{ vars.CLOUDFLARE_ACCOUNT_ID }}'
+    assert dispatch_step['env']['DDK_PACKAGE_SPEC'] == expected_ddk_spec
+    commit_step = next(s for s in wf['jobs']['commit-staged']['steps'] if 'publish-ddk-sidecar.py' in s.get('run', ''))
+    assert commit_step['env']['DDK_PACKAGE_SPEC'] == expected_ddk_spec
     assert '--from-live-pointer' in dispatch_step['run'] and '--follow-live-sidecar' in dispatch_step['run']
     assert '--verify-member-bytes' not in dispatch_step['run']
 
@@ -644,6 +648,10 @@ def test_weekly_maintenance_runs_metadata_only_release_pruning_without_native_ru
         result = subprocess.run([sys.executable, '-I', str(ROOT / '.github/scripts/run-archive-job.py'), *args],
             cwd=tmp_path, capture_output=True, text=True, timeout=15)
         assert result.returncode == 2 and '--prune-only requires a maintenance execution' in result.stderr
+    for args in (['publish', '--purge-pre-policy'], ['backfill', '--purge-pre-policy'], ['maintenance', '--check-binding', '--purge-pre-policy']):
+        result = subprocess.run([sys.executable, '-I', str(ROOT / '.github/scripts/run-archive-job.py'), *args],
+            cwd=tmp_path, capture_output=True, text=True, timeout=15)
+        assert result.returncode == 2 and '--purge-pre-policy requires a maintenance execution' in result.stderr
 
 
 def test_production_jobs_run_the_newest_validated_commit_of_main_and_never_the_tip():

@@ -8,10 +8,12 @@ SEPARATOR = r"[ .\u00a0‐‑–-]"
 SEP = SEPARATOR + "?"
 COUNTRY = rf"(?:\+?1{SEP})?"
 HILL = rf"{COUNTRY}(?:\(202\)|202){SEP}22[4568]{SEP}\d{{4}}"
-MAIL = (
-    rf"(?i)({HILL}\.)?[a-z0-9_%+-][a-z0-9._%+-]*@"
+MAIL_DOMAINS = (
     r"(?:(?:gmail|yahoo|hotmail|aol|outlook|icloud|protonmail|me|live|msn|ymail)\.com"
     r"|(?:comcast|verizon|sbcglobal|att|cox|earthlink)\.net|proton\.me)"
+)
+MAIL = (
+    rf"(?i)({HILL}\.)?[a-z0-9_%+-][a-z0-9._%+-]*@{MAIL_DOMAINS}"
     # Honor trailing punctuation without matching a longer domain like gmail.com.gov.
     r"(--|\.\.|[.,]?(?:[^a-z0-9_.-]|$))"
 )
@@ -56,10 +58,14 @@ HOME_PHONE = (
 # Keep line breaks in the text. Page starts are UTF-8 byte offsets after a
 # newline. The label, city and adjacent contact can be on different lines.
 STREET = r"street|st|road|rd|avenue|ave|lane|ln|drive|dr|boulevard|blvd|ct|way|place|pl|terrace|trail|circle|parkway|pkwy"
+# Exact 24 Unicode White_Space code points excluding U+000A (\n); matches the
+# identical set of Unicode scalars as [^\S\n] while avoiding DataFusion's
+# ~175-210 ms/batch Unicode negated-class compilation cliff in Rust regex.
+HSPACE = r"[\t\x0b-\x0d \u0085\u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000]"
 # Capture line breaks between the number, up to five words, and unit.
 # Reinsert just those breaks after the marker for a wrapped street line.
-SPACE = r"(?:[^\S\n]*(\n\s*)|[^\S\n]+)"
-UNIT = r"[^\S\n]*(\n\s*)?#?[\w-]+"
+SPACE = rf"(?:{HSPACE}*(\n\s*)|{HSPACE}+)"
+UNIT = rf"{HSPACE}*(\n\s*)?#?[\w-]+"
 
 
 def _street_name(initial):
@@ -83,23 +89,57 @@ UNLABELLED = (
     rf"|(?:{STREET}|court)\b\.?{CITY}([\s.,|;-]+\[email redacted\]))"
 )
 
+# Cheap, 100%-lossless necessary-condition prefilters (pure ASCII/literal cues)
+# so DataFusion skips all regexp_replace passes and per-batch regex compilation
+# on non-matching batches while preserving bit-for-bit identical redaction.
+MAIL_PREFILTER = rf"(?i)@{MAIL_DOMAINS}"
+_HOME_LABEL_PREFILTER = (
+    r"\b(?:(?:home|residential|residence|personal|my)\s+(?:street\s+)?address"
+    r"|(?:home|residence|residential)\s*:)"
+)
+_UNLABELLED_CUE_PREFILTER = (
+    rf"(?:(?:{STREET})\b\.?[ ,]+unit|(?:{STREET}|court)\b\.?[ ,]+apt)"
+)
+_PERSONAL_LABEL_PREFILTER = (
+    r"\b(?:(?:home|personal)\s+(?:phone|tel(?:ephone)?|cell|mobile)"
+    r"|(?:cell|mobile)(?:\s*phone)?|home\s*:)\s*[:.-]?\s*[+(1-9]"
+)
+_VIDEO_LABEL_PREFILTER = r"\b(?:phone|tel(?:ephone)?|call|fax)\b\s*[:.#-]?\s*[+(1-9]"
+_VIDEO_UNLABELLED_PREFILTER = rf"(?:\([2-9]\d\d\){SEP}|[2-9]\d\d{SEPARATOR})[2-9]\d\d"
+DOCUMENT_PREFILTER = (
+    rf"(?i)(?:@{MAIL_DOMAINS}|{_HOME_LABEL_PREFILTER}|{_UNLABELLED_CUE_PREFILTER}"
+    rf"|{_PERSONAL_LABEL_PREFILTER}|\[(?:email|address) redacted\])"
+)
+VIDEO_PREFILTER = (
+    rf"(?i)(?:@{MAIL_DOMAINS}|{_PERSONAL_LABEL_PREFILTER}"
+    rf"|{_VIDEO_LABEL_PREFILTER}|{_VIDEO_UNLABELLED_PREFILTER})"
+)
+
 
 def _mask(value, pattern, replacement):
     pattern = pattern.replace("'", "''")
     return f"regexp_replace({value},'{pattern}','{replacement}','g')"
 
 
+def _prefilter(value, pattern):
+    pattern = pattern.replace("'", "''")
+    return f"regexp_like({value},'{pattern}')"
+
+
 def public_text_sql(value, *, video=False):
     """Keep general office lines in documents. Video descriptions can list bare numbers."""
-    value = _mask(value, MAIL, r'\1[email redacted]\2')
+    prefilter = VIDEO_PREFILTER if video else DOCUMENT_PREFILTER
+    masked = _mask(value, MAIL, r'\1[email redacted]\2')
     if video:
-        value = _mask(value, PERSONAL + PHONE, r'\1[phone redacted]')
-        value = _mask(value, VIDEO_LABEL + _video_phone(labelled=True), r'\1[phone redacted]')
-        return _mask(value, r'(^|[^\w+])' + _video_phone(labelled=False), r'\1[phone redacted]')
-    value = _mask(value, HOME, r'\1[address redacted]\2\3\4\5\6\7\8')
-    value = _mask(value, UNLABELLED, r'[address redacted]\1\2\3\4\5\6\7\8\9')
-    value = _mask(value, PERSONAL + PHONE, r'\1[phone redacted]')
-    return _mask(value, HOME_PHONE + PHONE, r'\1[phone redacted]')
+        masked = _mask(masked, PERSONAL + PHONE, r'\1[phone redacted]')
+        masked = _mask(masked, VIDEO_LABEL + _video_phone(labelled=True), r'\1[phone redacted]')
+        masked = _mask(masked, r'(^|[^\w+])' + _video_phone(labelled=False), r'\1[phone redacted]')
+    else:
+        masked = _mask(masked, HOME, r'\1[address redacted]\2\3\4\5\6\7\8')
+        masked = _mask(masked, UNLABELLED, r'[address redacted]\1\2\3\4\5\6\7\8\9')
+        masked = _mask(masked, PERSONAL + PHONE, r'\1[phone redacted]')
+        masked = _mask(masked, HOME_PHONE + PHONE, r'\1[phone redacted]')
+    return f"CASE WHEN {_prefilter(value, prefilter)} THEN {masked} ELSE {value} END"
 
 
 # An unchanged lake snapshot does not make a pre-masking export reusable.
